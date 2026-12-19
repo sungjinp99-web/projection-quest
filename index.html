@@ -206,6 +206,7 @@ input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
 .tools button[data-t=e].on{border-color:#dc2626;background:#fee2e2;color:#7f1d1d}
 @media (hover:none){.tools button small{display:none}}
 .erase .cell canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='10' fill='rgba(220,38,38,.15)' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23dc2626' stroke-width='2.5'/%3E%3C/svg%3E") 16 16,cell}
+#c-top{display:flex;flex-direction:column}#c-top .hd{order:0}#c-top .acts{order:1;padding-top:0}#c-top .msg{order:2;padding:3px 0 6px}#c-top canvas{order:3}
 .msg{font-size:12.5px;line-height:1.4;padding:3px 0 8px;color:var(--mute);background:var(--card)}
 .cell.ok .msg{color:#15803d;font-weight:700}.cell.bad .msg{color:var(--bad)}
 @media(min-width:861px) and (max-width:1240px){main{grid-template-columns:200px minmax(0,1fr) minmax(0,1.15fr);gap:10px;padding:10px}aside{padding:10px}.vbtn button{font-size:12.5px}}
@@ -768,7 +769,7 @@ const fails = { front: 0, top: 0, right: 0 }, asking = { front: false, top: fals
 let questWon = false;
 let tool = 'v', pad = 14, c = 40, drag = null, erasing = null, hover = null;
 const undo = [];
-const MSG0 = { front: '앞에서 본 모습', top: '위에서 본 모습 (아래쪽 = 물체의 앞)', right: '오른쪽에서 본 모습 (왼쪽 = 물체의 앞)' };
+const MSG0 = { front: '앞에서 본 모습', top: '위에서 본 모습', right: '오른쪽에서 본 모습' };
 // 각 도면 격자 크기: 물체 크기와 똑같이
 const dims = v => v === 'front' ? [S.x, S.y] : v === 'top' ? [S.x, S.z] : [S.z, S.y];
 const gx = u => pad + u * c, gy = (v, w) => pad + (dims(v)[1] - w) * c;
@@ -901,6 +902,7 @@ function updateView(v) {
   }
   if (g && !g.ok && !g.empty && fails[v] && !showAns[v]) m += ` (틀린 횟수 ${fails[v]}번)`;
   msgs[v].textContent = m;
+  requestAnimationFrame(drawGuides);
   if (asking[v]) { const a = document.createElement('div'); a.className = 'ask'; a.innerHTML = `${fails[v]}번 틀렸어요. 정답을 보여드릴까요?<div><button data-a="yes">예</button><button data-a="no">아니요</button></div>`; msgs[v].appendChild(a); }
   else if (showAns[v]) { const a = document.createElement('div'); a.className = 'ask seen'; a.innerHTML = `연한 초록색 선이 정답이에요. 잘 보고 기억한 다음, 직접 다시 그려 봐요!<div><button data-a="retry">다시 도전하기</button></div>`; msgs[v].appendChild(a); }
   drawView(v);
