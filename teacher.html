@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정투상도 퀘스트 · 선생님 기록</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e1420);--card:light-dark(#fff,#172033);--ink:light-dark(#111827,#e8edf6);--mute:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde3ec,#2a3550);--acc:#1d3a8a;--f:#2563eb;--t:#16a34a;--r:#ea580c;--bad:#dc2626}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+<style>
+header{background:#1d3a8a;color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+header h1{margin:0;font-size:22px;font-weight:900}
+header span{font-size:14px;opacity:.9}
+header button{margin-left:auto;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:8px;padding:4px 12px;min-height:34px}
+</style>
+<header><h1>정투상도 퀘스트 · 학생 기록</h1><span id="me"></span><button id="out" hidden>로그아웃</button></header>
+
+<style>
+#signin{max-width:380px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:12px}
+#signin h2{margin:0;font-size:20px}
+#signin label{display:grid;gap:4px;font-size:14px;font-weight:700}
+#signin input{font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+#signin button{border:0;background:#1d3a8a;color:#fff;border-radius:10px;min-height:48px;font-size:16px;font-weight:900}
+#signin .err{color:var(--bad);font-size:13px;min-height:18px}
+#signin p{margin:0;font-size:13px;color:var(--mute)}
+</style>
+<form id="signin" hidden>
+  <h2>선생님 로그인</h2>
+  <p>Supabase에서 만든 선생님 계정으로 로그인해요.</p>
+  <label>이메일<input id="em" type="email" autocomplete="username" required></label>
+  <label>비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+  <div class="err" id="serr"></div>
+  <button>로그인</button>
+</form>
+
+<style>
+main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar input,.bar select{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 10px;min-height:42px;font-size:15px}
+.bar button{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 14px;min-height:42px}
+.bar .stamp{margin-left:auto;font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:30px;font-weight:900;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{margin:0 0 10px;font-size:16px}
+.hard{display:grid;gap:6px}
+.hard div{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13.5px}
+.hard i{display:block;height:14px;border-radius:7px;background:var(--bad)}
+.hard em{font-style:normal;text-align:right;font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);font-size:12.5px;color:var(--mute);font-weight:700}
+td.n{text-align:left;font-weight:700}
+td.q{cursor:pointer;min-width:92px}
+td.q.clear{background:light-dark(#dcfce7,#12351f)}
+td.q.prog{background:light-dark(#fef9c3,#3a3410)}
+td.q .s{color:#ca8a04;letter-spacing:1px}
+td.q .v{display:flex;gap:3px;justify-content:center;margin-top:2px}
+td.q .v span{font-size:11px;padding:0 4px;border-radius:4px;border:1px solid var(--line);background:var(--card)}
+td.q .v span.w{border-color:var(--bad);color:var(--bad);font-weight:700}
+td.q .v span.r{background:#ea580c;border-color:#ea580c;color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mute);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+#detail{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100% - 32px));max-height:70vh;overflow:auto;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#detail[hidden]{display:none}
+#detail h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+#detail h3 button{border:0;background:var(--bg);border-radius:8px;min-width:36px;min-height:36px;font-size:18px}
+#detail ol{margin:0;padding-left:20px;font-size:13.5px}
+.empty{color:var(--mute);text-align:center;padding:30px}
+@media(max-width:600px){.hard div{grid-template-columns:minmax(0,120px) minmax(0,1fr) 36px}}
+</style>
+<main id="app" hidden>
+  <div class="bar">
+    <input id="filter" placeholder="학번 앞자리로 반 거르기 (예: 203)" inputmode="numeric" aria-label="학번 필터">
+    <select id="range" aria-label="기간">
+      <option value="today">오늘</option>
+      <option value="week">최근 7일</option>
+      <option value="all" selected>전체</option>
+    </select>
+    <button id="reload">새로고침</button>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="auto" checked> 30초마다 자동</label>
+    <button id="csv">표 복사 (엑셀 붙여넣기용)</button>
+    <span class="stamp" id="stamp"></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="panel">
+    <h2>학생 × 퀘스트</h2>
+    <div class="scroll"><table id="grid"></table></div>
+    <div class="legend">
+      <span><i style="background:#dcfce7;border:1px solid #16a34a"></i>통과</span>
+      <span><i style="background:#fef9c3;border:1px solid #ca8a04"></i>하는 중</span>
+      <span>정·평·우 = 정면도·평면도·우측면도의 틀린 횟수</span>
+      <span><i style="background:#ea580c"></i>정답을 본 도면</span>
+      <span>칸을 누르면 자세한 기록이 나와요</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>학생들이 가장 많이 틀린 도면</h2>
+    <div class="hard" id="hard"></div>
+  </div>
+</main>
+
+<aside id="detail" hidden><h3><span id="dt"></span><button id="dclose" aria-label="닫기">×</button></h3><ol id="dl"></ol></aside>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const QN = ['L자 블록', '계단', '쌓기나무', '홈 파인 블록', '선반 모양', '터널 블록', '경사 블록', '앞 경사 블록', '무작위 문제'];
+const VS = ['front', 'top', 'right'], VK = { front: '정', top: '평', right: '우' }, VN = { front: '정면도', top: '평면도', right: '우측면도' };
+const KN = { wrong: '틀림', correct: '정답', reveal: '정답 보기', clear: '퀘스트 통과' };
+const CFG = window.PQ_CONFIG || {};
+const sb = window.supabase && CFG.url ? window.supabase.createClient(CFG.url, CFG.key) : null;
+let rows = [], timer = null, agg = null;
+
+function show(signedIn, email) {
+  $('#signin').hidden = signedIn; $('#app').hidden = !signedIn; $('#out').hidden = !signedIn;
+  $('#me').textContent = signedIn ? email : '';
+}
+async function boot() {
+  if (!sb) { document.body.insertAdjacentHTML('beforeend', '<p class="empty">config.js에 Supabase 주소와 키가 아직 없어요.</p>'); return; }
+  const { data } = await sb.auth.getSession();
+  if (data.session) { show(true, data.session.user.email); load(); } else show(false);
+}
+$('#signin').addEventListener('submit', async e => {
+  e.preventDefault(); $('#serr').textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+  $('#pw').value = '';
+  if (error) { $('#serr').textContent = '로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요.'; return; }
+  show(true, data.user.email); load();
+});
+$('#out').addEventListener('click', async () => { await sb.auth.signOut(); clearInterval(timer); show(false); });
+
+async function load() {
+  $('#stamp').textContent = '불러오는 중…';
+  const all = [];
+  let since = null;
+  const r = $('#range').value;
+  if (r === 'today') { const d = new Date(); d.setHours(0, 0, 0, 0); since = d.toISOString(); }
+  if (r === 'week') since = new Date(Date.now() - 7 * 864e5).toISOString();
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from('submissions').select('*').order('created_at', { ascending: true }).range(from, from + 999);
+    if (since) q = q.gte('created_at', since);
+    const { data, error } = await q;
+    if (error) { $('#stamp').textContent = '불러오지 못했어요: ' + error.message; return; }
+    all.push(...data);
+    if (data.length < 1000) break;
+  }
+  rows = all;
+  render();
+  $('#stamp').textContent = '마지막 갱신 ' + new Date().toLocaleTimeString('ko-KR');
+  clearInterval(timer);
+  if ($('#auto').checked) timer = setInterval(load, 30000);
+}
+$('#reload').addEventListener('click', load);
+$('#range').addEventListener('change', load);
+$('#auto').addEventListener('change', load);
+$('#filter').addEventListener('input', render);
+
+function aggregate() {
+  const pre = $('#filter').value.trim();
+  const st = new Map();
+  for (const r of rows) {
+    if (pre && !r.student_no.startsWith(pre)) continue;
+    let s = st.get(r.student_no);
+    if (!s) st.set(r.student_no, s = { no: r.student_no, name: r.student_name, q: {} });
+    s.name = r.student_name;
+    const c = s.q[r.quest] ||= { wrong: { front: 0, top: 0, right: 0 }, reveal: {}, correct: {}, clear: false, stars: 0, ev: [] };
+    c.ev.push(r);
+    if (r.kind === 'wrong' && r.view) c.wrong[r.view]++;
+    if (r.kind === 'reveal' && r.view) c.reveal[r.view] = true;
+    if (r.kind === 'correct' && r.view) c.correct[r.view] = true;
+    if (r.kind === 'clear') { c.clear = true; c.stars = Math.max(c.stars, r.stars ?? 0); }
+  }
+  return [...st.values()].sort((a, b) => a.no.localeCompare(b.no, 'ko', { numeric: true }));
+}
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function render() {
+  agg = aggregate();
+  const n = agg.length;
+  const cleared = agg.map(s => Object.values(s.q).filter(c => c.clear).length);
+  const totalWrong = agg.reduce((t, s) => t + Object.values(s.q).reduce((u, c) => u + c.wrong.front + c.wrong.top + c.wrong.right, 0), 0);
+  const reveals = agg.reduce((t, s) => t + Object.values(s.q).reduce((u, c) => u + Object.keys(c.reveal).length, 0), 0);
+  const avg = n ? (cleared.reduce((a, b) => a + b, 0) / n).toFixed(1) : '0';
+  $('#kpis').innerHTML = [
+    [n, '참여한 학생'], [avg, '학생당 평균 통과 퀘스트'], [totalWrong, '전체 틀린 횟수'], [reveals, '정답을 본 횟수']
+  ].map(([b, t]) => `<div class="kpi"><b>${esc(b)}</b><span>${t}</span></div>`).join('');
+
+  if (!n) { $('#grid').innerHTML = '<tr><td class="empty">아직 제출된 기록이 없어요.</td></tr>'; $('#hard').innerHTML = '<p class="empty">기록이 쌓이면 여기에 나와요.</p>'; return; }
+  const head = `<thead><tr><th>학번</th><th>이름</th><th>통과</th><th>별</th>${QN.map((q, i) => `<th>${i + 1}. ${q}</th>`).join('')}</tr></thead>`;
+  const body = agg.map((s, si) => {
+    const cl = Object.values(s.q).filter(c => c.clear).length, starsT = Object.values(s.q).reduce((t, c) => t + (c.clear ? c.stars : 0), 0);
+    const cells = QN.map((_, i) => {
+      const c = s.q[i + 1];
+      if (!c) return '<td></td>';
+      const v = VS.map(k => `<span class="${c.reveal[k] ? 'r' : c.wrong[k] ? 'w' : ''}" title="${VN[k]}: 틀림 ${c.wrong[k]}번${c.reveal[k] ? ', 정답 봄' : ''}">${VK[k]}${c.wrong[k]}</span>`).join('');
+      return `<td class="q ${c.clear ? 'clear' : 'prog'}" data-s="${si}" data-q="${i + 1}"><div class="s">${c.clear ? '★'.repeat(c.stars) + '☆'.repeat(3 - c.stars) : '하는 중'}</div><div class="v">${v}</div></td>`;
+    }).join('');
+    return `<tr><td class="n">${esc(s.no)}</td><td class="n">${esc(s.name)}</td><td>${cl}/${QN.length}</td><td>${starsT}</td>${cells}</tr>`;
+  }).join('');
+  $('#grid').innerHTML = head + '<tbody>' + body + '</tbody>';
+
+  const hard = [];
+  for (let i = 1; i <= QN.length; i++) for (const k of VS) {
+    let w = 0, rv = 0;
+    for (const s of agg) { const c = s.q[i]; if (c) { w += c.wrong[k]; if (c.reveal[k]) rv++; } }
+    if (w) hard.push({ label: `${i}. ${QN[i - 1]} · ${VN[k]}`, w, rv });
+  }
+  hard.sort((a, b) => b.w - a.w);
+  const top = hard.slice(0, 8), mx = top[0]?.w || 1;
+  $('#hard').innerHTML = top.length ? top.map(h => `<div><span>${esc(h.label)}${h.rv ? ` <small style="color:var(--r)">(정답 본 학생 ${h.rv}명)</small>` : ''}</span><i style="width:${h.w / mx * 100}%"></i><em>${h.w}번</em></div>`).join('') : '<p class="empty">아직 틀린 기록이 없어요.</p>';
+}
+
+$('#grid').addEventListener('click', e => {
+  const td = e.target.closest('td.q'); if (!td) return;
+  const s = agg[+td.dataset.s], qn = +td.dataset.q, c = s.q[qn];
+  $('#dt').textContent = `${s.no} ${s.name} · 퀘스트 ${qn} ${QN[qn - 1]}`;
+  $('#dl').innerHTML = c.ev.map(r => `<li>${esc(new Date(r.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }))} · ${r.view ? VN[r.view] + ' ' : ''}${KN[r.kind] || esc(r.kind)}${r.kind === 'clear' ? ` (별 ${r.stars ?? 0}개)` : ''}</li>`).join('');
+  $('#detail').hidden = false;
+});
+$('#dclose').addEventListener('click', () => { $('#detail').hidden = true; });
+
+$('#csv').addEventListener('click', async () => {
+  if (!agg) return;
+  const lines = [['학번', '이름', ...QN.flatMap((q, i) => [`Q${i + 1} 통과`, `Q${i + 1} 별`, `Q${i + 1} 정면도 틀림`, `Q${i + 1} 평면도 틀림`, `Q${i + 1} 우측면도 틀림`, `Q${i + 1} 정답 본 도면`])].join('\t')];
+  for (const s of agg) lines.push([s.no, s.name, ...QN.flatMap((_, i) => { const c = s.q[i + 1]; return c ? [c.clear ? 'O' : '', c.clear ? c.stars : '', c.wrong.front, c.wrong.top, c.wrong.right, Object.keys(c.reveal).map(k => VN[k]).join(' ')] : ['', '', '', '', '', '']; })].join('\t'));
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('#csv').textContent = '복사했어요! 엑셀에 붙여넣기'; setTimeout(() => $('#csv').textContent = '표 복사 (엑셀 붙여넣기용)', 2500); }
+  catch (e) { $('#csv').textContent = '복사가 막혔어요'; }
+});
+boot();
+}
+</script>
+</body>
+</html>

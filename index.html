@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정투상도 제3각법 그리기 연습</title>
+<meta name="claude:search" content="중학교 기술 수업용 정투상도 제3각법 그리기 연습. 3D 물체를 마우스로 돌려 보면서 격자 위에 정면도, 평면도, 우측면도를 실선과 점선으로 직접 그리고 채점하면 틀린 선이 빨간색으로 표시된다. 숨은선 찾기 모드로 어느 모서리가 가려지는지 3D에서 확인할 수 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0e1420);--card:light-dark(#ffffff,#172033);--ink:light-dark(#111827,#e8edf6);--mute:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde3ec,#2a3550);--f:#2563eb;--t:#16a34a;--r:#ea580c;--h:#9333ea;--acc:#1d3a8a;--bad:#dc2626}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<style>
+header{background:#1d3a8a;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+header h1{margin:0;font-size:23px;font-weight:900;line-height:1.1}
+header p{margin:0;font-size:14px;opacity:.92}
+</style>
+<header>
+  <h1>정투상도 제3각법 그리기 연습</h1>
+  <p>3D 물체를 돌려 보며 오른쪽 격자에 세 도면을 그려 보세요. 보이는 모서리는 <b>실선</b>, 가려진 모서리는 <b>점선(숨은선)</b>!</p>
+  <span id="who"></span>
+</header>
+
+<style>
+#who{margin-left:auto;font-size:14px;display:flex;align-items:center;gap:8px}
+#who button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:7px;padding:3px 10px;min-height:30px;font-size:13px}
+#who i{font-style:normal;font-size:12px;opacity:.85}
+#login{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px}
+#login[hidden]{display:none}
+#login form{background:var(--card);border-radius:16px;padding:24px;width:min(380px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#login h2{margin:0;font-size:22px;font-weight:900}
+#login p{margin:0;font-size:14px;color:var(--mute)}
+#login label{display:grid;gap:4px;font-size:14px;font-weight:700}
+#login input{font:inherit;font-size:18px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#login button{border:0;background:#1d3a8a;color:#fff;border-radius:10px;min-height:50px;font-size:17px;font-weight:900}
+#login .err{color:var(--bad);font-size:13px;min-height:18px}
+</style>
+<div id="login" hidden>
+  <form id="loginForm" autocomplete="off">
+    <h2>퀘스트 시작하기</h2>
+    <p>학번과 이름을 입력하면 내 기록이 선생님께 전달돼요.</p>
+    <label>학번<input id="sno" inputmode="numeric" maxlength="10" placeholder="예: 20315" required></label>
+    <label>이름<input id="sname" maxlength="20" placeholder="예: 홍길동" required></label>
+    <div class="err" id="lerr"></div>
+    <button>시작하기</button>
+  </form>
+</div>
+
+<style>
+main{display:grid;grid-template-columns:minmax(190px,250px) minmax(300px,1fr) minmax(0,600px);gap:12px;padding:12px;height:calc(100vh - 58px);min-height:640px}
+aside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-y:auto}
+aside h2{font-size:14px;margin:16px 0 8px;font-weight:700}
+aside h2:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 11px;min-height:36px;font-size:13.5px}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips button.rand{border-color:var(--acc);font-weight:700}
+.vbtn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vbtn button{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 4px;min-height:42px;font-size:13.5px;font-weight:500}
+.vbtn button.on{background:var(--h);border-color:var(--h)!important;color:#fff}
+[data-v=front]{border-color:var(--f)!important}[data-v=top]{border-color:var(--t)!important}[data-v=right]{border-color:var(--r)!important}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0;line-height:1.55}
+.note b{color:var(--ink)}
+.big{width:100%;border:0;background:var(--acc);color:#fff;border-radius:10px;padding:9px;min-height:42px;font-weight:700;font-size:14px;margin-top:6px}
+input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
+.checks label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:#1d3a8a}
+.legend{display:grid;gap:3px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+#grid{display:none;margin-top:10px}
+#teacher,.tonly{display:none}
+.teacher #teacher,.teacher .tonly{display:block}
+#qhd{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute)}
+#qbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 8px}
+#qbar i{display:block;height:100%;background:#16a34a;transition:width .4s}
+#qlist{display:grid;gap:4px}
+#qlist button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 10px;min-height:40px;font-size:14px;text-align:left}
+#qlist button .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--line)}
+#qlist button .st{margin-left:auto;color:#eab308;letter-spacing:1px;font-size:13px}
+#qlist button.done .n{background:#16a34a;color:#fff}
+#qlist button.cur{border:2px solid var(--acc);font-weight:700}
+#qlist button.cur .n{background:var(--acc);color:#fff}
+#qlist button:disabled{opacity:.45;cursor:not-allowed}
+#summary .win{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#dcfce7;border:2px solid #16a34a;border-radius:10px;padding:8px 12px;color:#14532d;font-size:15px}
+#summary .win .stars{color:#eab308;font-size:20px;letter-spacing:2px}
+#summary .win button{margin-left:auto;border:0;background:#16a34a;color:#fff;border-radius:9px;min-height:40px;padding:4px 16px;font-weight:900;font-size:15px}
+.ask.seen{background:#ecfdf5;border-color:#16a34a;color:#14532d}
+#grid .g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
+#grid .g button{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:16px;background:var(--bg)}
+#grid .g button[data-h="1"]{background:#c9dcff;color:#111}#grid .g button[data-h="2"]{background:#8fb5ff;color:#111}#grid .g button[data-h="3"]{background:#4f86f7;color:#fff}
+#grid small{display:block;text-align:center;color:var(--mute);font-size:12.5px}
+</style>
+<main>
+<aside>
+  <h2>1. 퀘스트</h2>
+  <div id="qhd"><span id="qtitle"></span><span id="qcount"></span></div>
+  <div id="qbar"><i></i></div>
+  <div id="qlist"></div>
+  <div class="tonly">
+  <h2>자유 연습 (선생님용)</h2>
+  <div class="chips" id="presets"></div>
+  </div>
+  <div id="grid">
+    <small>위에서 내려다본 판 · 칸을 누르면 높이 0→1→2→3</small>
+    <small>▲ 뒤</small>
+    <div class="g" id="cells"></div>
+    <small>▼ 앞 (정면)</small>
+  </div>
+
+  <h2>2. 이 방향에서 보기</h2>
+  <div class="vbtn" id="look">
+    <button data-v="front">앞에서 (정면)</button>
+    <button data-v="top">위에서 (평면)</button>
+    <button data-v="right">오른쪽에서</button>
+    <button data-v="iso">비스듬히</button>
+  </div>
+
+  <h2>3. 숨은선 찾기</h2>
+  <div class="vbtn" id="hx">
+    <button data-v="front">정면도의 숨은선</button>
+    <button data-v="top">평면도의 숨은선</button>
+    <button data-v="right">우측면도의 숨은선</button>
+  </div>
+  <p class="note"><b>숨은선</b>은 보는 방향에서 물체에 <b>가려서 안 보이는 모서리</b>예요. 벽 뒤에 숨은 친구처럼, 보이지는 않지만 "여기 있다"는 걸 <b>점선</b>으로 알려 줘요. 버튼을 누르면 물체가 투명해지고 가려진 모서리가 <b style="color:var(--h)">보라색 점선</b>으로 깜빡여요.</p>
+
+  <div id="teacher">
+  <h2>4. 표시 설정</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="o-grid" checked> 블록 모서리에 칸 눈금 표시</label>
+    <label><input type="checkbox" id="o-colors" checked> 면 색 구분</label>
+    <label><input type="checkbox" id="o-arrows" checked> 보는 방향 화살표</label>
+    <label><input type="checkbox" id="o-rays"> 투사선 (유리상자 켤 때)</label>
+  </div>
+  <div class="legend">
+    <span><i style="background:#9cc3ff"></i>앞에서 보이는 면</span>
+    <span><i style="background:#a7e3b4"></i>위에서 보이는 면</span>
+    <span><i style="background:#ffc999"></i>오른쪽에서 보이는 면</span>
+  </div>
+
+  <h2>5. 정답 확인 (선생님용)</h2>
+  <div class="checks"><label><input type="checkbox" id="o-glass"> 유리상자에 정답 그림 보이기</label></div>
+  <input type="range" id="unfold" min="0" max="100" value="0" aria-label="투상면 펼치기 정도">
+  <button class="big" id="play">▶ 유리상자 펼쳐서 정답 배치 보기</button>
+  </div>
+</aside>
+
+<style>
+#v3{position:relative;background:light-dark(#e9eef6,#0b111c);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#v3 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#v3 canvas:active{cursor:grabbing}
+#hint{position:absolute;left:12px;bottom:10px;background:rgba(17,24,39,.78);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none}
+#tag{position:absolute;right:12px;top:10px;font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);pointer-events:none}
+#explain{position:absolute;left:12px;top:10px;max-width:min(330px,58%);background:#fff;color:#1f1235;border:2px solid var(--h);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;display:none;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+#explain b{color:var(--h)}
+</style>
+<section id="v3">
+  <div id="explain"></div>
+  <div id="hint">마우스로 끌기: 회전 · 휠: 확대/축소</div>
+  <div id="tag">3D 물체</div>
+</section>
+
+<style>
+#pane{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+#pane h2{margin:0;font-size:17px;font-weight:900}
+#pane>p{margin:0;font-size:13px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar button{border:2px solid var(--line);background:var(--bg);border-radius:9px;min-height:42px;font-size:13.5px;display:flex;align-items:center;gap:6px;padding:4px 10px}
+.bar button.on{border-color:var(--acc);background:#e0e7ff;color:#1e1b4b;font-weight:700}
+.bar svg{flex:none}
+.bar #check{border:0;background:#16a34a;color:#fff;font-size:15px;font-weight:900;padding:4px 16px;margin-left:auto}
+#summary{font-size:13px;line-height:1.5;color:var(--mute)}
+#summary.all{color:#15803d;font-weight:700}
+#sheet{position:relative;display:grid;grid-template-columns:auto auto;column-gap:26px;row-gap:4px;justify-content:center;align-items:start;margin:min(2vh,16px) 0 auto}
+#guide{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.cell{position:relative;z-index:1}
+.cell .hd{display:flex;align-items:center;height:30px}
+.tagn{color:#fff;font-weight:700;padding:2px 10px;border-radius:6px;font-size:14px;border:0;min-height:26px}
+.cell canvas{display:block;border:2px solid var(--line);border-radius:6px;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M16 2v10M16 20v10M2 16h10M20 16h10' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M16 2v10M16 20v10M2 16h10M20 16h10' stroke='%232563eb' stroke-width='3'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%232563eb' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 16 16,crosshair;background:#fff}
+.cell.ok canvas{border-color:#16a34a;box-shadow:0 0 0 3px #bbf7d0}
+.cell.bad canvas{border-color:var(--bad);box-shadow:0 0 0 3px #fecaca}
+.acts{display:flex;flex-wrap:wrap;gap:4px;padding-top:4px;background:var(--card)}
+.acts button{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:12.5px;padding:2px 8px;min-height:28px}
+.acts .chk{border:0;background:#16a34a;color:#fff;font-weight:700;font-size:13.5px;padding:4px 12px;min-height:34px}
+.ask{background:#fef9c3;border:2px solid #eab308;border-radius:8px;padding:8px 10px;margin:2px 0 8px;font-size:13.5px;font-weight:700;color:#713f12}
+.ask div{display:flex;gap:6px;margin-top:6px}
+.ask button{border:0;border-radius:7px;padding:4px 14px;min-height:34px;font-weight:700;background:#16a34a;color:#fff}
+.ask button+button{background:#e5e7eb;color:#111827}
+.tools{grid-column:1/-1;width:0;min-width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:relative;z-index:1;margin-top:2px}
+.tools button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:68px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 4px;font-size:15px;touch-action:manipulation}
+.tools button svg{height:22px}
+.tools button small{font-size:11.5px;color:var(--mute);font-weight:400}
+.tools button.on{border-color:var(--acc);background:#e0e7ff;color:#1e1b4b}
+.tools button.on small{color:#3730a3}
+.tools button[data-t=e].on{border-color:#dc2626;background:#fee2e2;color:#7f1d1d}
+@media (hover:none){.tools button small{display:none}}
+.erase .cell canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='10' fill='rgba(220,38,38,.15)' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23dc2626' stroke-width='2.5'/%3E%3C/svg%3E") 16 16,cell}
+.msg{font-size:12.5px;line-height:1.4;padding:3px 0 8px;color:var(--mute);background:var(--card)}
+.cell.ok .msg{color:#15803d;font-weight:700}.cell.bad .msg{color:var(--bad)}
+@media(min-width:861px) and (max-width:1240px){main{grid-template-columns:200px minmax(0,1fr) minmax(0,1.15fr);gap:10px;padding:10px}aside{padding:10px}.vbtn button{font-size:12.5px}}
+@media(max-width:860px){main{grid-template-columns:1fr;height:auto}#v3{height:60vh;min-height:380px}aside{order:3}#pane{order:2}}
+</style>
+<section id="pane">
+  <h2>도면 그리기</h2>
+  <p>격자 한 칸 = 3D 물체의 한 칸이에요. 점에서 점으로 끌어서 선을 그려요. 세 도면은 <b>점선 보조선</b>처럼 서로 위치가 맞아요.</p>
+  <div id="summary"></div>
+  <div id="sheet">
+    <svg id="guide"></svg>
+    <div class="cell" id="c-top"><div class="hd"><button class="tagn" data-a="look" style="background:var(--t)" title="3D를 위에서 보기">평면도</button></div><canvas></canvas><div class="acts"><button data-a="chk" class="chk">채점하기</button><button data-a="clr">지우기</button></div><div class="msg"></div></div>
+    <div></div>
+    <div class="cell" id="c-front"><div class="hd"><button class="tagn" data-a="look" style="background:var(--f)" title="3D를 앞에서 보기">정면도</button></div><canvas></canvas><div class="acts"><button data-a="chk" class="chk">채점하기</button><button data-a="clr">지우기</button></div><div class="msg"></div></div>
+    <div class="cell" id="c-right"><div class="hd"><button class="tagn" data-a="look" style="background:var(--r)" title="3D를 오른쪽에서 보기">우측면도</button></div><canvas></canvas><div class="acts"><button data-a="chk" class="chk">채점하기</button><button data-a="clr">지우기</button></div><div class="msg"></div></div>
+    <div class="tools" id="tools">
+      <button data-t="v" class="on"><svg width="34" height="10"><line x1="3" y1="5" x2="31" y2="5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>실선</b><small>왼쪽 클릭</small></button>
+      <button data-t="h"><svg width="34" height="10"><line x1="3" y1="5" x2="31" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="6 4"/></svg><b>점선</b><small>오른쪽 클릭</small></button>
+      <button data-t="e"><svg width="22" height="22"><circle cx="11" cy="11" r="8" fill="rgba(220,38,38,.15)" stroke="#dc2626" stroke-width="2.5"/></svg><b>지우개</b><small>스페이스 + 클릭</small></button>
+      <button id="undo"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5 3 10l5 5"/><path d="M3 10h10a6 6 0 0 1 0 12h-3"/></svg><b>되돌리기</b><small>Ctrl + Z</small></button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+{
+const $ = s => document.querySelector(s);
+const teach = () => document.documentElement.classList.toggle('teacher', location.hash === '#teacher');
+teach(); addEventListener('hashchange', teach);
+const VIEWS = ['front', 'top', 'right'];
+const VCOL = { front: '#2563eb', top: '#16a34a', right: '#ea580c' };
+const VNAME = { front: '정면도', top: '평면도', right: '우측면도' };
+const VDIRN = { front: '앞', top: '위', right: '오른쪽' };
+const FACE = { front: new THREE.Color('#9cc3ff'), top: new THREE.Color('#a7e3b4'), right: new THREE.Color('#ffc999'), other: new THREE.Color('#d5dae2') };
+const PLAIN = new THREE.Color('#e6e9ef');
+const VD = { front: new THREE.Vector3(0, 0, 1), top: new THREE.Vector3(0, 1, 0), right: new THREE.Vector3(1, 0, 0) };
+
+// ---------- 물체 ----------
+const box = (xs, ys, zs, skip) => { const c = []; for (let x = 0; x < xs; x++) for (let y = 0; y < ys; y++) for (let z = 0; z < zs; z++) if (!skip || !skip(x, y, z)) c.push([x, y, z]); return c; };
+const PRESETS = [
+  { name: 'L자 블록', h: [[2, 1, 1], [2, 1, 1]] },
+  { name: '계단', h: [[3, 3], [2, 2], [1, 1]] },
+  { name: '쌓기나무', h: [[3, 2, 1], [2, 1, 0], [1, 0, 0]] },
+  { name: '터널 블록', cells: box(3, 2, 3, (x, y) => x === 1 && y === 0) },
+  { name: '선반 모양', cells: box(3, 3, 3, (x, y, z) => z > 0 && y < 2) },
+  { name: '홈 파인 블록', cells: box(3, 2, 2, (x, y, z) => x === 1 && y === 1 && z === 0) },
+  { name: '경사 블록', ex: { p: [[0, 0], [3, 0], [3, 1], [1, 2], [0, 2]], depth: 2, axis: 'z' } },
+  { name: '앞 경사 블록', ex: { p: [[0, 0], [2, 0], [2, 1], [1, 2], [0, 2]], depth: 3, axis: 'x' } },
+  { name: '직접 쌓기', custom: true },
+  { name: '무작위 문제', rand: true }
+];
+let customH = [[3, 2, 1, 0], [2, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0]];
+const heightCells = h => { const c = []; h.forEach((row, r) => row.forEach((v, col) => { for (let y = 0; y < v; y++) c.push([col, y, r]); })); return c; };
+function randomH() {
+  for (;;) {
+    const h = [0, 1, 2].map(() => [0, 1, 2].map(() => Math.random() < 0.25 ? 0 : 1 + Math.floor(Math.random() * 3)));
+    const on = []; h.forEach((r, i) => r.forEach((v, j) => { if (v) on.push(i + ',' + j); }));
+    if (on.length < 4) continue;
+    const seen = new Set([on[0]]), q = [on[0]];
+    while (q.length) { const [i, j] = q.pop().split(',').map(Number); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + a) + ',' + (j + b); if (on.includes(k) && !seen.has(k)) { seen.add(k); q.push(k); } } }
+    const rowsUsed = new Set(on.map(k => k[0])), colsUsed = new Set(on.map(k => k[2]));
+    if (seen.size === on.length && rowsUsed.size > 1 && colsUsed.size > 1) return h;
+  }
+}
+
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
+  { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+  { n: [0, 1, 0], c: [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]] },
+  { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
+  { n: [0, 0, -1], c: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] }
+];
+function voxelGeo(cells) {
+  if (!cells.length) cells = [[0, 0, 0]];
+  const set = new Set(cells.map(c => c.join(','))), pos = [];
+  for (const [x, y, z] of cells) for (const f of FACES) {
+    if (set.has([x + f.n[0], y + f.n[1], z + f.n[2]].join(','))) continue;
+    const q = f.c.map(p => [x + p[0], y + p[1], z + p[2]]);
+    for (const i of [0, 1, 2, 0, 2, 3]) pos.push(...q[i]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+function extrudeGeo(e) {
+  const sh = new THREE.Shape();
+  e.p.forEach(([a, b], i) => i ? sh.lineTo(a, b) : sh.moveTo(a, b));
+  sh.closePath();
+  let g = new THREE.ExtrudeGeometry(sh, { depth: e.depth, bevelEnabled: false });
+  if (g.index) g = g.toNonIndexed();
+  if (e.axis === 'x') g.rotateY(-Math.PI / 2);
+  g.deleteAttribute('uv');
+  return g;
+}
+function colorize(g) {
+  g.computeVertexNormals();
+  const n = g.attributes.normal, a = new Float32Array(n.count * 3);
+  for (let i = 0; i < n.count; i++) {
+    const wx = Math.max(n.getX(i), 0) ** 2, wy = Math.max(n.getY(i), 0) ** 2, wz = Math.max(n.getZ(i), 0) ** 2, rest = Math.max(0, 1 - wx - wy - wz);
+    a[i * 3] = FACE.right.r * wx + FACE.top.r * wy + FACE.front.r * wz + FACE.other.r * rest;
+    a[i * 3 + 1] = FACE.right.g * wx + FACE.top.g * wy + FACE.front.g * wz + FACE.other.g * rest;
+    a[i * 3 + 2] = FACE.right.b * wx + FACE.top.b * wy + FACE.front.b * wz + FACE.other.b * rest;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+}
+
+// ---------- 3D 장면 ----------
+const v3 = $('#v3');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+v3.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 300);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false;
+scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(3, 6, 5); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.35); dl2.position.set(-4, -2, -3); scene.add(dl2);
+
+const cams = {};
+for (const v of VIEWS) { const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100); c.layers.set(1); cams[v] = c; }
+cams.front.position.set(0, 0, 40); cams.front.lookAt(0, 0, 0);
+cams.top.up.set(0, 0, -1); cams.top.position.set(0, 40, 0); cams.top.lookAt(0, 0, 0);
+cams.right.position.set(40, 0, 0); cams.right.lookAt(0, 0, 0);
+const RT = 1024, rts = {};
+for (const v of VIEWS) {
+  const rt = new THREE.WebGLRenderTarget(RT, RT, { samples: 4 });
+  rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  rt.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  rts[v] = rt;
+}
+
+const shadedMat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const fillMat = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const visMat = new LineMaterial({ color: 0x111827, linewidth: 2 });
+const hidMat = new LineMaterial({ color: 0x4b5563, linewidth: 1.5, dashed: true, dashSize: 0.16, gapSize: 0.12, depthWrite: false });
+hidMat.depthFunc = THREE.GreaterDepth;
+const hxMat = new LineMaterial({ color: 0x9333ea, linewidth: 5, dashed: true, dashSize: 0.16, gapSize: 0.1, depthTest: false, depthWrite: false, transparent: true });
+const tickMat = new LineMaterial({ color: 0x3f4b5e, linewidth: 2.6 });
+const OWN = new Set([shadedMat, fillMat, visMat, hidMat, hxMat, tickMat]);
+
+const opt = { glass: false, arrows: true, rays: false, colors: true, grid: true };
+let D = 2.5, S = new THREE.Vector3(), shapeGroup = null, glass = null, rays = null, planes = {}, arrows = null, boxLines = null;
+let unfold = 0, unfoldTarget = 0, tween = null, hx = null, hxStraight = false;
+let ans = { front: [], top: [], right: [] }, hxObj = {};
+
+function makeLabel(text, color, h = 0.34) {
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), fs = 64;
+  const font = `700 ${fs}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  ctx.font = font;
+  cv.width = Math.ceil(ctx.measureText(text).width + 44); cv.height = fs + 34;
+  ctx.font = font; ctx.fillStyle = color;
+  ctx.beginPath(); ctx.roundRect(0, 0, cv.width, cv.height, 18); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(text, 22, cv.height / 2 + 3);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  sp.scale.set(h * cv.width / cv.height, h, 1); sp.renderOrder = 20;
+  return sp;
+}
+function disposeTree(o) {
+  o.traverse(c => { c.geometry?.dispose(); if (c.material && !OWN.has(c.material)) { c.material.map?.dispose(); c.material.dispose(); } });
+  o.parent?.remove(o);
+}
+function makePlane(v) {
+  const g = new THREE.Group(), geo = new THREE.PlaneGeometry(2 * D, 2 * D), col = new THREE.Color(VCOL[v]);
+  const tint = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+  const draw = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({ map: rts[v].texture, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  draw.renderOrder = 5;
+  const fp = [[-D, -D], [D, -D], [D, D], [-D, D]].map(([a, b]) => new THREE.Vector3(a, b, 0.002));
+  const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(fp), new THREE.LineBasicMaterial({ color: col }));
+  const lab = makeLabel(VNAME[v], VCOL[v], 0.28); lab.center.set(0, 1); lab.position.set(-D + 0.08, D - 0.08, 0.01);
+  g.add(tint, draw, frame, lab);
+  return g;
+}
+function buildGlass() {
+  if (glass) disposeTree(glass);
+  glass = new THREE.Group(); scene.add(glass);
+  boxLines = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * D, 2 * D, 2 * D)), new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.7 }));
+  glass.add(boxLines);
+  const f = makePlane('front'); f.position.set(0, 0, D); glass.add(f);
+  const tp = new THREE.Group(); tp.position.set(0, D, D);
+  const t = makePlane('top'); t.position.set(0, 0, -D); t.rotation.x = -Math.PI / 2; tp.add(t); glass.add(tp);
+  const rp = new THREE.Group(); rp.position.set(D, 0, D);
+  const r = makePlane('right'); r.position.set(0, 0, -D); r.rotation.y = Math.PI / 2; rp.add(r); glass.add(rp);
+  planes = { top: tp, right: rp };
+}
+function buildArrows() {
+  if (arrows) disposeTree(arrows);
+  arrows = new THREE.Group(); scene.add(arrows);
+  const gap = (opt.glass ? Math.max(S.length() / 2, D) : S.length() / 2) + 0.95, L = 0.75;
+  const TXT = { front: '정면', top: '위', right: '우측' };
+  for (const v of VIEWS) {
+    const dir = VD[v].clone().negate(), o = VD[v].clone().multiplyScalar(gap);
+    const g = new THREE.Group(); g.userData.v = v;
+    g.add(new THREE.ArrowHelper(dir, o, L, new THREE.Color(VCOL[v]), 0.36, 0.26));
+    const lab = makeLabel(TXT[v], VCOL[v], 0.34); lab.position.copy(o).addScaledVector(VD[v], 0.28);
+    g.add(lab); arrows.add(g);
+  }
+}
+function buildRays(pts) {
+  if (rays) disposeTree(rays);
+  const pos = [], col = [];
+  for (const p of pts) for (const v of VIEWS) {
+    const q = p.clone(); if (v === 'front') q.z = D; if (v === 'top') q.y = D; if (v === 'right') q.x = D;
+    const c = new THREE.Color(VCOL[v]);
+    pos.push(p.x, p.y, p.z, q.x, q.y, q.z); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  rays = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55 }));
+  scene.add(rays);
+}
+
+// ---------- 정답 계산: 모서리를 투상하고, 가려지는지 광선으로 확인 ----------
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const keyOf = (a, b) => { if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) [a, b] = [b, a]; return a[0] + ',' + a[1] + '|' + b[0] + ',' + b[1]; };
+const PROJ = { front: p => [p.x, p.y], top: p => [p.x, S.z - p.z], right: p => [S.z - p.z, p.y] };
+function computeAnswers(geo, edges) {
+  const rm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  rm.updateMatrixWorld();
+  const rc = new THREE.Raycaster(), ep = edges.attributes.position;
+  const out = {};
+  for (const v of VIEWS) {
+    const map = new Map();
+    for (let i = 0; i < ep.count; i += 2) {
+      const a = new THREE.Vector3().fromBufferAttribute(ep, i), b = new THREE.Vector3().fromBufferAttribute(ep, i + 1);
+      const pa = PROJ[v](a).map(Math.round), pb = PROJ[v](b).map(Math.round);
+      const du = pb[0] - pa[0], dv = pb[1] - pa[1];
+      if (!du && !dv) continue;
+      const g = gcd(du, dv);
+      for (let k = 0; k < g; k++) {
+        const p = [pa[0] + du * k / g, pa[1] + dv * k / g], q = [pa[0] + du * (k + 1) / g, pa[1] + dv * (k + 1) / g];
+        const key = keyOf(p, q);
+        const m = a.clone().lerp(b, (k + 0.5) / g);
+        rc.set(m.clone().addScaledVector(VD[v], 1e-4), VD[v]);
+        const hidden = rc.intersectObject(rm, false).some(h => h.distance > 1e-3);
+        const e = map.get(key) || { a: p, b: q, vis: false, segs: [] };
+        if (hidden) e.segs.push([a.clone().lerp(b, k / g), a.clone().lerp(b, (k + 1) / g)]); else e.vis = true;
+        map.set(key, e);
+      }
+    }
+    out[v] = [...map.values()].map(e => ({ a: e.a, b: e.b, t: e.vis ? 'v' : 'h', segs: e.segs }));
+  }
+  rm.material.dispose();
+  return out;
+}
+
+// 블록 모서리에 한 칸마다 작은 눈금 표시
+function buildTicks(geo, edges) {
+  const P = geo.attributes.position, tris = [];
+  for (let i = 0; i < P.count; i += 3) {
+    const t = new THREE.Triangle(new THREE.Vector3().fromBufferAttribute(P, i), new THREE.Vector3().fromBufferAttribute(P, i + 1), new THREE.Vector3().fromBufferAttribute(P, i + 2));
+    tris.push({ t, n: t.getNormal(new THREE.Vector3()) });
+  }
+  const onSurf = q => tris.some(({ t, n }) => Math.abs(n.dot(q.clone().sub(t.a))) < 1e-4 && t.containsPoint(q));
+  const ep = edges.attributes.position, cnt = new Map(), segs = [];
+  for (let i = 0; i < ep.count; i += 2) segs.push(new THREE.Line3(new THREE.Vector3().fromBufferAttribute(ep, i), new THREE.Vector3().fromBufferAttribute(ep, i + 1)));
+  const tmp = new THREE.Vector3(), onEdge = q => segs.some(l => l.closestPointToPoint(q, true, tmp).distanceTo(q) < 1e-3);
+  for (let i = 0; i < ep.count; i += 2) {
+    const a = new THREE.Vector3().fromBufferAttribute(ep, i), b = new THREE.Vector3().fromBufferAttribute(ep, i + 1);
+    const d = b.clone().sub(a), len = d.length(); d.divideScalar(len);
+    const ax = Math.abs(d.x) > 0.999 ? 0 : Math.abs(d.y) > 0.999 ? 1 : Math.abs(d.z) > 0.999 ? 2 : -1;
+    if (ax < 0) continue;
+    const n = Math.round(len);
+    for (let k = 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / n).round(), key = p.toArray().join() + '|' + ax;
+      cnt.set(key, (cnt.get(key) || 0) + (k === 0 || k === n ? 1 : 2));
+    }
+  }
+  const pos = [];
+  for (const [key, n] of cnt) {
+    const [pk, ax] = key.split('|'), p = new THREE.Vector3(...pk.split(',').map(Number));
+    const d = new THREE.Vector3(+ax === 0 ? 1 : 0, +ax === 1 ? 1 : 0, +ax === 2 ? 1 : 0);
+    const dirs = [];
+    for (const { t, n: nn } of tris) {
+      if (Math.abs(nn.dot(p.clone().sub(t.a))) > 1e-4) continue;
+      const v = nn.clone().cross(d).normalize();
+      for (const sg of [1, -1]) {
+        const dir = v.clone().multiplyScalar(sg);
+        if (dirs.some(x => x.dot(dir) > 0.99)) continue;
+        if (onSurf(p.clone().addScaledVector(dir, 0.04)) && !onEdge(p.clone().addScaledVector(dir, 0.09))) dirs.push(dir);
+      }
+    }
+    for (const dir of dirs) { const q = p.clone().addScaledVector(dir, 0.1); pos.push(p.x, p.y, p.z, q.x, q.y, q.z); }
+  }
+  // 면 가운데 격자점: 작은 십자 점선
+  const AXS = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+  for (let x = 0; x <= S.x; x++) for (let y = 0; y <= S.y; y++) for (let z = 0; z <= S.z; z++) {
+    const p = new THREE.Vector3(x, y, z), ns = [];
+    for (const { t, n } of tris) if (Math.abs(n.dot(p.clone().sub(t.a))) < 1e-4 && t.containsPoint(p) && !ns.some(m => m.dot(n) > 0.99)) ns.push(n);
+    if (!ns.length || onEdge(p)) continue;
+    for (const n of ns) {
+      const ax = [n.x, n.y, n.z].findIndex(c => Math.abs(c) > 0.999);
+      if (ax < 0) continue;
+      for (let j = 0; j < 3; j++) if (j !== ax) for (const sg of [1, -1]) { const o = p.clone().addScaledVector(AXS[j], sg * 0), q = p.clone().addScaledVector(AXS[j], sg * 0.1); pos.push(o.x, o.y, o.z, q.x, q.y, q.z); }
+    }
+  }
+  if (!pos.length) return null;
+  const g = new LineSegmentsGeometry(); g.setPositions(pos);
+  const o = new LineSegments2(g, tickMat); o.renderOrder = 3; o.computeLineDistances();
+  { const a = g.attributes.instanceDistanceStart.data; for (let i = 0; i < a.array.length; i += 2) { a.array[i + 1] -= a.array[i]; a.array[i] = 0; } a.needsUpdate = true; }
+  return o;
+}
+
+function setShape(geo) {
+  if (shapeGroup) disposeTree(shapeGroup);
+  geo.computeBoundingBox();
+  geo.translate(-geo.boundingBox.min.x, -geo.boundingBox.min.y, -geo.boundingBox.min.z);
+  geo.computeBoundingBox(); geo.boundingBox.getSize(S);
+  S.set(Math.round(S.x), Math.round(S.y), Math.round(S.z));
+  colorize(geo);
+  D = Math.max(S.x, S.y, S.z) / 2 + 0.75;
+
+  const edges = new THREE.EdgesGeometry(geo, 1);
+  ans = computeAnswers(geo, edges);
+  const lsg = new LineSegmentsGeometry().fromEdgesGeometry(edges);
+  shapeGroup = new THREE.Group(); shapeGroup.position.set(-S.x / 2, -S.y / 2, -S.z / 2);
+  const shaded = new THREE.Mesh(geo, shadedMat);
+  const fill = new THREE.Mesh(geo, fillMat); fill.layers.set(1);
+  const hid = new LineSegments2(lsg, hidMat); hid.layers.set(1); hid.renderOrder = 1; hid.computeLineDistances();
+  { const a = lsg.attributes.instanceDistanceStart.data; for (let i = 0; i < a.array.length; i += 2) { a.array[i + 1] -= a.array[i]; a.array[i] = 0; } a.needsUpdate = true; }
+  const vis = new LineSegments2(lsg, visMat); vis.layers.enable(1); vis.renderOrder = 2;
+  shapeGroup.add(shaded, fill, hid, vis);
+  const ticks = buildTicks(geo, edges); if (ticks) shapeGroup.add(ticks);
+  shapeGroup.userData = { shaded, vis, ticks };
+  hxObj = {};
+  for (const v of VIEWS) {
+    const pos = [];
+    for (const e of ans[v]) if (e.t === 'h') for (const [p, q] of e.segs) pos.push(p.x, p.y, p.z, q.x, q.y, q.z);
+    hxObj[v] = { n: ans[v].filter(e => e.t === 'h').length, obj: null };
+    if (pos.length) {
+      const g = new LineSegmentsGeometry(); g.setPositions(pos);
+      const o = new LineSegments2(g, hxMat); o.computeLineDistances(); o.renderOrder = 30; o.visible = false;
+      shapeGroup.add(o); hxObj[v].obj = o;
+    }
+  }
+  scene.add(shapeGroup);
+
+  const ep = edges.attributes.position, seen = new Map();
+  for (let i = 0; i < ep.count; i++) { const p = new THREE.Vector3().fromBufferAttribute(ep, i).sub(shapeGroup.position); seen.set(p.toArray().map(n => n.toFixed(3)).join(), p); }
+  edges.dispose();
+  for (const v of VIEWS) { const k = cams[v]; k.left = -D; k.right = D; k.top = D; k.bottom = -D; k.updateProjectionMatrix(); }
+  buildGlass(); buildArrows(); buildRays([...seen.values()]);
+  applyOpts();
+  resetDrawings();
+}
+function applyOpts() {
+  shadedMat.vertexColors = opt.colors; shadedMat.color.copy(opt.colors ? new THREE.Color(1, 1, 1) : PLAIN);
+  shadedMat.transparent = !!hx; shadedMat.opacity = hx ? 0.4 : 1; shadedMat.needsUpdate = true;
+}
+
+// ---------- 카메라 ----------
+const DIRS = { front: new THREE.Vector3(0, 0, 1), top: new THREE.Vector3(0, 1, 0.02), right: new THREE.Vector3(1, 0, 0), iso: new THREE.Vector3(0.9, 0.75, 1.25) };
+const HXDIR = { front: new THREE.Vector3(0.75, 0.55, 1), top: new THREE.Vector3(0.7, 1.1, 0.9), right: new THREE.Vector3(1, 0.55, 0.75) };
+function fitR() {
+  const r = S.length() / 2 + (opt.arrows ? 1.2 : 0), fv = camera.fov * Math.PI / 180, fh = 2 * Math.atan(Math.tan(fv / 2) * camera.aspect);
+  return r / Math.sin(Math.min(fv, fh) / 2) * 1.04;
+}
+function flyTo(dir, instant, tgt = new THREE.Vector3(), R = fitR()) {
+  const p1 = tgt.clone().add(dir.clone().normalize().multiplyScalar(R));
+  if (instant) { controls.target.copy(tgt); camera.position.copy(p1); controls.update(); tween = null; return; }
+  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1, tg1: tgt.clone(), s: performance.now(), dur: 900 };
+}
+function look(v) {
+  setHx(null); unfoldTarget = 0;
+  flyTo(DIRS[v], false, undefined, opt.glass ? D * 6.2 : fitR());
+  $('#tag').textContent = v === 'iso' ? '3D 물체' : `${VDIRN[v]}에서 본 모습 → ${VNAME[v]}`;
+}
+controls.addEventListener('start', () => { tween = null; if (!hx) $('#tag').textContent = '3D 물체'; });
+document.querySelectorAll('#look button').forEach(b => b.addEventListener('click', () => look(b.dataset.v)));
+
+// ---------- 숨은선 찾기 ----------
+function setHx(v) {
+  hx = v; hxStraight = false;
+  document.querySelectorAll('#hx button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  for (const k of VIEWS) if (hxObj[k]?.obj) hxObj[k].obj.visible = k === v;
+  applyOpts();
+  const ex = $('#explain');
+  if (!v) { ex.style.display = 'none'; return; }
+  const n = hxObj[v].n;
+  ex.innerHTML = n
+    ? `<b>${VDIRN[v]}에서 볼 때</b> 보라색 점선 모서리는 물체에 <b>가려서 안 보여요</b>.<br>그래서 ${VNAME[v]}에는 이 모서리를 <b>점선(숨은선)</b>으로 그려요.<br><span style="color:#555">물체를 직접 돌려서 정말 가려지는지 확인해 보세요!</span>`
+    : `<b>${VDIRN[v]}에서 볼 때</b> 가려지는 모서리가 <b>없어요</b>.<br>그래서 이 물체의 ${VNAME[v]}에는 숨은선이 없고, 모두 실선이에요.`;
+  ex.style.display = 'block';
+  unfoldTarget = 0;
+  flyTo(HXDIR[v], false, undefined, fitR() * 1.85);
+  $('#tag').textContent = `${VNAME[v]}의 숨은선 찾기`;
+}
+document.querySelectorAll('#hx button').forEach(b => b.addEventListener('click', () => setHx(hx === b.dataset.v ? null : b.dataset.v)));
+
+// ---------- 물체 고르기 UI ----------
+const presetBox = $('#presets');
+presetBox.innerHTML = PRESETS.map((p, i) => `<button data-i="${i}" class="${p.rand ? 'rand' : ''}">${p.name}</button>`).join('');
+function choose(i) {
+  const p = PRESETS[i];
+  presetBox.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
+  $('#grid').style.display = p.custom ? 'block' : 'none';
+  if (p.h) customH = [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => (p.h[r] && p.h[r][c]) || 0));
+  setHx(null); unfoldTarget = unfold = 0;
+  if (p.custom) { renderGrid(); setShape(voxelGeo(heightCells(customH))); }
+  else if (p.rand) setShape(voxelGeo(heightCells(randomH())));
+  else if (p.h) setShape(voxelGeo(heightCells(p.h)));
+  else if (p.cells) setShape(voxelGeo(p.cells));
+  else setShape(extrudeGeo(p.ex));
+  controls.minDistance = S.length() / 2 + 1.2; controls.maxDistance = D * 14;
+  flyTo(DIRS.iso, true, undefined, opt.glass ? D * 6.2 : fitR());
+  $('#tag').textContent = '3D 물체';
+}
+presetBox.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { questMode = false; choose(+b.dataset.i); renderQuest(); } });
+
+// ---------- 퀘스트 ----------
+const QUEST = ['L자 블록', '계단', '쌓기나무', '홈 파인 블록', '선반 모양', '터널 블록', '경사 블록', '앞 경사 블록', '무작위 문제'].map(n => PRESETS.findIndex(p => p.name === n));
+let questMode = true, qi = 0, unlocked = 0, stars = {};
+// ---------- 학생 정보 · 제출 ----------
+let student = null;
+try { student = JSON.parse(localStorage.getItem('pq-student') || 'null'); } catch (e) {}
+const qKey = () => 'proj-quest:' + (student ? student.no : 'guest');
+function loadProgress() {
+  unlocked = 0; stars = {};
+  try { const sv = JSON.parse(localStorage.getItem(qKey()) || '{}'); unlocked = Math.min(sv.unlocked | 0, QUEST.length - 1); stars = sv.stars || {}; } catch (e) {}
+}
+loadProgress();
+const saveQuest = () => { try { localStorage.setItem(qKey(), JSON.stringify({ unlocked, stars })); } catch (e) {} };
+const CFG = window.PQ_CONFIG || {};
+let sb = null;
+try { if (CFG.url && CFG.key && window.supabase) sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } }); } catch (e) {}
+let outbox = [];
+try { outbox = JSON.parse(localStorage.getItem('pq-outbox') || '[]'); } catch (e) {}
+const saveOutbox = () => { try { localStorage.setItem('pq-outbox', JSON.stringify(outbox.slice(-2000))); } catch (e) {} };
+let sending = false;
+async function flush() {
+  if (!sb || sending || !outbox.length) return renderWho();
+  sending = true;
+  const batch = outbox.slice(0, 50);
+  try { const { error } = await sb.from('submissions').insert(batch); if (!error) { outbox.splice(0, batch.length); saveOutbox(); } } catch (e) {}
+  sending = false; renderWho();
+  if (outbox.length && batch.length === 50) flush();
+}
+setInterval(flush, 15000); addEventListener('online', flush);
+function logEvent(kind, v, extra = {}) {
+  if (!questMode || !student || isTeacher()) return;
+  outbox.push({ student_no: student.no, student_name: student.name, quest: qi + 1, quest_name: PRESETS[QUEST[qi]].name, view: v || null, kind, fails: v ? fails[v] : null, stars: extra.stars ?? null, client_at: new Date().toISOString() });
+  saveOutbox(); flush();
+}
+function renderWho() {
+  const w = $('#who');
+  if (!student || isTeacher()) { w.textContent = ''; return; }
+  w.innerHTML = '';
+  const n = document.createElement('span'); n.textContent = `${student.no} ${student.name}`;
+  const st = document.createElement('i'); st.textContent = !sb ? '' : outbox.length ? `전송 대기 ${outbox.length}` : '저장됨';
+  const b = document.createElement('button'); b.textContent = '학생 바꾸기'; b.onclick = () => askStudent();
+  w.append(n, st, b);
+}
+function askStudent() {
+  $('#sno').value = ''; $('#sname').value = ''; $('#lerr').textContent = '';
+  $('#login').hidden = false; setTimeout(() => $('#sno').focus(), 50);
+}
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const no = $('#sno').value.trim(), name = $('#sname').value.trim();
+  if (!/^[0-9A-Za-z-]{1,10}$/.test(no)) { $('#lerr').textContent = '학번을 숫자로 입력해 주세요.'; return; }
+  if (!name) { $('#lerr').textContent = '이름을 입력해 주세요.'; return; }
+  student = { no, name };
+  try { localStorage.setItem('pq-student', JSON.stringify(student)); } catch (err) {}
+  $('#login').hidden = true;
+  loadProgress(); renderWho(); startQuest(Math.min(unlocked, QUEST.length - 1));
+});
+const isTeacher = () => document.documentElement.classList.contains('teacher');
+function renderQuest() {
+  const doneN = Object.keys(stars).length;
+  $('#qtitle').textContent = questMode ? `지금: 퀘스트 ${qi + 1}` : '자유 연습 중';
+  $('#qcount').textContent = `${doneN} / ${QUEST.length} 완료`;
+  $('#qbar i').style.width = doneN / QUEST.length * 100 + '%';
+  $('#qlist').innerHTML = QUEST.map((pi, i) => {
+    const st = stars[i], cls = [st != null ? 'done' : '', questMode && i === qi ? 'cur' : ''].join(' ');
+    const locked = i > unlocked && !isTeacher();
+    return `<button data-q="${i}" class="${cls}" ${locked ? 'disabled' : ''}><span class="n">${st != null ? '✓' : i + 1}</span>${locked ? '잠김' : PRESETS[pi].name}<span class="st">${st != null ? '★'.repeat(st) + '☆'.repeat(3 - st) : ''}</span></button>`;
+  }).join('');
+}
+function startQuest(i) { questMode = true; qi = i; choose(QUEST[i]); renderQuest(); $('#tag').textContent = `퀘스트 ${i + 1}: ${PRESETS[QUEST[i]].name}`; }
+$('#qlist').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (b && !b.disabled) startQuest(+b.dataset.q); });
+addEventListener('hashchange', renderQuest);
+function renderGrid() {
+  $('#cells').innerHTML = customH.flatMap((row, r) => row.map((h, c) => `<button data-r="${r}" data-c="${c}" data-h="${h}" aria-label="뒤에서 ${r + 1}번째 줄, 왼쪽에서 ${c + 1}번째 칸, 높이 ${h}">${h || ''}</button>`)).join('');
+}
+$('#cells').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = +b.dataset.r, c = +b.dataset.c; customH[r][c] = (customH[r][c] + 1) % 4;
+  if (!customH.flat().some(Boolean)) customH[r][c] = 1;
+  renderGrid(); setHx(null); setShape(voxelGeo(heightCells(customH)));
+});
+
+// ---------- 표시 설정 ----------
+for (const k of Object.keys(opt)) {
+  const el = $('#o-' + k);
+  el.addEventListener('change', () => {
+    opt[k] = el.checked; applyOpts();
+    if (k === 'glass' || k === 'arrows') buildArrows();
+    if (k === 'arrows') flyTo(DIRS.iso, false, undefined, fitR());
+    if (k === 'glass') { if (!el.checked) unfoldTarget = 0; flyTo(DIRS.iso, false, undefined, el.checked ? D * 6.2 : fitR()); }
+  });
+}
+$('#unfold').addEventListener('input', e => { unfold = unfoldTarget = e.target.value / 100; if (unfold > 0 && !opt.glass) { opt.glass = $('#o-glass').checked = true; } });
+$('#play').addEventListener('click', () => {
+  setHx(null);
+  if (unfoldTarget < 0.5) {
+    unfoldTarget = 1; opt.glass = $('#o-glass').checked = true;
+    const fv = camera.fov * Math.PI / 180, fh = 2 * Math.atan(Math.tan(fv / 2) * camera.aspect);
+    flyTo(DIRS.front, false, new THREE.Vector3(D, D, D), D * 2.25 / Math.tan(Math.min(fv, fh) / 2) + D);
+    $('#tag').textContent = '펼친 투상면 = 제3각법 배치';
+  } else { unfoldTarget = 0; flyTo(DIRS.iso, false, undefined, D * 6.2); }
+});
+
+// ---------- 도면 그리기 ----------
+const sheetEl = $('#sheet'), guide = $('#guide');
+const cellEl = {}, cvs = {}, ctxs = {}, msgs = {};
+for (const v of VIEWS) {
+  cellEl[v] = $('#c-' + v); cvs[v] = cellEl[v].querySelector('canvas'); ctxs[v] = cvs[v].getContext('2d'); msgs[v] = cellEl[v].querySelector('.msg');
+}
+const drawn = { front: new Map(), top: new Map(), right: new Map() };
+const grade = { front: null, top: null, right: null };
+const showAns = { front: false, top: false, right: false };
+const fails = { front: 0, top: 0, right: 0 }, asking = { front: false, top: false, right: false }, helped = { front: false, top: false, right: false };
+let questWon = false;
+let tool = 'v', pad = 14, c = 40, drag = null, erasing = null, hover = null;
+const undo = [];
+const MSG0 = { front: '앞에서 본 모습', top: '위에서 본 모습 (아래쪽 = 물체의 앞)', right: '오른쪽에서 본 모습 (왼쪽 = 물체의 앞)' };
+// 각 도면 격자 크기: 물체 크기와 똑같이
+const dims = v => v === 'front' ? [S.x, S.y] : v === 'top' ? [S.x, S.z] : [S.z, S.y];
+const gx = u => pad + u * c, gy = (v, w) => pad + (dims(v)[1] - w) * c;
+
+function resetDrawings() {
+  for (const v of VIEWS) { drawn[v].clear(); grade[v] = null; showAns[v] = false; fails[v] = 0; asking[v] = false; helped[v] = false; }
+  questWon = false;
+  undo.length = 0;
+  layoutSheet(); updateAll();
+}
+function toGrid(e, v) {
+  const r = cvs[v].getBoundingClientRect(), x = e.clientX - r.left - 2, y = e.clientY - r.top - 2, [nu, nv] = dims(v);
+  return { x, y, p: [Math.max(0, Math.min(nu, Math.round((x - pad) / c))), Math.max(0, Math.min(nv, Math.round(nv - (y - pad) / c)))] };
+}
+function addLine(v, a, b, t) {
+  const du = b[0] - a[0], dw = b[1] - a[1], g = gcd(du, dw);
+  if (!g) return;
+  for (let k = 0; k < g; k++) {
+    const p = [a[0] + du * k / g, a[1] + dw * k / g], q = [a[0] + du * (k + 1) / g, a[1] + dw * (k + 1) / g];
+    drawn[v].set(keyOf(p, q), { a: p, b: q, t });
+  }
+}
+function segDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l)) : 0;
+  return Math.hypot(px - x1 - t * dx, py - y1 - t * dy);
+}
+function eraseAt(v, x, y) {
+  let hit = false;
+  for (const [k, p] of drawn[v]) if (segDist(x, y, gx(p.a[0]), gy(v, p.a[1]), gx(p.b[0]), gy(v, p.b[1])) < c * 0.3) { drawn[v].delete(k); hit = true; }
+  if (hit) changed(v);
+}
+function pushUndo(v) { undo.push({ v, m: new Map(drawn[v]) }); if (undo.length > 200) undo.shift(); }
+function changed(v) { grade[v] = null; updateView(v); updateSummary(); }
+
+for (const v of VIEWS) {
+  const cv = cvs[v];
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const g = toGrid(e, v);
+    if (showAns[v]) return;
+    if (spaceDown || tool === 'e') { pushUndo(v); erasing = v; eraseAt(v, g.x, g.y); }
+    else if (e.button === 0 || e.button === 2) { drag = { v, a: g.p, b: g.p, t: e.button === 2 ? 'h' : tool }; drawView(v); }
+  });
+  cv.addEventListener('pointermove', e => {
+    const g = toGrid(e, v);
+    const moved = !hover || hover.v !== v || hover.p[0] !== g.p[0] || hover.p[1] !== g.p[1];
+    hover = { v, p: g.p };
+    if (drag && drag.v === v) { drag.b = g.p; drawView(v); }
+    else if (erasing === v) eraseAt(v, g.x, g.y);
+    else if (moved) drawView(v);
+  });
+  cv.addEventListener('pointerleave', () => { if (hover && hover.v === v) { hover = null; drawView(v); } });
+  const end = () => {
+    if (drag && drag.v === v) {
+      if (drag.a[0] !== drag.b[0] || drag.a[1] !== drag.b[1]) { pushUndo(v); addLine(v, drag.a, drag.b, drag.t); drag = null; changed(v); }
+      else { drag = null; drawView(v); }
+    }
+    erasing = null;
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cellEl[v].addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    if (b.dataset.a === 'look') look(v);
+    if (b.dataset.a === 'yes') { showAns[v] = true; asking[v] = false; helped[v] = true; logEvent('reveal', v); updateView(v);
+      if (hxObj[v]?.n) { setHx(v); hxStraight = true; flyTo(DIRS[v], false, undefined, fitR()); $('#tag').textContent = `${VNAME[v]} 정답 · 보라색 점선 = 숨은선`; }
+      else look(v); }
+    if (b.dataset.a === 'retry') { if (hx === v) setHx(null); pushUndo(v); drawn[v].clear(); showAns[v] = false; fails[v] = 0; grade[v] = null; updateView(v); updateSummary(); }
+    if (b.dataset.a === 'no') { asking[v] = false; updateView(v); }
+    if (b.dataset.a === 'chk') checkView(v);
+    if (b.dataset.a === 'clr') { if (drawn[v].size) { pushUndo(v); drawn[v].clear(); changed(v); } }
+  });
+}
+function setTool(t) { tool = t; document.querySelectorAll('#tools [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); eraseCls(); }
+const eraseCls = () => document.body.classList.toggle('erase', spaceDown || tool === 'e');
+$('#tools').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setTool(b.dataset.t); });
+function doUndo() { const u = undo.pop(); if (!u) return; drawn[u.v] = u.m; changed(u.v); }
+$('#undo').addEventListener('click', doUndo);
+let spaceDown = false;
+const spaceUp = () => { if (spaceDown) { spaceDown = false; eraseCls(); if (hover) drawView(hover.v); } };
+addEventListener('keyup', e => { if (e.code === 'Space') spaceUp(); });
+addEventListener('blur', spaceUp);
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input')) return;
+  if (e.code === 'Space') { if (!e.target.closest?.('textarea')) e.preventDefault(); if (!spaceDown) { spaceDown = true; eraseCls(); if (hover) drawView(hover.v); } }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+});
+
+// 채점: 위치까지 정확히 비교 (세 도면이 서로 맞물리도록)
+function gradeView(v) {
+  const st = drawn[v];
+  if (!st.size) { grade[v] = { empty: true }; return; }
+  const am = new Map(ans[v].map(e => [keyOf(e.a, e.b), e.t]));
+  const bad = new Set(); let extra = 0, typeW = 0, missing = 0;
+  for (const [k, p] of st) { const t = am.get(k); if (!t) { bad.add(k); extra++; } else if (t !== p.t) { bad.add(k); typeW++; } }
+  for (const k of am.keys()) if (!st.has(k)) missing++;
+  grade[v] = { bad, extra, typeW, missing, ok: !bad.size && !missing };
+}
+function checkView(v) {
+  {
+    gradeView(v);
+    if (grade[v] && !grade[v].ok && !grade[v].empty) { fails[v]++; if (fails[v] >= 3 && !showAns[v]) asking[v] = true; logEvent('wrong', v); }
+    else { asking[v] = false; if (grade[v]?.ok) logEvent('correct', v); }
+  }
+  if (questMode && !questWon && VIEWS.every(v => grade[v]?.ok)) {
+    questWon = true;
+    const st = 3 - VIEWS.filter(v => helped[v]).length;
+    stars[qi] = Math.max(stars[qi] ?? 0, st);
+    unlocked = Math.min(QUEST.length - 1, Math.max(unlocked, qi + 1));
+    saveQuest(); renderQuest();
+    logEvent('clear', null, { stars: st });
+  }
+  updateAll();
+  (cellEl[v].querySelector('.ask') || document.querySelector('#summary .win'))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function updateView(v) {
+  const g = grade[v], el = cellEl[v];
+  el.classList.toggle('ok', !!g?.ok); el.classList.toggle('bad', !!g && !g.ok && !g.empty);
+  let m = MSG0[v];
+  if (g?.empty) m = '아직 아무 선도 없어요.';
+  else if (g?.ok) m = '정답이에요! 잘했어요.';
+  else if (g) {
+    const parts = [];
+    if (g.extra) parts.push(`잘못 그린 선 ${g.extra}칸`);
+    if (g.typeW) parts.push(`실선/점선이 바뀐 선 ${g.typeW}칸`);
+    if (g.missing) parts.push('빠진 선이 있어요');
+    m = parts.join(' · ') + (g.bad.size ? ' → 빨간 선을 지우고 다시 그려요.' : ' → 3D를 돌려 보며 더 찾아요.');
+    if (g.typeW || (g.missing && hxObj[v]?.n)) m += ' (숨은선 찾기 참고)';
+  }
+  if (g && !g.ok && !g.empty && fails[v] && !showAns[v]) m += ` (틀린 횟수 ${fails[v]}번)`;
+  msgs[v].textContent = m;
+  if (asking[v]) { const a = document.createElement('div'); a.className = 'ask'; a.innerHTML = `${fails[v]}번 틀렸어요. 정답을 보여드릴까요?<div><button data-a="yes">예</button><button data-a="no">아니요</button></div>`; msgs[v].appendChild(a); }
+  else if (showAns[v]) { const a = document.createElement('div'); a.className = 'ask seen'; a.innerHTML = `연한 초록색 선이 정답이에요. 잘 보고 기억한 다음, 직접 다시 그려 봐요!<div><button data-a="retry">다시 도전하기</button></div>`; msgs[v].appendChild(a); }
+  drawView(v);
+}
+function updateSummary() {
+  const sum = $('#summary'), done = VIEWS.filter(v => grade[v]?.ok).length, any = VIEWS.some(v => grade[v]);
+  sum.classList.toggle('all', done === 3);
+  if (done === 3 && questMode) {
+    const st = stars[qi] ?? 3, last = qi === QUEST.length - 1;
+    sum.innerHTML = `<div class="win"><b>퀘스트 ${qi + 1} 완료!</b><span class="stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span><span>${st === 3 ? '혼자 힘으로 해냈어요!' : '정답 도움 없이 하면 별을 더 받아요.'}</span><button data-next>${last ? '새 무작위 문제 ▶' : '다음 퀘스트 ▶'}</button></div>`;
+  }
+  else if (done === 3) sum.textContent = '세 도면 모두 정답!';
+  else if (any) sum.innerHTML = `3개 중 <b>${done}개</b> 정답이에요. 틀린 선은 <b style="color:var(--bad)">빨간색</b>으로 표시돼요.`;
+  else sum.innerHTML = '도면마다 아래의 <b>채점하기</b>를 눌러 하나씩 확인해요. 틀린 선은 <b style="color:var(--bad)">빨간색</b>으로 표시돼요.';
+}
+let sumH = 0;
+function updateAll() { for (const v of VIEWS) updateView(v); updateSummary(); const h = $('#summary').offsetHeight; if (h !== sumH) { sumH = h; layoutSheet(); } }
+
+function strokePiece(ctx, v, a, b, t, color, w) {
+  ctx.strokeStyle = color; ctx.lineWidth = t === 'h' ? w * 0.85 : w;
+  ctx.setLineDash(t === 'h' ? [Math.max(6, c * 0.18), Math.max(4, c * 0.12)] : []);
+  ctx.beginPath(); ctx.moveTo(gx(a[0]), gy(v, a[1])); ctx.lineTo(gx(b[0]), gy(v, b[1])); ctx.stroke();
+}
+function drawView(v) {
+  const ctx = ctxs[v], dpr = Math.min(devicePixelRatio, 2), [nu, nv] = dims(v);
+  const W = nu * c + 2 * pad, H = nv * c + 2 * pad;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#d7deea'; ctx.lineWidth = 1; ctx.setLineDash([]);
+  for (let i = 0; i <= nu; i++) { ctx.beginPath(); ctx.moveTo(gx(i), gy(v, 0)); ctx.lineTo(gx(i), gy(v, nv)); ctx.stroke(); }
+  for (let j = 0; j <= nv; j++) { ctx.beginPath(); ctx.moveTo(gx(0), gy(v, j)); ctx.lineTo(gx(nu), gy(v, j)); ctx.stroke(); }
+  ctx.fillStyle = '#a9b4c6';
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { ctx.beginPath(); ctx.arc(gx(i), gy(v, j), 2, 0, 7); ctx.fill(); }
+  if (showAns[v]) for (const e of ans[v]) strokePiece(ctx, v, e.a, e.b, e.t, '#86efac', 8);
+  const bad = grade[v]?.bad;
+  for (const [k, p] of drawn[v]) strokePiece(ctx, v, p.a, p.b, p.t, bad?.has(k) ? '#dc2626' : '#111827', bad?.has(k) ? 4.5 : 3.2);
+  if (hover && hover.v === v && !spaceDown && tool !== 'e') {
+    ctx.setLineDash([]); ctx.fillStyle = 'rgba(37,99,235,.18)'; ctx.beginPath(); ctx.arc(gx(hover.p[0]), gy(v, hover.p[1]), 11, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(gx(hover.p[0]), gy(v, hover.p[1]), 5, 0, 7); ctx.fill();
+  }
+  if (drag && drag.v === v) {
+    ctx.globalAlpha = 0.7; strokePiece(ctx, v, drag.a, drag.b, drag.t, '#2563eb', 3.2); ctx.globalAlpha = 1;
+    ctx.setLineDash([]); ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(gx(drag.a[0]), gy(v, drag.a[1]), 5, 0, 7); ctx.fill();
+  }
+}
+function layoutSheet() {
+  const pane = $('#pane'), narrow = innerWidth <= 860, GAP = 26;
+  const avW = pane.clientWidth - 26 - GAP - 4 * pad - 8 - 40;
+  const top = $('#summary').getBoundingClientRect().bottom + 8 - pane.getBoundingClientRect().top;
+  const avH = narrow ? 1e9 : pane.clientHeight - top - 2 * 112 - 84 - 4 * pad - 12;
+  c = Math.floor(Math.max(26, Math.min(avW / (S.x + S.z), avH / (S.z + S.y), 90)));
+  const dpr = Math.min(devicePixelRatio, 2);
+  for (const v of VIEWS) {
+    const [nu, nv] = dims(v), W = nu * c + 2 * pad, H = nv * c + 2 * pad;
+    cvs[v].width = W * dpr; cvs[v].height = H * dpr; cvs[v].style.width = W + 'px'; cvs[v].style.height = H + 'px';
+    cellEl[v].style.width = W + 4 + 'px';
+  }
+  for (const v of VIEWS) drawView(v);
+  drawGuides();
+}
+// 세 도면을 잇는 보조선 (폭·높이·깊이가 같음을 보여 줌)
+function drawGuides() {
+  const sr = sheetEl.getBoundingClientRect();
+  const R = v => { const r = cvs[v].getBoundingClientRect(); return { l: r.left - sr.left + 2 + pad, t: r.top - sr.top + 2 + pad }; };
+  const T = R('top'), F = R('front'), Rt = R('right');
+  guide.setAttribute('width', Rt.l + S.z * c + 40); guide.setAttribute('height', Rt.t + S.y * c + 10);
+  const st = 'stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" fill="none"';
+  let o = '';
+  for (let u = 0; u <= S.x; u++) { const X = F.l + u * c; o += `<line x1="${X}" y1="${T.t + S.z * c}" x2="${X}" y2="${F.t}" ${st}/>`; }
+  for (let w = 0; w <= S.y; w++) { const Y = F.t + (S.y - w) * c; o += `<line x1="${F.l + S.x * c}" y1="${Y}" x2="${Rt.l}" y2="${Y}" ${st}/>`; }
+  for (let z = 0; z <= S.z; z++) { const Y = T.t + z * c, X = Rt.l + (S.z - z) * c; o += `<polyline points="${T.l + S.x * c},${Y} ${X},${Y} ${X},${Rt.t}" ${st}/>`; }
+  const x0 = Rt.l + S.z * c, y0 = T.t, k = S.z * c + 30;
+  o += `<line x1="${x0 + 15}" y1="${y0 - 15}" x2="${x0 - k + 15}" y2="${y0 + k - 15}" stroke="#64748b" stroke-width="1.5"/><text x="${x0 + 8}" y="${y0 + 18}" font-size="12" fill="#64748b">45°</text>`;
+  guide.innerHTML = o;
+}
+// ---------- 그리기 루프 ----------
+function linePass(w, h, vw, hw) { visMat.resolution.set(w, h); hidMat.resolution.set(w, h); hxMat.resolution.set(w, h); tickMat.resolution.set(w, h); visMat.linewidth = vw; hidMat.linewidth = hw; }
+const ease = x => x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (tween) {
+    const p = Math.min(1, (now - tween.s) / tween.dur), e = ease(p);
+    controls.target.lerpVectors(tween.t0, tween.tg1, e);
+    const d0 = tween.p0.clone().sub(tween.t0), d1 = tween.p1.clone().sub(tween.tg1);
+    const r = THREE.MathUtils.lerp(d0.length(), d1.length(), e);
+    const dir = d0.normalize().lerp(d1.normalize(), e);
+    if (dir.lengthSq() < 1e-4) dir.copy(d1);
+    camera.position.copy(controls.target).addScaledVector(dir.normalize(), r);
+    if (p >= 1) tween = null;
+  }
+  controls.update();
+  if (unfold !== unfoldTarget) {
+    const step = dt / 1.1;
+    unfold = Math.abs(unfoldTarget - unfold) < step ? unfoldTarget : unfold + Math.sign(unfoldTarget - unfold) * step;
+    $('#unfold').value = Math.round(unfold * 100);
+  }
+  $('#play').textContent = unfoldTarget > 0.5 ? '◀ 다시 상자로 접기' : '▶ 유리상자 펼쳐서 정답 배치 보기';
+  const u = ease(unfold);
+  if (glass) {
+    planes.top.rotation.x = u * Math.PI / 2; planes.right.rotation.y = -u * Math.PI / 2;
+    glass.visible = opt.glass; boxLines.material.opacity = 0.7 * (1 - u);
+  }
+  if (arrows) {
+    const cd = camera.position.clone().sub(controls.target).normalize();
+    arrows.children.forEach(g => { g.visible = unfold < 0.02 && cd.dot(VD[g.userData.v]) < 0.96 && (hx ? g.userData.v === hx && !hxStraight : opt.arrows); });
+  }
+  if (rays) rays.visible = opt.rays && opt.glass && unfold < 0.02 && !hx;
+  if (shapeGroup) {
+    const show = unfold < 0.5; shapeGroup.userData.shaded.visible = show;
+    if (shapeGroup.userData.ticks) shapeGroup.userData.ticks.visible = show && opt.grid;
+    if (show) shapeGroup.userData.vis.layers.enable(0); else shapeGroup.userData.vis.layers.disable(0);
+  }
+  hxMat.opacity = 0.55 + 0.45 * Math.abs(Math.sin(now / 380));
+
+  if (opt.glass) {
+    linePass(RT, RT, 12, 9); visMat.color.set(0xffffff); hidMat.color.set(0xffffff);
+    renderer.setClearColor(0x000000, 0);
+    for (const v of VIEWS) { renderer.setRenderTarget(rts[v]); renderer.clear(); renderer.render(scene, cams[v]); }
+    renderer.setRenderTarget(null);
+    visMat.color.set(0x111827); hidMat.color.set(0x4b5563);
+  }
+  linePass(v3.clientWidth, v3.clientHeight, 2.6, 1.5);
+  renderer.setClearColor(0x000000, 0); renderer.clear();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function layout() {
+  const w = v3.clientWidth, h = v3.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  layoutSheet();
+}
+const ro = new ResizeObserver(layout);
+ro.observe(v3); ro.observe($('#pane'));
+layout();
+if (matchMedia('(hover: none)').matches) $('#hint').textContent = '한 손가락으로 끌기: 회전 · 두 손가락: 확대/축소';
+startQuest(Math.min(unlocked, QUEST.length - 1));
+renderWho(); flush();
+if (!student && !isTeacher()) askStudent();
+addEventListener('hashchange', () => { renderWho(); if (isTeacher()) $('#login').hidden = true; });
+$('#summary').addEventListener('click', e => { if (e.target.closest('[data-next]')) startQuest(Math.min(qi + 1, QUEST.length - 1)); });
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
