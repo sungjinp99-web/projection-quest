@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정투상도 수업 시작</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f9,#0e1420);--card:light-dark(#fff,#172033);--ink:light-dark(#111827,#e8edf6);--mute:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde3ec,#2a3550);--acc:#1d3a8a;--f:#2563eb;--t:#16a34a;--r:#ea580c;--bad:#dc2626}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,a{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+<style>
+header{background:#1d3a8a;color:#fff;padding:22px 24px 70px}
+header .in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+header h1{margin:0;font-size:clamp(28px,4vw,44px);font-weight:900;line-height:1.1}
+header p{margin:6px 0 0;opacity:.9;font-size:16px}
+header .views{display:flex;gap:6px}
+header .views span{display:inline-block;padding:3px 12px;border-radius:99px;font-size:14px;font-weight:700}
+</style>
+<header><div class="in">
+  <div><h1>정투상도 제3각법 수업</h1><p>수업 시작할 때 이 페이지 하나만 여세요.</p></div>
+  <div class="views"><span style="background:#16a34a">평면도</span><span style="background:#2563eb">정면도</span><span style="background:#ea580c">우측면도</span></div>
+</div></header>
+
+<style>
+main{max-width:1180px;margin:-50px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+.card h2{margin:0 0 4px;font-size:20px;font-weight:900}
+.card .sub{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+#join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+#qr{width:230px;height:230px;background:#fff;border-radius:14px;padding:12px;display:grid;place-items:center;border:1px solid var(--line)}
+#qr svg{width:100%;height:100%}
+.url{font-size:clamp(15px,1.8vw,19px);font-weight:700;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 16px;min-height:48px;font-weight:700;text-decoration:none;cursor:pointer}
+.b.pri{background:#1d3a8a;border-color:#1d3a8a;color:#fff}
+.b.big{min-height:64px;font-size:17px;width:100%;justify-content:flex-start;padding:10px 18px}
+.b.big small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.b.big .ico{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900}
+.tools{display:grid;gap:10px}
+@media(max-width:900px){main{grid-template-columns:1fr}#join{grid-template-columns:1fr;justify-items:center;text-align:center}.btns{justify-content:center}}
+</style>
+<main>
+  <section class="card">
+    <h2>학생 입장</h2>
+    <p class="sub">학생들이 태블릿 카메라로 QR을 찍거나 주소를 입력해요.</p>
+    <div id="join">
+      <div id="qr" aria-label="학생 입장 QR 코드"></div>
+      <div>
+        <p class="url" id="url"></p>
+        <div class="btns">
+          <button class="b pri" id="full">프로젝터에 크게 띄우기</button>
+          <button class="b" id="copy">링크 복사</button>
+        </div>
+        <p class="sub" style="margin:12px 0 0">처음 들어온 학생은 학번·이름을 넣으면 명단에 자동으로 등록돼요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>수업 도구</h2>
+    <p class="sub">눌러서 바로 열어요.</p>
+    <div class="tools">
+      <a class="b big" id="demo" href="index.html#teacher" target="_blank" rel="noopener"><span class="ico" style="background:#16a34a">3D</span><span>선생님 시연 화면<small>모든 퀘스트 열림 · 자유 연습 · 유리상자로 정답 확인</small></span></a>
+      <a class="b big" href="admin.html" target="_blank" rel="noopener"><span class="ico" style="background:#1d3a8a">관</span><span>관리자 페이지<small>학생 기록 · 학생 명단 · 진도 초기화</small></span></a>
+      <a class="b big" href="index.html" target="_blank" rel="noopener"><span class="ico" style="background:#2563eb">학</span><span>학생 화면 미리보기<small>학생과 똑같은 화면 (테스트할 땐 시험용 학번을 쓰세요)</small></span></a>
+    </div>
+  </section>
+
+  <section class="card" style="grid-column:1/-1" id="today">
+    <h2>오늘 수업 현황</h2>
+    <div id="todayBody"><p class="sub">불러오는 중…</p></div>
+  </section>
+</main>
+
+<style>
+#stage{position:fixed;inset:0;z-index:50;background:#1d3a8a;color:#fff;display:grid;place-items:center;text-align:center;padding:3vh 3vw}
+#stage .box{display:grid;gap:3vh;justify-items:center}
+#stage h2{margin:0;font-size:clamp(28px,5vw,64px);font-weight:900}
+#stageQr{background:#fff;border-radius:24px;padding:2.5vh;width:min(60vh,80vw);height:min(60vh,80vw)}
+#stageQr svg{width:100%;height:100%}
+#stage p{margin:0;font-size:clamp(18px,2.6vw,34px);font-weight:700;word-break:break-all}
+#stage button{position:absolute;top:16px;right:16px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:12px;min-height:48px;padding:6px 18px;font-weight:700;cursor:pointer}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+.kp div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.kp b{display:block;font-size:32px;font-weight:900;line-height:1.1}
+.kp span{font-size:13.5px;color:var(--mute)}
+.reg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--bg);border-radius:12px;padding:12px 14px}
+.reg b.on{color:#16a34a}.reg b.off{color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:70}
+</style>
+<div id="stage" hidden>
+  <button id="close">닫기 (Esc)</button>
+  <div class="box"><h2>태블릿으로 QR을 찍어 입장하세요</h2><div id="stageQr"></div><p id="stageUrl"></p></div>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const STUDENT = new URL('index.html', location.href).href.replace(/index\.html$/, '');
+$('#url').textContent = STUDENT; $('#stageUrl').textContent = STUDENT;
+function qrSvg(text) {
+  if (!window.qrcode) return '<p style="color:#111;font-size:14px">QR을 만들지 못했어요. 주소를 보여 주세요.</p>';
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  return q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+}
+$('#qr').innerHTML = qrSvg(STUDENT); $('#stageQr').innerHTML = qrSvg(STUDENT);
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2400); }
+$('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(STUDENT); toast('학생 링크를 복사했어요.'); } catch (e) { toast('복사가 막혔어요. 주소를 직접 선택해 복사하세요.'); } });
+$('#full').addEventListener('click', async () => { $('#stage').hidden = false; try { await document.documentElement.requestFullscreen(); } catch (e) {} });
+const closeStage = () => { $('#stage').hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+$('#close').addEventListener('click', closeStage);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeStage(); });
+
+// 오늘 현황: 관리자 페이지에서 로그인해 두었으면 여기서도 보여요
+const CFG = window.PQ_CONFIG || {};
+const sb = window.supabase && CFG.url ? window.supabase.createClient(CFG.url, CFG.key) : null;
+const body = $('#todayBody');
+async function today() {
+  if (!sb) { body.innerHTML = '<p class="sub">연결 정보가 없어요.</p>'; return; }
+  const { data: ses } = await sb.auth.getSession();
+  if (!ses.session) { body.innerHTML = '<p class="sub">관리자 페이지에서 한 번 로그인해 두면, 여기서 오늘 참여 인원과 자동 등록 상태를 바로 볼 수 있어요.</p><a class="b" href="admin.html" target="_blank" rel="noopener">관리자 페이지에서 로그인</a>'; return; }
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const [sub, st] = await Promise.all([
+    sb.from('submissions').select('student_no,kind').gte('created_at', d.toISOString()).limit(10000),
+    sb.from('app_settings').select('registration_open').eq('id', 1).maybeSingle()
+  ]);
+  if (sub.error) { body.innerHTML = '<p class="sub">불러오지 못했어요. 관리자 페이지에서 다시 로그인해 주세요.</p>'; return; }
+  const rows = sub.data, who = new Set(rows.map(r => r.student_no));
+  const clears = rows.filter(r => r.kind === 'clear').length, reveals = rows.filter(r => r.kind === 'reveal').length;
+  const open = st.data ? st.data.registration_open : true;
+  body.innerHTML = `<div class="kp"><div><b>${who.size}</b><span>오늘 참여한 학생</span></div><div><b>${clears}</b><span>오늘 통과한 퀘스트</span></div><div><b>${reveals}</b><span>오늘 정답을 본 횟수</span></div></div>
+  <div class="reg"><span>새 학생 자동 등록: <b class="${open ? 'on' : 'off'}">${open ? '켜짐' : '꺼짐'}</b> <span class="sub" style="margin:0">${open ? '— 학생들이 다 들어오면 닫아 주세요.' : '— 명단에 있는 학생만 들어올 수 있어요.'}</span></span><button class="b" id="regT">${open ? '등록 닫기' : '자동 등록 열기'}</button></div>`;
+  $('#regT').onclick = async () => {
+    const { error } = await sb.from('app_settings').update({ registration_open: !open }).eq('id', 1);
+    if (error) { toast('바꾸지 못했어요.'); return; }
+    toast(open ? '등록을 닫았어요.' : '자동 등록을 열었어요.'); today();
+  };
+}
+today(); setInterval(today, 30000);
+}
+</script>
+</body>
+</html>

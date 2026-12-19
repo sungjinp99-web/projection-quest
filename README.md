@@ -4,6 +4,8 @@
 
 ## 주소
 
+- **수업 시작 페이지 (즐겨찾기 추천)**: `https://sungjinp99-web.github.io/projection-quest/class.html` — 학생 입장 QR, 시연 화면, 관리자 페이지, 오늘 현황
+
 - 학생용: `https://sungjinp99-web.github.io/projection-quest/`
 - 관리자(기록·명단·진도 초기화): `https://sungjinp99-web.github.io/projection-quest/admin.html`
 - 선생님 모드(모든 퀘스트·자유 연습·정답 확인): 학생용 주소 끝에 `#teacher`
@@ -13,6 +15,7 @@
 | 파일 | 내용 |
 |---|---|
 | `index.html` | 학생용 퀘스트 페이지 |
+| `class.html` | 수업 시작 페이지: QR, 바로가기, 오늘 현황 |
 | `admin.html` | 관리자 페이지: 학생 기록, 학생 명단, 진도 초기화 |
 | `teacher.html` | admin.html로 이동 |
 | `config.js` | Supabase 주소와 anon 키 |
