@@ -193,6 +193,11 @@ input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
 .acts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:4px;padding-top:4px;background:var(--card);width:100%}
 .acts button{border:1px solid var(--line);background:var(--bg);border-radius:7px;font-size:13px;padding:2px 4px;min-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acts .chk{border:0;background:#16a34a;color:#fff;font-weight:700;font-size:14px}
+#chkWrap{position:relative;z-index:1;align-self:stretch;display:grid;place-items:center;padding-top:30px}
+#checkAll{display:grid;justify-items:center;gap:2px;width:min(100%,170px);aspect-ratio:1;max-height:100%;border:0;border-radius:18px;background:#16a34a;color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(22,163,74,.3);touch-action:manipulation;align-content:center;padding:8px}
+#checkAll b{font-size:clamp(16px,2vw,20px);font-weight:900}
+#checkAll small{font-size:12px;opacity:.9}
+#checkAll:active{transform:scale(.97)}
 .acts .sm{display:none}.cell.narrow .acts .lg{display:none}.cell.narrow .acts .sm{display:inline}.cell.narrow .acts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .ask{background:#fef9c3;border:2px solid #eab308;border-radius:8px;padding:8px 10px;margin:2px 0 8px;font-size:13.5px;font-weight:700;color:#713f12}
 .ask div{display:flex;gap:6px;margin-top:6px}
@@ -218,10 +223,10 @@ input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
   <div id="summary"></div>
   <div id="sheet">
     <svg id="guide"></svg>
-    <div class="cell" id="c-top"><div class="hd"><button class="tagn" data-a="look" style="background:var(--t)" title="3D를 위에서 보기">평면도</button></div><canvas></canvas><div class="acts"><button data-a="chk" class="chk"><span class="lg">채점하기</span><span class="sm">채점</span></button><button data-a="clr">지우기</button></div><div class="msg"></div></div>
-    <div></div>
-    <div class="cell" id="c-front"><div class="hd"><button class="tagn" data-a="look" style="background:var(--f)" title="3D를 앞에서 보기">정면도</button></div><canvas></canvas><div class="acts"><button data-a="chk" class="chk"><span class="lg">채점하기</span><span class="sm">채점</span></button><button data-a="clr">지우기</button></div><div class="msg"></div></div>
-    <div class="cell" id="c-right"><div class="hd"><button class="tagn" data-a="look" style="background:var(--r)" title="3D를 오른쪽에서 보기">우측면도</button></div><canvas></canvas><div class="acts"><button data-a="chk" class="chk"><span class="lg">채점하기</span><span class="sm">채점</span></button><button data-a="clr">지우기</button></div><div class="msg"></div></div>
+    <div class="cell" id="c-top"><div class="hd"><button class="tagn" data-a="look" style="background:var(--t)" title="3D를 위에서 보기">평면도</button></div><canvas></canvas><div class="msg"></div></div>
+    <div id="chkWrap"><button id="checkAll"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><b>채점하기</b><small>세 도면을 한 번에</small></button></div>
+    <div class="cell" id="c-front"><div class="hd"><button class="tagn" data-a="look" style="background:var(--f)" title="3D를 앞에서 보기">정면도</button></div><canvas></canvas><div class="msg"></div></div>
+    <div class="cell" id="c-right"><div class="hd"><button class="tagn" data-a="look" style="background:var(--r)" title="3D를 오른쪽에서 보기">우측면도</button></div><canvas></canvas><div class="msg"></div></div>
     <div class="tools" id="tools">
       <button data-t="v" class="on"><svg width="34" height="10"><line x1="3" y1="5" x2="31" y2="5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>실선</b><small>왼쪽 클릭</small></button>
       <button data-t="h"><svg width="34" height="10"><line x1="3" y1="5" x2="31" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="6 4"/></svg><b>점선</b><small>오른쪽 클릭</small></button>
@@ -848,6 +853,7 @@ const eraseCls = () => document.body.classList.toggle('erase', spaceDown || tool
 $('#tools').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setTool(b.dataset.t); });
 function doUndo() { const u = undo.pop(); if (!u) return; drawn[u.v] = u.m; changed(u.v); }
 $('#undo').addEventListener('click', doUndo);
+$('#checkAll').addEventListener('click', () => { for (const v of VIEWS) checkView(v); });
 let spaceDown = false;
 const spaceUp = () => { if (spaceDown) { spaceDown = false; eraseCls(); if (hover) drawView(hover.v); } };
 addEventListener('keyup', e => { if (e.code === 'Space') spaceUp(); });
@@ -916,7 +922,7 @@ function updateSummary() {
   }
   else if (done === 3) sum.textContent = '세 도면 모두 정답!';
   else if (any) sum.innerHTML = `3개 중 <b>${done}개</b> 정답이에요. 틀린 선은 <b style="color:var(--bad)">빨간색</b>으로 표시돼요.`;
-  else sum.innerHTML = '도면마다 아래의 <b>채점하기</b>를 눌러 하나씩 확인해요. 틀린 선은 <b style="color:var(--bad)">빨간색</b>으로 표시돼요.';
+  else sum.innerHTML = '세 도면을 다 그렸으면 초록색 <b>채점하기</b>를 눌러요. 틀린 선은 <b style="color:var(--bad)">빨간색</b>으로 표시돼요.';
 }
 let sumH = 0;
 function updateAll() { for (const v of VIEWS) updateView(v); updateSummary(); const h = $('#summary').offsetHeight; if (h !== sumH) { sumH = h; layoutSheet(); } }
@@ -953,7 +959,7 @@ function layoutSheet() {
   const pane = $('#pane'), narrow = innerWidth <= 860, GAP = 26;
   const avW = pane.clientWidth - 26 - GAP - 4 * pad - 8 - 40;
   const top = $('#summary').getBoundingClientRect().bottom + 8 - pane.getBoundingClientRect().top;
-  const avH = narrow ? 1e9 : pane.clientHeight - top - 2 * 112 - 84 - 36 - 4 * pad - 12;
+  const avH = narrow ? 1e9 : pane.clientHeight - top - 2 * 76 - 84 - 36 - 4 * pad - 12;
   c = Math.floor(Math.max(26, Math.min(avW / (S.x + S.z), avH / (S.z + S.y), 90)));
   const dpr = Math.min(devicePixelRatio, 2);
   for (const v of VIEWS) {
@@ -975,9 +981,6 @@ function drawGuides() {
   let o = '';
   for (let u = 0; u <= S.x; u++) { const X = F.l + u * c; o += `<line x1="${X}" y1="${T.t + S.z * c}" x2="${X}" y2="${F.t}" ${st}/>`; }
   for (let w = 0; w <= S.y; w++) { const Y = F.t + (S.y - w) * c; o += `<line x1="${F.l + S.x * c}" y1="${Y}" x2="${Rt.l}" y2="${Y}" ${st}/>`; }
-  for (let z = 0; z <= S.z; z++) { const Y = T.t + z * c, X = Rt.l + (S.z - z) * c; o += `<polyline points="${T.l + S.x * c},${Y} ${X},${Y} ${X},${Rt.t}" ${st}/>`; }
-  const x0 = Rt.l + S.z * c, y0 = T.t, k = S.z * c + 30;
-  o += `<line x1="${x0 + 15}" y1="${y0 - 15}" x2="${x0 - k + 15}" y2="${y0 + k - 15}" stroke="#64748b" stroke-width="1.5"/><text x="${x0 + 8}" y="${y0 + 18}" font-size="12" fill="#64748b">45°</text>`;
   guide.innerHTML = o;
 }
 // ---------- 그리기 루프 ----------
