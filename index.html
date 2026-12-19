@@ -631,12 +631,13 @@ let questMode = true, qi = 0, unlocked = 0, stars = {};
 let student = null;
 try { student = JSON.parse(localStorage.getItem('pq-student') || 'null'); } catch (e) {}
 const qKey = () => 'proj-quest:' + (student ? student.no : 'guest');
+let savedAt = null;
 function loadProgress() {
-  unlocked = 0; stars = {};
-  try { const sv = JSON.parse(localStorage.getItem(qKey()) || '{}'); unlocked = Math.min(sv.unlocked | 0, QUEST.length - 1); stars = sv.stars || {}; } catch (e) {}
+  unlocked = 0; stars = {}; savedAt = null;
+  try { const sv = JSON.parse(localStorage.getItem(qKey()) || '{}'); unlocked = Math.min(sv.unlocked | 0, QUEST.length - 1); stars = sv.stars || {}; savedAt = sv.savedAt || null; } catch (e) {}
 }
 loadProgress();
-const saveQuest = () => { try { localStorage.setItem(qKey(), JSON.stringify({ unlocked, stars })); } catch (e) {} };
+const saveQuest = () => { savedAt = new Date().toISOString(); try { localStorage.setItem(qKey(), JSON.stringify({ unlocked, stars, savedAt })); } catch (e) {} };
 const CFG = window.PQ_CONFIG || {};
 let sb = null;
 try { if (CFG.url && CFG.key && window.supabase) sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } }); } catch (e) {}
@@ -653,6 +654,23 @@ async function flush() {
   if (outbox.length && batch.length === 50) flush();
 }
 setInterval(flush, 15000); addEventListener('online', flush);
+// 서버의 진도와 맞추기: 다른 태블릿에서 통과한 퀘스트, 선생님의 진도 초기화
+async function syncProgress() {
+  if (!sb || !student || isTeacher()) return;
+  let data;
+  try { const r = await sb.rpc('student_progress', { p_no: student.no, p_name: student.name }); if (r.error) return; data = r.data; } catch (e) { return; }
+  if (!data) return;
+  if (!data.ok) { const who = student; student = null; try { localStorage.removeItem('pq-student'); } catch (e) {} renderWho(); askStudent(`${who.no} ${who.name}은(는) 명단에 없어요. 학번과 이름을 다시 확인해 주세요.`); return; }
+  let reset = false;
+  if (data.reset_at && (!savedAt || savedAt < data.reset_at)) { unlocked = 0; stars = {}; reset = true; }
+  for (const c of data.clears || []) {
+    const i = c.quest - 1; if (i < 0 || i >= QUEST.length) continue;
+    stars[i] = Math.max(stars[i] ?? 0, c.stars ?? 0);
+    unlocked = Math.min(QUEST.length - 1, Math.max(unlocked, i + 1));
+  }
+  saveQuest(); renderQuest();
+  if (reset) startQuest(0);
+}
 function logEvent(kind, v, extra = {}) {
   if (!questMode || !student || isTeacher()) return;
   outbox.push({ student_no: student.no, student_name: student.name, quest: qi + 1, quest_name: PRESETS[QUEST[qi]].name, view: v || null, kind, fails: v ? fails[v] : null, stars: extra.stars ?? null, client_at: new Date().toISOString() });
@@ -667,19 +685,24 @@ function renderWho() {
   const b = document.createElement('button'); b.textContent = '학생 바꾸기'; b.onclick = () => askStudent();
   w.append(n, st, b);
 }
-function askStudent() {
-  $('#sno').value = ''; $('#sname').value = ''; $('#lerr').textContent = '';
+function askStudent(msg) {
+  $('#sno').value = ''; $('#sname').value = ''; $('#lerr').textContent = msg || '';
   $('#login').hidden = false; setTimeout(() => $('#sno').focus(), 50);
 }
-$('#loginForm').addEventListener('submit', e => {
+$('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const no = $('#sno').value.trim(), name = $('#sname').value.trim();
+  const no = $('#sno').value.trim(), name = $('#sname').value.trim().replace(/\s+/g, '');
   if (!/^[0-9A-Za-z-]{1,10}$/.test(no)) { $('#lerr').textContent = '학번을 숫자로 입력해 주세요.'; return; }
   if (!name) { $('#lerr').textContent = '이름을 입력해 주세요.'; return; }
+  if (sb) {
+    $('#lerr').textContent = '확인하는 중…';
+    try { const r = await sb.rpc('student_ok', { p_no: no, p_name: name }); if (!r.error && r.data === false) { $('#lerr').textContent = '명단에 없는 학번이나 이름이에요. 선생님께 확인해 주세요.'; return; } } catch (err) {}
+    $('#lerr').textContent = '';
+  }
   student = { no, name };
   try { localStorage.setItem('pq-student', JSON.stringify(student)); } catch (err) {}
   $('#login').hidden = true;
-  loadProgress(); renderWho(); startQuest(Math.min(unlocked, QUEST.length - 1));
+  loadProgress(); renderWho(); startQuest(Math.min(unlocked, QUEST.length - 1)); syncProgress();
 });
 const isTeacher = () => document.documentElement.classList.contains('teacher');
 function renderQuest() {
@@ -1011,7 +1034,7 @@ ro.observe(v3); ro.observe($('#pane'));
 layout();
 if (matchMedia('(hover: none)').matches) $('#hint').textContent = '한 손가락으로 끌기: 회전 · 두 손가락: 확대/축소';
 startQuest(Math.min(unlocked, QUEST.length - 1));
-renderWho(); flush();
+renderWho(); flush(); syncProgress();
 if (!student && !isTeacher()) askStudent();
 addEventListener('hashchange', () => { renderWho(); if (isTeacher()) $('#login').hidden = true; });
 $('#summary').addEventListener('click', e => { if (e.target.closest('[data-next]')) startQuest(Math.min(qi + 1, QUEST.length - 1)); });

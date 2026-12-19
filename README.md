@@ -4,8 +4,8 @@
 
 ## 주소
 
-- 학생용: `https://sungjinskill.github.io/projection-quest/`
-- 선생님 기록: `https://sungjinskill.github.io/projection-quest/teacher.html`
+- 학생용: `https://sungjinp99-web.github.io/projection-quest/`
+- 관리자(기록·명단·진도 초기화): `https://sungjinp99-web.github.io/projection-quest/admin.html`
 - 선생님 모드(모든 퀘스트·자유 연습·정답 확인): 학생용 주소 끝에 `#teacher`
 
 ## 파일
@@ -13,7 +13,8 @@
 | 파일 | 내용 |
 |---|---|
 | `index.html` | 학생용 퀘스트 페이지 |
-| `teacher.html` | 선생님 기록 페이지 (Supabase 로그인) |
+| `admin.html` | 관리자 페이지: 학생 기록, 학생 명단, 진도 초기화 |
+| `teacher.html` | admin.html로 이동 |
 | `config.js` | Supabase 주소와 anon 키 |
 | `supabase-schema.sql` | 기록 표와 보안 규칙 |
 
@@ -24,7 +25,8 @@
 ## 보안
 
 - 학생(익명)은 기록을 **추가만** 할 수 있어요. 다른 학생 기록을 읽거나 고칠 수 없어요.
-- 기록 읽기는 `schema.sql`에 적힌 **선생님 이메일로 로그인한 계정만** 가능해요.
+- 기록 읽기·명단 관리·진도 초기화는 `supabase-schema.sql`의 `is_teacher()`에 적힌 **관리자 이메일(sungjinp99@naver.com)로 로그인한 계정만** 가능해요.
+- 명단이 비어 있으면 누구나 참여할 수 있고, 명단에 한 명이라도 있으면 명단의 학번+이름과 같은 학생만 참여·제출할 수 있어요.
 - `config.js`에는 공개용 **anon 키**만 넣어요. `service_role` 키는 절대 넣지 마세요.
 - Supabase 대시보드의 Authentication → Sign In / Providers에서 **새 회원가입(Allow new users to sign up)을 꺼 두면** 더 안전해요.
 
