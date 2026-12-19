@@ -974,6 +974,7 @@ function layoutSheet() {
     const [rw] = dims('right'), [, th] = dims('top');
     $('#checkAll').style.width = rw * c + 2 * pad + 4 + 'px';
     $('#checkAll').style.height = th * c + 2 * pad + 4 + 'px';
+    requestAnimationFrame(() => { $('#checkAll').style.height = cvs.top.offsetHeight + 'px'; });
   }
   for (const v of VIEWS) drawView(v);
   drawGuides();
