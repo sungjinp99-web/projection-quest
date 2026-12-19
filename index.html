@@ -696,7 +696,11 @@ $('#loginForm').addEventListener('submit', async e => {
   if (!name) { $('#lerr').textContent = '이름을 입력해 주세요.'; return; }
   if (sb) {
     $('#lerr').textContent = '확인하는 중…';
-    try { const r = await sb.rpc('student_ok', { p_no: no, p_name: name }); if (!r.error && r.data === false) { $('#lerr').textContent = '명단에 없는 학번이나 이름이에요. 선생님께 확인해 주세요.'; return; } } catch (err) {}
+    try {
+      const r = await sb.rpc('student_join', { p_no: no, p_name: name });
+      const msg = { name: '이 학번은 다른 이름으로 등록돼 있어요. 학번과 이름을 다시 확인하거나 선생님께 말씀드려요.', closed: '지금은 새로 참여할 수 없어요. 선생님께 말씀드려요.', invalid: '학번과 이름을 다시 확인해 주세요.' }[r.data];
+      if (!r.error && msg) { $('#lerr').textContent = msg; return; }
+    } catch (err) {}
     $('#lerr').textContent = '';
   }
   student = { no, name };

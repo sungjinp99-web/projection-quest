@@ -101,6 +101,13 @@ td.tag small{display:block;font-size:11px;color:var(--r);font-weight:400}
 #dlg h3{margin:0;font-size:18px}
 #dlg p{margin:0;font-size:14.5px;line-height:1.6}
 #dlg .row{display:flex;gap:8px;justify-content:flex-end}
+#reg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#reg .st{font-size:18px;font-weight:900}
+#reg .st.on{color:#16a34a}#reg .st.off{color:var(--bad)}
+#regBtn{min-width:180px}
+details.panel summary{cursor:pointer;font-weight:700;font-size:16px}
+#dlg input{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.pill.auto{background:#e0e7ff;border-color:#6366f1;color:#312e81}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:70}
 #detail{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100% - 32px));max-height:70vh;overflow:auto;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 #detail[hidden]{display:none}
@@ -144,12 +151,19 @@ td.tag small{display:block;font-size:11px;color:var(--r);font-weight:400}
   </section>
 
   <section id="tab-ros" style="display:none;gap:14px">
-    <div class="panel paste">
-      <h2>명단 추가</h2>
+    <div class="panel" id="reg">
+      <div>
+        <h2 style="margin:0 0 4px">새 학생 자동 등록 <span class="st" id="regSt"></span></h2>
+        <p class="note" id="regNote"></p>
+      </div>
+      <button class="btn" id="regBtn"></button>
+    </div>
+    <details class="panel paste">
+      <summary>엑셀로 명단 한꺼번에 넣기 (선택)</summary>
       <p class="note">엑셀에서 <b>학번 · 이름</b> (원하면 <b>반</b>까지) 열을 복사해 아래에 붙여넣으세요. 한 줄에 한 학생이에요. 이미 있는 학번은 새 이름으로 바뀌어요.</p>
       <textarea id="paste" placeholder="20301	김민준&#10;20302	이서연&#10;20303	박도윤"></textarea>
       <div class="row"><input id="cls" placeholder="반 이름 (선택, 예: 2-3)" aria-label="반 이름"><button class="btn" id="addRos">명단에 추가</button><span class="note" id="pv"></span></div>
-    </div>
+    </details>
     <div class="panel">
       <div class="bar" style="margin-bottom:10px"><h2 style="margin:0">학생 명단 <span class="pill" id="rcount">0명</span></h2><input id="rfilter" placeholder="학번·이름·반 찾기" aria-label="명단 검색" style="margin-left:auto"><button class="btn ghost" id="clearRos">명단 전체 비우기</button></div>
       <p class="note" id="rnote"></p>
@@ -157,7 +171,7 @@ td.tag small{display:block;font-size:11px;color:var(--r);font-weight:400}
     </div>
   </section>
 </main>
-<div id="dlg" hidden><div><h3 id="dh"></h3><p id="dp"></p><div class="row"><button class="rs" id="dno" style="min-height:42px;padding:4px 16px">취소</button><button class="btn" id="dyes"></button></div></div></div>
+<div id="dlg" hidden><div><h3 id="dh"></h3><p id="dp"></p><input id="din" hidden maxlength="20" aria-label="입력"><div class="row"><button class="rs" id="dno" style="min-height:42px;padding:4px 16px">취소</button><button class="btn" id="dyes"></button></div></div></div>
 <div id="toast" hidden></div>
 
 <aside id="detail" hidden><h3><span id="dt"></span><button id="dclose" aria-label="닫기">×</button></h3><ol id="dl"></ol></aside>
@@ -296,11 +310,12 @@ $('#csv').addEventListener('click', async () => {
 // ---------- 공통 ----------
 const fmtD = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
-function ask(title, body, yes) {
+function ask(title, body, yes, input) {
   return new Promise(res => {
     $('#dh').textContent = title; $('#dp').textContent = body; $('#dyes').textContent = yes; $('#dlg').hidden = false;
+    $('#din').hidden = input == null; if (input != null) { $('#din').value = input; setTimeout(() => $('#din').focus(), 30); }
     const done = v => { $('#dlg').hidden = true; $('#dyes').onclick = $('#dno').onclick = null; res(v); };
-    $('#dyes').onclick = () => done(true); $('#dno').onclick = () => done(false);
+    $('#dyes').onclick = () => done(input != null ? $('#din').value.trim().replace(/\s+/g, '') : true); $('#dno').onclick = () => done(false);
   });
 }
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
@@ -322,10 +337,27 @@ async function resetStudent(no, name) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-reset]'); if (b) resetStudent(b.dataset.reset, b.dataset.name); });
 
 // ---------- 학생 명단 ----------
+let regOpen = true;
 async function loadRoster() {
   const { data, error } = await sb.from('roster').select('*').order('student_no');
   if (!error) roster = data;
+  const st = await sb.from('app_settings').select('registration_open').eq('id', 1).maybeSingle();
+  if (!st.error && st.data) regOpen = st.data.registration_open;
 }
+function renderReg() {
+  $('#regSt').textContent = regOpen ? '켜짐' : '꺼짐'; $('#regSt').className = 'st ' + (regOpen ? 'on' : 'off');
+  $('#regNote').innerHTML = regOpen
+    ? '학생이 처음 학번·이름을 넣으면 <b>명단에 자동으로 등록</b>돼요. 한 번 등록된 학번은 같은 이름으로만 들어올 수 있어요. 반 학생들이 다 들어오면 <b>등록을 닫아</b> 주세요.'
+    : '새 학생은 들어올 수 없어요. <b>명단에 있는 학생만</b> 학번·이름이 같을 때 참여할 수 있어요.';
+  $('#regBtn').textContent = regOpen ? '등록 닫기' : '자동 등록 다시 열기';
+}
+$('#regBtn').addEventListener('click', async () => {
+  const next = !regOpen;
+  if (!next && !await ask('자동 등록 닫기', `지금 명단에 있는 ${roster.length}명만 참여할 수 있게 할까요? 아직 들어오지 않은 학생은 등록을 다시 열거나 명단에 직접 넣어 줘야 해요.`, '등록 닫기')) return;
+  const { error } = await sb.from('app_settings').update({ registration_open: next }).eq('id', 1);
+  if (error) { toast('바꾸지 못했어요: ' + error.message); return; }
+  regOpen = next; renderReg(); renderRoster(); toast(next ? '자동 등록을 열었어요.' : '등록을 닫았어요. 이제 명단의 학생만 참여할 수 있어요.');
+});
 function parsePaste() {
   const out = [], bad = [];
   for (const line of $('#paste').value.split(/\r?\n/)) {
@@ -355,25 +387,33 @@ function renderRoster() {
   const active = new Set(rows.map(r => r.student_no));
   const list = roster.filter(r => !f || [r.student_no, r.student_name, r.class_label || ''].some(x => x.includes(f)));
   $('#rcount').textContent = roster.length + '명';
-  $('#rnote').innerHTML = roster.length
-    ? '명단에 있는 학생만 <b>학번과 이름이 정확히 같을 때</b> 퀘스트를 할 수 있어요.'
-    : '명단이 비어 있으면 <b>누구나</b> 학번과 이름만 넣고 참여할 수 있어요. 한 명이라도 넣으면 명단에 있는 학생만 참여할 수 있어요.';
+  renderReg();
+  $('#rnote').innerHTML = roster.length ? '이름을 잘못 넣은 학생은 <b>이름 고치기</b>로 바로잡을 수 있어요. 고친 뒤에는 고친 이름으로 들어와야 해요.' : '아직 아무도 들어오지 않았어요. 학생이 처음 들어오면 여기에 자동으로 나타나요.';
   $('#rtable').innerHTML = list.length ? `<thead><tr><th>학번</th><th>이름</th><th>반</th><th>참여</th><th></th></tr></thead><tbody>${list.map(r => {
     const rs = resets.get(r.student_no);
-    return `<tr><td class="n">${esc(r.student_no)}</td><td class="n">${esc(r.student_name)}</td><td>${esc(r.class_label || '')}</td><td><span class="pill ${active.has(r.student_no) ? 'on' : ''}">${active.has(r.student_no) ? '참여함' : '아직'}</span>${rs ? ` <small style="color:var(--r)">${esc(fmtD(rs))} 초기화</small>` : ''}</td><td style="display:flex;gap:6px;justify-content:flex-end"><button class="rs" data-reset="${esc(r.student_no)}" data-name="${esc(r.student_name)}">진도 초기화</button><button class="rs del" data-del="${esc(r.student_no)}" data-name="${esc(r.student_name)}">명단에서 빼기</button></td></tr>`;
+    return `<tr><td class="n">${esc(r.student_no)}</td><td class="n">${esc(r.student_name)}</td><td>${esc(r.class_label || '')}${r.auto ? ' <span class="pill auto">자동 등록</span>' : ''}</td><td><span class="pill ${active.has(r.student_no) ? 'on' : ''}">${active.has(r.student_no) ? '참여함' : '아직'}</span>${rs ? ` <small style="color:var(--r)">${esc(fmtD(rs))} 초기화</small>` : ''}</td><td style="display:flex;gap:6px;justify-content:flex-end"><button class="rs" data-ren="${esc(r.student_no)}" data-name="${esc(r.student_name)}">이름 고치기</button><button class="rs" data-reset="${esc(r.student_no)}" data-name="${esc(r.student_name)}">진도 초기화</button><button class="rs del" data-del="${esc(r.student_no)}" data-name="${esc(r.student_name)}">명단에서 빼기</button></td></tr>`;
   }).join('')}</tbody>` : `<tr><td class="empty">${roster.length ? '찾는 학생이 없어요.' : '아직 명단이 비어 있어요.'}</td></tr>`;
 }
 $('#rfilter').addEventListener('input', renderRoster);
 $('#rtable').addEventListener('click', async e => {
+  const rn = e.target.closest('[data-ren]');
+  if (rn) {
+    const v = await ask('이름 고치기', `${rn.dataset.ren} 학생의 이름을 바르게 고쳐 주세요. 이 학생은 고친 이름으로 다시 들어와야 해요.`, '고치기', rn.dataset.name);
+    if (!v || v === rn.dataset.name) return;
+    if (v.length > 20 || !/[가-힣A-Za-z]/.test(v)) { toast('이름을 다시 확인해 주세요.'); return; }
+    const { error } = await sb.from('roster').update({ student_name: v, auto: false }).eq('student_no', rn.dataset.ren);
+    if (error) { toast('고치지 못했어요: ' + error.message); return; }
+    await loadRoster(); renderRoster(); toast('이름을 고쳤어요.'); return;
+  }
   const b = e.target.closest('[data-del]'); if (!b) return;
-  if (!await ask('명단에서 빼기', `${b.dataset.del} ${b.dataset.name} 학생을 명단에서 뺄까요? 이 학생의 기록은 그대로 남아요.`, '빼기')) return;
+  if (!await ask('명단에서 빼기', `${b.dataset.del} ${b.dataset.name} 학생을 명단에서 뺄까요? 이 학생의 기록은 그대로 남아요. 자동 등록이 켜져 있으면 다시 들어올 때 새로 등록돼요.`, '빼기')) return;
   const { error } = await sb.from('roster').delete().eq('student_no', b.dataset.del);
   if (error) { toast('빼지 못했어요: ' + error.message); return; }
   await loadRoster(); renderRoster(); toast('명단에서 뺐어요.');
 });
 $('#clearRos').addEventListener('click', async () => {
   if (!roster.length) return;
-  if (!await ask('명단 전체 비우기', `명단의 ${roster.length}명을 모두 지울까요? 명단이 비면 누구나 참여할 수 있게 돼요. 학생 기록은 지워지지 않아요.`, '모두 지우기')) return;
+  if (!await ask('명단 전체 비우기', `명단의 ${roster.length}명을 모두 지울까요? 학생 기록은 지워지지 않아요. 자동 등록이 꺼져 있으면 아무도 들어올 수 없게 돼요.`, '모두 지우기')) return;
   const { error } = await sb.from('roster').delete().neq('student_no', '');
   if (error) { toast('지우지 못했어요: ' + error.message); return; }
   await loadRoster(); renderRoster(); toast('명단을 비웠어요.');

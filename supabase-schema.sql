@@ -34,6 +34,15 @@ create table if not exists public.roster (
   created_at   timestamptz not null default now()
 );
 alter table public.roster enable row level security;
+alter table public.roster add column if not exists auto boolean not null default false;
+
+-- 설정: 새 학생 자동 등록 켜짐/꺼짐 -----------------------------------------
+create table if not exists public.app_settings (
+  id int primary key default 1 check (id = 1),
+  registration_open boolean not null default true
+);
+insert into public.app_settings (id) values (1) on conflict (id) do nothing;
+alter table public.app_settings enable row level security;
 
 -- 진도 초기화 기록 ----------------------------------------------------------
 create table if not exists public.resets (
@@ -50,14 +59,39 @@ grant insert on public.submissions to anon, authenticated;
 grant select, delete on public.submissions to authenticated;
 grant select, insert, update, delete on public.roster to authenticated;
 grant select, insert, delete on public.resets to authenticated;
+grant select, update on public.app_settings to authenticated;
 
--- 학생 확인: 명단이 비어 있으면 누구나, 아니면 학번+이름이 명단과 같아야 함
+-- 학생 확인: 명단의 학번+이름과 같거나, 자동 등록이 켜져 있고 아직 없는 학번이면 통과
 create or replace function public.student_ok(p_no text, p_name text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select not exists (select 1 from public.roster)
-      or exists (select 1 from public.roster r where r.student_no = p_no and r.student_name = p_name)
+  select exists (select 1 from public.roster r where r.student_no = p_no and r.student_name = p_name)
+      or (coalesce((select registration_open from public.app_settings where id = 1), true)
+          and not exists (select 1 from public.roster r where r.student_no = p_no))
 $$;
 grant execute on function public.student_ok(text, text) to anon, authenticated;
+
+-- 학생 입장: 처음 오는 학생은 명단에 자동 등록 ('ok' | 'name' | 'closed' | 'invalid')
+create or replace function public.student_join(p_no text, p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  r public.roster;
+  is_open boolean;
+begin
+  if p_no is null or p_no !~ '^[0-9A-Za-z-]{1,10}$' or p_name is null or char_length(p_name) not between 1 and 20 then
+    return 'invalid';
+  end if;
+  select * into r from public.roster where student_no = p_no;
+  if found then
+    return case when r.student_name = p_name then 'ok' else 'name' end;
+  end if;
+  select registration_open into is_open from public.app_settings where id = 1;
+  if not coalesce(is_open, true) then return 'closed'; end if;
+  insert into public.roster (student_no, student_name, auto) values (p_no, p_name, true)
+    on conflict (student_no) do nothing;
+  return 'ok';
+end
+$$;
+grant execute on function public.student_join(text, text) to anon, authenticated;
 
 -- 학생 진도: 마지막 초기화 이후 통과한 퀘스트와 별
 create or replace function public.student_progress(p_no text, p_name text) returns json
@@ -94,6 +128,10 @@ create policy "teacher can delete" on public.submissions
 
 drop policy if exists "teacher manages roster" on public.roster;
 create policy "teacher manages roster" on public.roster
+  for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
+
+drop policy if exists "teacher manages settings" on public.app_settings;
+create policy "teacher manages settings" on public.app_settings
   for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
 
 drop policy if exists "teacher manages resets" on public.resets;
