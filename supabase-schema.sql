@@ -113,6 +113,27 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function public.student_progress(text, text) to anon, authenticated;
 
+-- 기록이 들어오면 자동 등록 (학생 화면이 예전 버전이어도 등록되도록)
+create or replace function public.auto_register() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce((select registration_open from public.app_settings where id = 1), true) then
+    insert into public.roster (student_no, student_name, auto) values (new.student_no, new.student_name, true)
+      on conflict (student_no) do nothing;
+  end if;
+  return new;
+end
+$$;
+drop trigger if exists submissions_auto_register on public.submissions;
+create trigger submissions_auto_register after insert on public.submissions
+  for each row execute function public.auto_register();
+
+-- 이미 기록이 있는데 명단에 없는 학생 채워 넣기 (처음 기록의 이름으로)
+insert into public.roster (student_no, student_name, auto)
+  select distinct on (student_no) student_no, student_name, true
+  from public.submissions order by student_no, created_at
+  on conflict (student_no) do nothing;
+
 -- 규칙 ---------------------------------------------------------------------
 drop policy if exists "students can insert" on public.submissions;
 create policy "students can insert" on public.submissions

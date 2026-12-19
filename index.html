@@ -657,6 +657,7 @@ setInterval(flush, 15000); addEventListener('online', flush);
 // 서버의 진도와 맞추기: 다른 태블릿에서 통과한 퀘스트, 선생님의 진도 초기화
 async function syncProgress() {
   if (!sb || !student || isTeacher()) return;
+  try { await sb.rpc('student_join', { p_no: student.no, p_name: student.name }); } catch (e) {}
   let data;
   try { const r = await sb.rpc('student_progress', { p_no: student.no, p_name: student.name }); if (r.error) return; data = r.data; } catch (e) { return; }
   if (!data) return;
