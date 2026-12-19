@@ -185,7 +185,9 @@ input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
 #sheet{position:relative;display:grid;grid-template-columns:auto auto;column-gap:26px;row-gap:40px;justify-content:center;align-items:start;margin:min(2vh,16px) 0 auto}
 #guide{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .cell{position:relative;z-index:1}
-.cell .hd{display:flex;align-items:center;height:30px}
+.cell .hd{display:flex;align-items:center;gap:8px;height:30px;white-space:nowrap}
+.cell .hd .desc{font-size:13px;color:var(--mute)}
+.cell .hd .tagn{flex:none}
 .tagn{color:#fff;font-weight:700;padding:2px 10px;border-radius:6px;font-size:14px;border:0;min-height:26px}
 .cell canvas{display:block;border:2px solid var(--line);border-radius:6px;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M16 2v10M16 20v10M2 16h10M20 16h10' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M16 2v10M16 20v10M2 16h10M20 16h10' stroke='%232563eb' stroke-width='3'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%232563eb' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 16 16,crosshair;background:#fff}
 .cell.ok canvas{border-color:#16a34a;box-shadow:0 0 0 3px #bbf7d0}
@@ -193,8 +195,8 @@ input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
 .acts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:4px;padding-top:4px;background:var(--card);width:100%}
 .acts button{border:1px solid var(--line);background:var(--bg);border-radius:7px;font-size:13px;padding:2px 4px;min-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acts .chk{border:0;background:#16a34a;color:#fff;font-weight:700;font-size:14px}
-#chkWrap{position:relative;z-index:1;align-self:stretch;display:grid;place-items:center;padding-top:30px}
-#checkAll{display:grid;justify-items:center;gap:2px;width:min(100%,170px);aspect-ratio:1;max-height:100%;border:0;border-radius:18px;background:#16a34a;color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(22,163,74,.3);touch-action:manipulation;align-content:center;padding:8px}
+#chkWrap{position:relative;z-index:1;align-self:start;padding-top:30px}
+#checkAll{display:grid;justify-items:center;gap:2px;width:160px;height:160px;border:0;border-radius:12px;background:#16a34a;color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(22,163,74,.3);touch-action:manipulation;align-content:center;padding:8px}
 #checkAll b{font-size:clamp(16px,2vw,20px);font-weight:900}
 #checkAll small{font-size:12px;opacity:.9}
 #checkAll:active{transform:scale(.97)}
@@ -223,10 +225,10 @@ input[type=range]{width:100%;accent-color:#1d3a8a;height:26px}
   <div id="summary"></div>
   <div id="sheet">
     <svg id="guide"></svg>
-    <div class="cell" id="c-top"><div class="hd"><button class="tagn" data-a="look" style="background:var(--t)" title="3D를 위에서 보기">평면도</button></div><canvas></canvas><div class="msg"></div></div>
+    <div class="cell" id="c-top"><div class="hd"><button class="tagn" data-a="look" style="background:var(--t)" title="3D를 위에서 보기">평면도</button><span class="desc">위에서 본 모습</span></div><canvas></canvas><div class="msg"></div></div>
     <div id="chkWrap"><button id="checkAll"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><b>채점하기</b><small>세 도면을 한 번에</small></button></div>
-    <div class="cell" id="c-front"><div class="hd"><button class="tagn" data-a="look" style="background:var(--f)" title="3D를 앞에서 보기">정면도</button></div><canvas></canvas><div class="msg"></div></div>
-    <div class="cell" id="c-right"><div class="hd"><button class="tagn" data-a="look" style="background:var(--r)" title="3D를 오른쪽에서 보기">우측면도</button></div><canvas></canvas><div class="msg"></div></div>
+    <div class="cell" id="c-front"><div class="hd"><button class="tagn" data-a="look" style="background:var(--f)" title="3D를 앞에서 보기">정면도</button><span class="desc">앞에서 본 모습</span></div><canvas></canvas><div class="msg"></div></div>
+    <div class="cell" id="c-right"><div class="hd"><button class="tagn" data-a="look" style="background:var(--r)" title="3D를 오른쪽에서 보기">우측면도</button><span class="desc">오른쪽에서 본 모습</span></div><canvas></canvas><div class="msg"></div></div>
     <div class="tools" id="tools">
       <button data-t="v" class="on"><svg width="34" height="10"><line x1="3" y1="5" x2="31" y2="5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>실선</b><small>왼쪽 클릭</small></button>
       <button data-t="h"><svg width="34" height="10"><line x1="3" y1="5" x2="31" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="6 4"/></svg><b>점선</b><small>오른쪽 클릭</small></button>
@@ -774,7 +776,7 @@ const fails = { front: 0, top: 0, right: 0 }, asking = { front: false, top: fals
 let questWon = false;
 let tool = 'v', pad = 14, c = 40, drag = null, erasing = null, hover = null;
 const undo = [];
-const MSG0 = { front: '앞에서 본 모습', top: '위에서 본 모습', right: '오른쪽에서 본 모습' };
+const MSG0 = { front: '', top: '', right: '' };
 // 각 도면 격자 크기: 물체 크기와 똑같이
 const dims = v => v === 'front' ? [S.x, S.y] : v === 'top' ? [S.x, S.z] : [S.z, S.y];
 const gx = u => pad + u * c, gy = (v, w) => pad + (dims(v)[1] - w) * c;
@@ -967,6 +969,11 @@ function layoutSheet() {
     cvs[v].width = W * dpr; cvs[v].height = H * dpr; cvs[v].style.width = W + 'px'; cvs[v].style.height = H + 'px';
     cellEl[v].style.width = W + 4 + 'px';
     cellEl[v].classList.toggle('narrow', W < 160);
+  }
+  {
+    const [rw] = dims('right'), [, th] = dims('top');
+    $('#checkAll').style.width = rw * c + 2 * pad + 4 + 'px';
+    $('#checkAll').style.height = th * c + 2 * pad + 4 + 'px';
   }
   for (const v of VIEWS) drawView(v);
   drawGuides();
