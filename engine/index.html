@@ -106,8 +106,8 @@ const PARTS = [
     text: '작은 톱니바퀴가 큰 톱니바퀴를 돌리면 회전은 느려지고 돌리는 힘은 커져요. 들어오는 축과 나가는 축의 빠르기를 비교해 보세요.' },
   { id: 'shaft', name: '추진축', mv: '회전을 뒤로 전달', at: V(0, 1, -1.7), from: V(3.6, 1.5, 1.2),
     text: '앞쪽 변속기에서 나온 회전을 뒤쪽 차동장치까지 전달하는 긴 축이에요.' },
-  { id: 'diff', name: '차동장치', mv: '방향을 90° 꺾고 양쪽으로 나누기', at: V(0, 1, -4.15), from: V(1.2, 1.1, 1.7),
-    text: '앞뒤로 뻗은 축의 회전을 좌우 바퀴 쪽으로 꺾어 줘요. 위의 ‘커브 돌기’를 누르면 가운데 작은 톱니가 돌면서 바깥쪽 바퀴가 더 빨리 돌아요.' },
+  { id: 'diff', name: '차동장치', mv: '커브에서 양쪽 바퀴를 다른 빠르기로', at: V(0, 1.02, -4.2), from: V(.1, 1.0, -1.8), rate: 5,
+    text: '커브를 돌면 가운데 초록 톱니가 스스로 돌면서 바깥쪽(파랑)은 빠르게, 안쪽(노랑)은 느리게 돌려 줘요. ‘커브 돌기’를 끄면 양쪽이 똑같이 돌아요.' },
   { id: 'wheel', name: '구동축과 바퀴', mv: '회전 운동 → 자동차가 앞으로', at: V(1.3, 1, -4.2), from: V(3.6, 1.6, -2.6),
     text: '차동장치에서 나온 회전이 구동축을 타고 바퀴를 굴려요. 피스톤의 위아래 움직임이 드디어 자동차를 앞으로 보내요.' },
 ];
@@ -122,7 +122,7 @@ R.setPixelRatio(Math.min(2, devicePixelRatio));
 const S = new THREE.Scene(); S.background = new THREE.Color(0x0f1624);
 const cam = new THREE.PerspectiveCamera(38, 1, .05, 120);
 const ctl = new OrbitControls(cam, cv);
-ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 1; ctl.maxDistance = 24; ctl.maxPolarAngle = PI * .56;
+ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 1; ctl.maxDistance = 45; ctl.maxPolarAngle = PI * .56;
 S.add(new THREE.HemisphereLight(0xdfeaff, 0x3a4560, 1.9));
 const sun = new THREE.DirectionalLight(0xffffff, 2.3); sun.position.set(6, 10, 5); S.add(sun);
 const back = new THREE.DirectionalLight(0xbfd8ff, .9); back.position.set(-6, 4, -7); S.add(back);
@@ -147,24 +147,40 @@ function gearGeo(Rad, teeth, w, hole = 0) {
   if (hole) { const h = new THREE.Path(); h.absarc(0, 0, hole, 0, 2 * PI, true); s.holes.push(h); }
   return new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -w / 2);   // 축 = z
 }
-function bevelGeo(r1, r2, h, teeth) {                            // 원뿔 톱니, 축 = y, 위쪽이 r2
-  const g = new THREE.CylinderGeometry(r2, r1, h, teeth * 4, 1), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), q = Math.hypot(x, z); if (q < 1e-4) continue;
-    const k = Math.cos(a * teeth) > 0 ? 1 : .84; p.setX(i, x * k); p.setZ(i, z * k);
-  }
-  const n = g.toNonIndexed(); n.computeVertexNormals(); return n;
+function bevelGeo(size, ang, teeth, depth, from, back, disc, phase = 0) {
+  // 맞물리는 원뿔 톱니. 꼭짓점이 원점, 축 = +y. size: 꼭짓점에서 바깥 끝까지, ang: 원뿔 각도, back: 뒷면 높이
+  const pts = [], n = teeth * 4, P = [], ring = i => {
+    const j = i % 4, a = (Math.floor(i / 4) + [-.3, -.13, .13, .3][j]) / teeth * 2 * PI + phase, g = ang + (j === 1 || j === 2 ? depth : -depth);
+    const at = q => V(q * Math.sin(g) * Math.cos(a), q * Math.cos(g), q * Math.sin(g) * Math.sin(a)), o = at(size), u = at(size * from);
+    return [disc ? V(0, u.y, 0) : V(u.x, back, u.z), u, o, V(o.x, back, o.z), disc ? V(0, back, 0) : V(u.x, back, u.z)];
+  };
+  for (let i = 0; i < n; i++) P.push(ring(i));
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a = P[i], b = P[(i + 1) % n]; pts.push(a[k], b[k], b[k + 1], a[k], b[k + 1], a[k + 1]); }
+  const g = new THREE.BufferGeometry().setFromPoints(pts); g.computeVertexNormals(); return g;
 }
 const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffb020 });   // 도는 것이 보이도록 표시
 
 /* ── 도로 ── */
-const road = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x172135, roughness: 1 }));
-road.rotation.x = -PI / 2; road.position.y = -.01; S.add(road);
-const dashes = [];
-for (let i = 0; i < 14; i++) for (const x of [-4, 4]) {
-  const d = new THREE.Mesh(new THREE.PlaneGeometry(.16, 1.5), new THREE.MeshBasicMaterial({ color: 0x4a5c7e }));
-  d.rotation.x = -PI / 2; d.position.set(x, 0, -21 + i * 3); S.add(d); dashes.push(d);
+S.fog = new THREE.Fog(0x0f1624, 30, 85);
+const K = .22, WX = 2.35, RC = WX / K, DZ = -4.2;                   // 커브: 양쪽 바퀴 빠르기 차이, 바퀴 위치, 도는 반지름, 뒤축
+const tile = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#1b263c'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#354563'; g.fillRect(0, 0, 256, 7); g.fillRect(0, 0, 7, 256);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.matrixAutoUpdate = false; return t;
+})();
+{ const g = new THREE.BufferGeometry(), q = 110, v = [[-q, -q], [-q, q], [q, q], [-q, -q], [q, q], [q, -q]];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(([x, z]) => [x, -.01, z]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(v.flat(), 2));
+  S.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tile }))); }
+const gnd = { x: 0, z: 0, a: 0 };                                   // 자동차에서 본 땅의 위치와 방향
+function moveGround(dr, k) {
+  const w = dr * k / WX, rx = gnd.x, rz = gnd.z - DZ; gnd.x += w * rz; gnd.z += -dr - w * rx; gnd.a += w;
+  const c = Math.cos(gnd.a) / 3, n = Math.sin(gnd.a) / 3;
+  tile.matrix.set(c, -n, (-c * gnd.x + n * gnd.z) % 1, n, c, (-n * gnd.x - c * gnd.z) % 1, 0, 0, 1);
 }
+const tracks = [[1, 0x3f97f5], [-1, 0xffb020]].map(([d, color]) => {  // 바깥쪽·안쪽 바퀴가 지나가는 길
+  const m = new THREE.Mesh(new THREE.RingGeometry(RC + d * WX - .22, RC + d * WX + .22, 160).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(-RC, .015, DZ); S.add(m); return m;
+});
 
 /* ── 차체 (투명) ── */
 const shell = new THREE.Group(); S.add(shell);
@@ -284,22 +300,32 @@ tick(gct, R2 - .01, .385, .035, .12); tick(gout, R2 - .01, -.075, .035, .12); ti
 { const g = new THREE.BoxGeometry(.8, 1.1, 1.12), b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .07, depthWrite: false })); b.position.set(0, .77, .56); S.add(b);
   const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), soft); l.position.copy(b.position); S.add(l); }
 
-const DZ = -4.2, RX = .3, RR = .45, PR = RR / FD;                    // 차동장치 위치, 링 기어
+const RR = .5, PR = RR / FD;                    // 차동장치 위치, 링 기어
 const shaftG = rot('shaft', 0, AX, 0), ms = mat('shaft', 0x9fb0c6, .4), ms2 = mat('shaft', 0x6b7789);
-const zA = -.06, zB = DZ + RR + .36;
+const zA = -.06, zB = DZ + RR + .34;
 put(shaftG, 'shaft', alongZ(rodGeo(.1, zA - zB - .3)), ms, 0, 0, (zA + zB) / 2);
 for (const z of [zA - .08, zB + .08]) { put(shaftG, 'shaft', new THREE.BoxGeometry(.3, .09, .12), ms2, 0, 0, z); put(shaftG, 'shaft', new THREE.BoxGeometry(.09, .3, .12), ms2, 0, 0, z); }
 { const s = new THREE.Mesh(new THREE.BoxGeometry(.03, .012, zA - zB - .4), stripeMat); s.position.set(0, .1, (zA + zB) / 2); shaftG.add(s); }
 
-const md1 = mat('diff', 0x9fb0c6), md2 = mat('diff', 0xd9a441, .3), md3 = mat('diff', 0x54c08a, .3), md4 = mat('diff', 0xef6f6a, .3);
-const pin = rot('pinion', 0, AX, DZ + RR + .02);
-put(pin, 'diff', bevelGeo(PR + .03, PR - .03, .16, 10).rotateX(-PI / 2), md1); put(pin, 'diff', alongZ(rodGeo(.055, .42)), md1, 0, 0, .22);
+const md1 = mat('diff', 0x9fb0c6), md2 = mat('diff', 0xb98a3a, .3), md3 = mat('diff', 0x3fc27f, .2), mdL = mat('diff', 0x3f97f5, .2), mdR = mat('diff', 0xffb020, .2);
+for (const m of [md1, md2, md3, mdL, mdR]) m.side = THREE.DoubleSide;
+for (const m of [md3, mdL, mdR]) m.userData.keep = true;              // 양쪽 기어는 색으로 구별
+md2.transparent = true;
+const pa = Math.atan(1 / FD), ps = Math.hypot(RR, PR);                // 작은 구동 기어(10개) ↔ 큰 링 기어(30개)
+const pin = rot('pinion', 0, AX, DZ);
+put(pin, 'diff', bevelGeo(ps, pa, 10, .05, .7, RR + .05, true).rotateX(PI / 2), md1); put(pin, 'diff', alongZ(rodGeo(.06, .3)), md1, 0, 0, RR + .17);
 const car = rot('ring', 0, AX, DZ);
-put(car, 'diff', gearGeo(RR, 30, .09, .3).rotateY(PI / 2), md2, -PR - .07);
-for (const s of [-1, 1]) put(car, 'diff', new THREE.BoxGeometry(.5, .045, .16), md2, .0, s * .335);      // 작은 톱니를 품은 틀
-put(car, 'diff', rodGeo(.03, .68, 12), md1);
-const spider = [1, -1].map(s => { const g = new THREE.Group(); g.position.y = s * .215; car.add(g); const m = put(g, 'diff', bevelGeo(.15, .09, .1, 10), md3); if (s > 0) m.rotation.x = PI; return g; });
-{ const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .1, .05), stripeMat); m.position.set(-PR - .12, RR - .07, 0); car.add(m); }
+put(car, 'diff', bevelGeo(ps, PI / 2 - pa, 30, .05, .7, PR + .07, false).rotateZ(PI / 2), md2);
+for (const s of [-1, 1]) put(car, 'diff', new THREE.BoxGeometry(.4, .04, .15), md2, -.03, s * .335);      // 작은 톱니를 품은 틀
+put(car, 'diff', rodGeo(.028, .66, 12), md1);
+const SG = .235, sq = SG * Math.SQRT2;                                 // 네 톱니의 꼭짓점이 모두 가운데에 모여 서로 맞물림
+const spider = [1, -1].map(s => { const g = new THREE.Group(); car.add(g); const o = bevelGeo(sq, PI / 4, 12, .09, .55, SG + .04, true, PI / 12); if (s < 0) o.rotateX(PI);
+  put(g, 'diff', o, md3); const m = new THREE.Mesh(new THREE.BoxGeometry(.13, .008, .035), stripeMat); m.position.set(.12, s * (SG + .043), 0); g.add(m); return g; });
+{ const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .1, .05), stripeMat); m.position.set(-PR - .075, RR - .07, 0); car.add(m); }
+const tag = (text, color, x) => { const c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d');
+  g.fillStyle = color; g.beginPath(); g.roundRect(4, 4, 504, 104, 26); g.fill(); g.fillStyle = '#0a1424'; g.font = '700 54px "Malgun Gothic","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 59);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); o.scale.set(.48, .105, 1); o.position.set(x, AX + .2, DZ); o.renderOrder = 9; S.add(o); return o; };
+const tags = [tag('바깥쪽 빠르게', '#6db3ff', .68), tag('안쪽 느리게', '#ffc04d', -.68)];
 
 const mw = mat('wheel', 0x9fb0c6), tireM = mat('wheel', 0x2a3342, .05, .9), rimM = mat('wheel', 0xc3cbd4);
 function wheel(parent) {
@@ -310,11 +336,11 @@ function wheel(parent) {
   put(parent, 'wheel', alongX(rodGeo(.15, .3)), rimM);
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .26, .1), stripeMat); m.position.set(s * .267, .83, 0); parent.add(m); }
 }
-const WX = 2.35, half = [-1, 1].map(s => {
+const half = [-1, 1].map(s => {
   const g = rot('ax' + s, 0, AX, DZ);
   put(g, 'wheel', alongX(rodGeo(.07, WX - .2)), mw, s * (WX + .2) / 2);
-  put(g, 'diff', bevelGeo(.15, .09, .1, 10).rotateZ(s * PI / 2), md4, s * .19);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, .012, .03), stripeMat); m.position.set(s * 1.25, .071, 0); g.add(m);
+  put(g, 'diff', bevelGeo(sq, PI / 4, 12, .09, .55, SG + .05, true).rotateZ(-s * PI / 2), s > 0 ? mdL : mdR);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.75, .014, .035), stripeMat); m.position.set(s * 1.2, .071, 0); g.add(m);
   const w = new THREE.Group(); w.position.x = s * WX; g.add(w); wheel(w); return g;
 });
 const front = [-1, 1].map(s => { const st = new THREE.Group(); st.position.set(s * WX, AX, 4.8); S.add(st); const w = new THREE.Group(); st.add(w); wheel(w); return { st, w }; });
@@ -332,22 +358,33 @@ const list = $('#list');
 PARTS.forEach((p, i) => { const li = document.createElement('li'); li.innerHTML = `<button class="part" data-id="${p.id}" aria-pressed="false"><i>${i + 1}</i>${p.name}</button>`; list.append(li); });
 let cur = HOME, fly2 = null, hover = '';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let show = null, auto = false, seen = 0;
+const setTurn = on => { turnTo = on ? 1 : 0; $('#curve').setAttribute('aria-pressed', !!on); };
 function focus(id, now) {
   const p = byId[id] || HOME; if (p === cur && !now) return; cur = p;
+  if (!now) {
+    show = null; ctl.enabled = true; seen = performance.now();
+    if (p.id === 'diff') { if (!turnTo) { setTurn(1); auto = true; } if (!calm) { play = true; label(); show = { t: 0, p: cam.position.clone(), q: ctl.target.clone(), a: gnd.a }; ctl.enabled = false; } }
+    else if (auto) { setTurn(0); auto = false; }
+  }
+  if (now && show) return;
   document.querySelectorAll('.part').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === p.id));
-  $('#info h3').textContent = p.name; $('#info .mv').textContent = p.mv; $('#info p').textContent = p.text;
+  say(p.name, p.mv, p.text); if (show) say('커브를 도는 자동차', '바깥쪽 바퀴가 더 먼 길을 가요', '파란 길(바깥쪽)이 노란 길(안쪽)보다 길어서 바깥쪽 바퀴가 더 빨리 굴러야 해요. 차동장치가 어떻게 해 주는지 곧 확대해서 볼게요.');
   upDown.visible = p.id === 'piston' || p.id === 'rod'; round.visible = p.id === 'rod' || p.id === 'crank';
   front[1].st.visible = !p.slow; M.man.opacity = p.slow ? .28 : 1; M.man.depthWrite = !p.slow;          // 가까이 볼 때 앞을 가리는 것 치우기
   const portrait = Math.max(1, 1.25 / cam.aspect), to = p.at.clone().addScaledVector(p.from, portrait);
   fly2 = { t: now || calm ? 1 : 0, a: ctl.target.clone(), b: p.at.clone(), c: cam.position.clone(), d: to };
 }
+const say = (a, b, c) => { $('#info h3').textContent = a; $('#info .mv').textContent = b; $('#info p').textContent = c; };
 let wait;
 list.addEventListener('pointerover', e => {                          // 스쳐 지나갈 때는 확대하지 않도록 잠깐 기다림
   const b = e.target.closest('.part'); if (!b || e.pointerType === 'touch') return;
   clearTimeout(wait); wait = setTimeout(() => focus(b.dataset.id), 130);
 });
 list.addEventListener('pointerleave', () => clearTimeout(wait));
-list.addEventListener('click', e => { const b = e.target.closest('.part'); if (b) { clearTimeout(wait); focus(b.dataset.id); } });
+list.addEventListener('click', e => { const b = e.target.closest('.part'); if (!b) return; clearTimeout(wait);
+  if (b.dataset.id === 'diff' && cur.id === 'diff' && !show && performance.now() - seen > 1500) cur = HOME;      // 다시 누르면 처음부터 보여 줌
+  focus(b.dataset.id); });
 $('#all').onclick = () => focus('');
 addEventListener('keydown', e => { if (e.key === 'Escape') focus(''); });
 
@@ -372,34 +409,36 @@ ctl.addEventListener('start', () => { fly2 = null; });
 let play = !calm, turn = 0, turnTo = 0;
 const pb = $('#play'); const label = () => { pb.textContent = play ? '멈춤' : '움직이기'; }; label();
 pb.onclick = () => { play = !play; label(); };
-$('#curve').onclick = e => { turnTo = turnTo ? 0 : 1; e.currentTarget.setAttribute('aria-pressed', !!turnTo); };
+$('#curve').onclick = () => { auto = false; setTurn(!turnTo); };
 $('#shell').onclick = e => { shell.visible = !shell.visible; e.currentTarget.setAttribute('aria-pressed', shell.visible); };
 const chips = STR.map((_, i) => { const d = document.createElement('div'); d.className = 'st'; d.innerHTML = `<b>${i + 1}번</b><span></span>`; $('#stroke').append(d); return d; });
 
 /* ── 매 순간 ── */
-let th = 40, ring = 0, slowNow = 1, wl = 0, wr = 0, sp = 0, wf = 0;
+let th = 40, ring = th * PI / 180 / G / FD, slowNow = 1, wl = ring, wr = ring, sp = 0;
 const lift = (l, a, b) => l > a && l < b ? .3 * Math.sin((l - a) / (b - a) * PI) : 0;
 const hot = new THREE.Color(0xd4000f), cold = new THREE.Color(0x1f7dff), burn = new THREE.Color(0xff1a12);
 function step(dt) {
-  slowNow += ((cur.slow ? .45 : 1) - slowNow) * Math.min(1, dt * 4);
+  slowNow += ((cur.slow ? .45 : cur.rate || 1) - slowNow) * Math.min(1, dt * 4);
   turn += (turnTo - turn) * Math.min(1, dt * 3);
-  const d = play ? dt * $('#spd').value * 42 * slowNow : 0;          // 크랭크 각도(도)
+  const d = play ? dt * (show ? 2900 : $('#spd').value * 42 * slowNow) : 0;          // 크랭크 각도(도)
   th += d; const dr = d * PI / 180 / G / FD;
-  ring += dr; const k = .38 * turn; wl += dr * (1 + k); wr += dr * (1 - k); sp += dr * k; wf += dr;
+  ring += dr; const k = K * turn; wl += dr * (1 + k); wr += dr * (1 - k); sp += dr * k; moveGround(dr, k);
   const a = th * PI / 180;
   crankG.rotation.x = a; fly.rotation.z = cl.rotation.z = gin.rotation.z = a;
   gct.rotation.z = -a / G1 + .137; gout.rotation.z = a / G; shaftG.rotation.z = a / G; pin.rotation.z = a / G;
   car.rotation.x = ring; spider[0].rotation.y = -sp; spider[1].rotation.y = sp;
+  for (const o of tracks) { o.material.opacity = .55 * turn; o.visible = turn > .02; } for (const o of tags) o.visible = cur.id === 'diff' && !show && turn > .6;
   half[1].rotation.x = wl; half[0].rotation.x = wr;                  // +x = 차의 왼쪽: 오른쪽(−x)으로 돌 때 바깥 바퀴
-  front[1].w.rotation.x = wl; front[0].w.rotation.x = wr; for (const f of front) f.st.rotation.y = -.34 * turn;
-  for (const q of dashes) { q.position.z -= dr; if (q.position.z < -21) q.position.z += 42; }
+  front[1].w.rotation.x = wl; front[0].w.rotation.x = wr; front.forEach((f, i) => { f.st.rotation.y = -Math.atan(9 / (RC + (i ? WX : -WX))) * turn; });
 
-  let shake = 0;
+
+  const near = cur.id === 'diff' && !show; md2.opacity = near ? .36 : 1; md2.depthWrite = !near;   // 큰 톱니에 가린 안쪽 기어가 보이게
+  let shake = 0; const quiet = show || cur.rate;                     // 아주 빨리 돌 때는 번쩍임을 끔
   for (const c of cyls) {
     const ph = a + OFF[c.i] * PI / 180, py = r * Math.cos(ph), pz = r * Math.sin(ph), top = py + Math.sqrt(L * L - pz * pz);
     c.rod.position.set(c.x, py, pz); c.rod.rotation.x = Math.atan2(-pz, top - py);
     c.pis.position.set(c.x, top + .2, 0);
-    const crown = top + .54, loc = ((th - FIRE[c.i]) % 720 + 720) % 720, s = Math.floor(loc / 180), e = s ? 999 : loc;
+    const crown = top + .54, loc = ((th - FIRE[c.i]) % 720 + 720) % 720, s = Math.floor(loc / 180), e = s || quiet ? 999 : loc;
     c.v[0].position.y = YH + .06 - lift(loc, 352, 548); c.v[1].position.y = YH + .06 - lift(loc, 172, 368);
     const gh = Math.max(.03, YH - crown); c.gas.scale.y = gh; c.gas.position.set(c.x, crown + gh / 2, 0);
     if (!s) { c.gas.material.color.setRGB(1, .7 - .4 * loc / 180, .06); c.gas.material.opacity = .88 - .4 * loc / 180; }
@@ -412,7 +451,7 @@ function step(dt) {
     const pop = e < 14 ? e / 14 : 1 + .12 * Math.min(1, (e - 14) / 70);                    // 확 커졌다가 사라짐
     c.bang.material.opacity = e < 85 ? Math.min(1, (85 - e) / 40) : 0; c.bang.scale.setScalar(.7 + 2.0 * pop); c.bang.material.rotation = c.i * .5 + e * .002; c.bang.position.set(c.x, YH - .25, 0);
     if (e < 28 && play && !calm) shake = 1 - e / 28;
-    chips[c.i].className = 'st' + (s ? '' : ' fire'); const t = chips[c.i].lastChild; if (t.textContent !== STR[s][0]) t.textContent = STR[s][0];
+    if (!show) chips[c.i].className = 'st' + (s ? '' : ' fire'); const t = chips[c.i].lastChild; if (!show && t.textContent !== STR[s][0]) t.textContent = STR[s][0];
   }
   E.position.set((Math.random() - .5) * .012 * shake, AX + (Math.random() - .5) * .012 * shake, EZ);
 
@@ -426,9 +465,17 @@ function step(dt) {
     }
   }
 }
+const MID = V(-.5, 0, -1), OFF3 = V(19, 22, 10), HUB = V(-RC, 0, DZ), UP = V(0, 1, 0), LEN = 4.8;
 function camera(dt) {
+  if (show) {                                                       // 땅에 세워 둔 카메라로 자동차가 도는 모습을 봄
+    show.t += dt; const e = Math.min(1, show.t / .9), k = e * e * (3 - 2 * e), a = gnd.a - show.a - 1.2;
+    const z = Math.max(1, 1.3 / cam.aspect), q = MID.clone().sub(HUB).applyAxisAngle(UP, a).add(HUB), c = q.clone().add(OFF3.clone().multiplyScalar(z).applyAxisAngle(UP, a));
+    ctl.target.lerpVectors(show.q, q, k); cam.position.lerpVectors(show.p, c, k); cam.lookAt(ctl.target);
+    if (show.t > LEN) { show = null; ctl.enabled = true; say(cur.name, cur.mv, cur.text); focus(cur.id, true); fly2.t = 0; fly2.len = 1.7; }
+    return;
+  }
   if (fly2) {
-    fly2.t = Math.min(1, fly2.t + dt / .95); const k = fly2.t < .5 ? 4 * fly2.t ** 3 : 1 - (-2 * fly2.t + 2) ** 3 / 2;
+    fly2.t = Math.min(1, fly2.t + dt / (fly2.len || .95)); const k = fly2.t < .5 ? 4 * fly2.t ** 3 : 1 - (-2 * fly2.t + 2) ** 3 / 2;
     ctl.target.lerpVectors(fly2.a, fly2.b, k); cam.position.lerpVectors(fly2.c, fly2.d, k); if (fly2.t >= 1) fly2 = null;
   }
   ctl.update();
@@ -443,7 +490,7 @@ new ResizeObserver(size).observe(box); size(); focus('', true);
 let last = performance.now();
 R.setAnimationLoop(t => { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(dt); camera(dt); R.render(S, cam); });
 window.__ok = true;
-window.__dbg = { focus, at: v => { th = v; } , cam, ctl, stop: () => R.setAnimationLoop(null), draw: (dt = 0) => { step(dt); camera(1); R.render(S, cam); } };
+window.__dbg = { focus, at: v => { th = v; }, cam, ctl, stop: () => R.setAnimationLoop(null), get show() { return show; }, draw: (dt = 0) => { step(dt); camera(show ? dt : 1); R.render(S, cam); } };
 </script>
 </body>
 </html>
