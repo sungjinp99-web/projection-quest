@@ -12,6 +12,7 @@ body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Go
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1 small{font-size:14px;font-weight:600;color:var(--mute);margin-left:4px}
 h1{margin:0 auto 0 0;font-size:20px;letter-spacing:-.02em}
 .btn{min-height:42px;padding:0 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:15px;font-weight:600}
 .btn:hover{border-color:var(--blue)}
@@ -37,10 +38,12 @@ main{position:relative;min-width:0;min-height:0}
 #info .mv{display:inline-block;margin:0 0 7px;font-size:14px;font-weight:700;color:var(--hot)}
 #info p{margin:0;font-size:16.5px;line-height:1.55;word-break:keep-all}
 #stroke{position:absolute;right:16px;top:14px;display:flex;gap:6px;pointer-events:none}
-.st{width:66px;padding:7px 0;border-radius:10px;background:rgba(24,34,54,.94);border:1px solid var(--line);text-align:center;font-size:14px;color:var(--mute)}
+.st{width:66px;padding:7px 0;border-radius:10px;background:rgba(24,34,54,.94);border:1px solid var(--line);text-align:center;font-size:14px;line-height:1.35;color:var(--mute);cursor:default}
 .st b{display:block;font-size:14px;color:var(--ink)}
 .st span{display:block;font-weight:700}
 .st.fire{background:var(--red);border-color:var(--red);color:#fff}.st.fire b{color:#fff}
+#stroke.pick{pointer-events:auto}#stroke.pick .st{cursor:pointer}
+#stroke.pick .st.on{background:var(--c);border-color:#fff;color:#fff}
 #tip{position:absolute;left:0;top:0;padding:5px 11px;border-radius:8px;background:#d4000f;color:#fff;font-size:15px;font-weight:700;pointer-events:none;white-space:nowrap}
 [hidden]{display:none!important}
 #err{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:17px;color:var(--mute)}
@@ -58,7 +61,7 @@ main{position:relative;min-width:0;min-height:0}
 </head>
 <body>
 <header>
-  <h1>엔진에서 바퀴까지</h1>
+  <h1>엔진에서 바퀴까지 <small>가솔린 기관</small></h1>
   <button class="btn" id="play">멈춤</button>
   <label class="spd">속도 <input id="spd" type="range" min="1" max="10" value="4"></label>
   <button class="btn" id="curve" aria-pressed="false">커브 돌기</button>
@@ -68,7 +71,7 @@ main{position:relative;min-width:0;min-height:0}
 <nav aria-label="부품 목록"><h2>힘이 전달되는 순서</h2><ol id="list"></ol></nav>
 <main>
   <canvas id="cv" role="img" aria-label="엔진의 힘이 바퀴까지 전달되는 자동차 3D 모형"></canvas>
-  <div id="stroke" aria-hidden="true"></div>
+  <div id="stroke"></div>
   <div id="info" aria-live="polite"><h3></h3><div class="mv"></div><p></p></div>
   <div id="tip" hidden></div>
   <div id="err" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</div>
@@ -88,10 +91,9 @@ const PI = Math.PI;
 const AX = 1.0, EZ = 3.0, ES = 0.3;                 // 축 높이, 엔진 위치, 엔진 크기
 const cylZ = n => EZ + ES * [3, 1, -1, -3][n - 1];
 const PARTS = [
+  { id: 'one', name: '실린더 하나', mv: '흡입 → 압축 → 폭발 → 배기', at: V(-.52, 1.72, cylZ(1)), from: V(.75, .45, 4.1), slow: 1, rate: .2, text: '' },
   { id: 'engine', name: '4기통 엔진', mv: '폭발 → 힘', at: V(-.1, 1.95, 2.75), from: V(4.7, 1.5, 1.9),
-    text: '실린더 4개가 1 → 2 → 3 → 4 순서로 폭발해요. 한 실린더가 쉬는 동안 다른 실린더가 힘을 내서 힘이 끊기지 않아요.' },
-  { id: 'valve', name: '밸브와 점화 플러그', mv: '열고 닫고, 불꽃 튀기기', at: V(0, 2.4, cylZ(1) - .15), from: V(1.75, .75, 1.35), slow: 1,
-    text: '파란 밸브가 열리면 공기와 연료가 들어오고, 점화 플러그가 불꽃을 튀겨 폭발시켜요. 회색 밸브가 열리면 타고 남은 가스가 나가요.' },
+    text: '흡입, 압축, 폭발, 배기를 실린더 4개가 나누어 해요. 1 → 2 → 3 → 4 순서로 폭발해서, 한 실린더가 쉬는 동안 다른 실린더가 힘을 내요.' },
   { id: 'piston', name: '피스톤', mv: '직선 운동 (위아래)', at: V(0, 2.0, cylZ(1) - .15), from: V(2.2, .4, 1.5), slow: 1,
     text: '폭발한 가스가 세게 밀면 피스톤이 실린더 안에서 아래로 내려가요. 위아래로만 곧게 움직여요.' },
   { id: 'rod', name: '커넥팅 로드', mv: '직선 운동 → 회전 운동', at: V(0, 1.5, cylZ(1) - .2), from: V(2.45, .35, 2.05), slow: 1,
@@ -111,6 +113,11 @@ const PARTS = [
   { id: 'wheel', name: '구동축과 바퀴', mv: '회전 운동 → 자동차가 앞으로', at: V(1.3, 1, -4.2), from: V(3.6, 1.6, -2.6),
     text: '차동장치에서 나온 회전이 구동축을 타고 바퀴를 굴려요. 피스톤의 위아래 움직임이 드디어 자동차를 앞으로 보내요.' },
 ];
+const STEP = [                                                       // 가솔린 기관의 4행정 (화면에 보이는 순서)
+  ['흡입', '혼합 기체가 들어와요', '흡기 밸브가 열리고 피스톤이 내려가요. 이때 공기(산소)와 연료가 섞인 혼합 기체가 실린더 안으로 들어와요.', '#1f7dff'],
+  ['압축', '혼합 기체를 꾹 눌러요', '두 밸브가 모두 닫히고 피스톤이 올라가요. 혼합 기체가 좁은 곳에 눌려서 점점 뜨거워져요.', '#a53ad0'],
+  ['폭발', '점화 플러그가 스파크! → 힘이 나와요', '점화 플러그가 스파크를 튀기면 혼합 기체가 폭발하고, 그 힘이 피스톤을 세게 밀어 내려요. 힘은 이때만 나와요.', '#e0201b'],
+  ['배기', '타고 남은 가스를 내보내요', '배기 밸브가 열리고 피스톤이 올라가면서 타고 남은 가스를 밖으로 밀어내요. 그리고 다시 흡입으로 돌아가요.', '#66738a']];
 const HOME = { id: '', name: '자동차 전체', mv: '직선 운동이 회전 운동으로, 회전이 바퀴로', at: V(0, 1.7, -.1), from: V(9.4, 5.6, 8.6),
   text: '왼쪽 부품 이름에 마우스를 올리면 그 부분이 확대돼요. 자동차를 직접 돌려 보거나 부품을 눌러도 돼요.' };
 const byId = Object.fromEntries(PARTS.map(p => [p.id, p]));
@@ -208,18 +215,19 @@ const blue = new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, o
 const soft = new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .3 });
 const block = soft.clone();                                          // 엔진 테두리: 엔진을 고르면 빨갛게
 function wire(pts, m) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), m); l.renderOrder = 5; E.add(l); }
-function boxWire(y0, y1, z) { const g = new THREE.EdgesGeometry(new THREE.BoxGeometry(8, y1 - y0, z * 2)); const l = new THREE.LineSegments(g, block); l.position.y = (y0 + y1) / 2; E.add(l); }
+const frames = [];
+function boxWire(y0, y1, z) { const g = new THREE.EdgesGeometry(new THREE.BoxGeometry(8, y1 - y0, z * 2)); const l = new THREE.LineSegments(g, block); l.position.y = (y0 + y1) / 2; E.add(l); frames.push(l); }
 boxWire(1.7, YH, 1); boxWire(YH, 5.35, 1); boxWire(-1.05, 1.7, 1.25);
 const M = {
   steel: mat('piston', 0xc3cbd4), ring: mat('piston', 0x59616d), pinM: mat('piston', 0x8b95a3),
-  rod: mat('rod', 0xd9a441, .3), crank: mat('crank', 0x7d8898, .4), inV: mat('valve', 0x5aa9ff), exV: mat('valve', 0xa9b2bf), plug: mat('valve', 0xf4f4f4, .05),
-  plugD: mat('valve', 0x6b7482), man: mat('engine', 0x46597a, .2), man2: mat('engine', 0x5b6270, .2),
+  rod: mat('rod', 0xd9a441, .3), crank: mat('crank', 0x7d8898, .4), inV: mat('one', 0x5aa9ff), exV: mat('one', 0xa9b2bf), plug: mat('one', 0xf4f4f4, .05),
+  plugD: mat('one', 0x6b7482), man: mat('engine', 0x46597a, .2), man2: mat('engine', 0x5b6270, .2),
 };
-M.man.transparent = true; for (const k of ['inV', 'exV', 'man', 'man2']) M[k].userData.keep = true;
+M.man.transparent = true; for (const k of ['inV', 'exV', 'plug', 'plugD', 'man', 'man2']) M[k].userData.keep = true;
 const crankG = new THREE.Group(); E.add(crankG);
 put(crankG, 'crank', alongX(rodGeo(.2, 8.8)), M.crank);
-put(E, 'engine', alongX(rodGeo(.22, 7.6)), M.man, 0, 5.0, -1.6);
-put(E, 'engine', alongX(rodGeo(.22, 7.6)), M.man2, 0, 5.0, 1.6);
+const pipes = [put(E, 'engine', alongX(rodGeo(.22, 7.6)), M.man, 0, 5.0, -1.6),
+  put(E, 'engine', alongX(rodGeo(.22, 7.6)), M.man2, 0, 5.0, 1.6)];
 function sprite(text, w, col, bg) {
   const c = document.createElement('canvas'); c.width = w; c.height = 128; const g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -237,7 +245,10 @@ const blob = (() => {                                               // 각진 �
 const flash = new THREE.PointLight(0xff9a3c, 0, 2.2, 1.6); S.add(flash);
 const gasGeo = rodGeo(.69, 1, 32), wallGeo = new THREE.CylinderGeometry(.75, .75, 1, 36, 1, true);
 const glow = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false });
+const NM = 60, dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.arc(16, 16, 15, 0, 7); g.fill(); return new THREE.CanvasTexture(c); })();
+const AIR = new THREE.Color(0x9fdcff), FUEL = new THREE.Color(0xffd22e), SMOKE = new THREE.Color(0xb8bec8);
 const cyls = X.map((x, i) => {
+  const before = E.children.length;
   const p = [], n = 36, at = (a, y) => V(x + .74 * Math.cos(a), y, .74 * Math.sin(a));
   for (let k = 0; k < n; k++) for (const y of [1.9, YH]) p.push(at(k / n * 2 * PI, y), at((k + 1) / n * 2 * PI, y));
   for (let k = 0; k < 8; k++) p.push(at((k + .5) / 8 * 2 * PI, 1.9), at((k + .5) / 8 * 2 * PI, YH));
@@ -251,12 +262,12 @@ const cyls = X.map((x, i) => {
   c.sparks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffd27a, size: .05, transparent: true, opacity: 0, depthWrite: false }));
   c.sp = new Float32Array(36 * 3); c.sparks.geometry.setAttribute('position', new THREE.BufferAttribute(c.sp, 3)); c.sparks.frustumCulled = false;
   c.dir = Array.from({ length: 36 }, () => [Math.random() * 2 * PI, Math.sqrt(Math.random()) * .64, Math.random()]); E.add(c.sparks);
-  for (const s of [-1, 1]) put(E, 'engine', rodGeo(.17, .72, 16).rotateX(PI / 2), s < 0 ? M.man : M.man2, x, 5.0, s * 1.2);
-  put(E, 'valve', rodGeo(.12, .75, 14), M.plug, x, 5.65); put(E, 'valve', rodGeo(.18, .16, 6), M.plugD, x, 5.22); put(E, 'valve', rodGeo(.045, .62, 8), M.plugD, x, 4.83);
+  c.runners = [-1, 1].map(s => put(E, 'engine', rodGeo(.17, .72, 16).rotateX(PI / 2), s < 0 ? M.man : M.man2, x, 5.0, s * 1.2));
+  put(E, 'one', rodGeo(.12, .75, 14), M.plug, x, 5.65); put(E, 'one', rodGeo(.18, .16, 6), M.plugD, x, 5.22); put(E, 'one', rodGeo(.045, .62, 8), M.plugD, x, 4.83);
   c.v = [-1, 1].map(s => {
     const g = new THREE.Group(), m = s < 0 ? M.inV : M.exV; g.position.set(x, 0, s * .37); E.add(g);
-    put(g, 'valve', new THREE.CylinderGeometry(.07, .26, .16, 22), m); put(g, 'valve', rodGeo(.05, 1.25, 10), m, 0, .65);
-    put(g, 'valve', rodGeo(.13, .07, 16), m, 0, 1.28); return g;
+    put(g, 'one', new THREE.CylinderGeometry(.07, .26, .16, 22), m); put(g, 'one', rodGeo(.05, 1.25, 10), m, 0, .65);
+    put(g, 'one', rodGeo(.13, .07, 16), m, 0, 1.28); return g;
   });
   c.pis = new THREE.Group(); E.add(c.pis);
   put(c.pis, 'piston', new THREE.CylinderGeometry(.68, .68, .34, 36), M.steel, 0, .17);
@@ -274,9 +285,16 @@ const cyls = X.map((x, i) => {
     put(th, 'crank', new THREE.BoxGeometry(.16, 1.05, .46), M.crank, s, .28);
     put(th, 'crank', new THREE.CylinderGeometry(.62, .62, .16, 24, 1, false, 0, PI).rotateZ(PI / 2).rotateX(PI / 2), M.crank, s, -.12);
   }
-  c.num = sprite(i + 1, 128, '#fff', '#2368c4'); c.num.position.set(x, 6.75, 0); c.num.scale.set(.75, .75, 1);
+  c.th = th; c.num = sprite(i + 1, 128, '#fff', '#2368c4'); c.num.position.set(x, 6.75, 0); c.num.scale.set(.75, .75, 1);
 
-  return c;
+  // 혼합 기체 알갱이: 파랑 = 공기(산소), 노랑 = 연료
+  c.mix = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: .055, map: dot, vertexColors: true, transparent: true, depthWrite: false })); c.mix.frustumCulled = false; c.mix.renderOrder = 4; E.add(c.mix);
+  c.mp = new Float32Array(NM * 3); c.mc = new Float32Array(NM * 3);
+  c.mix.geometry.setAttribute('position', new THREE.BufferAttribute(c.mp, 3)); c.mix.geometry.setAttribute('color', new THREE.BufferAttribute(c.mc, 3));
+  c.md = Array.from({ length: NM }, (_, n) => ({ a: Math.random() * 2 * PI, r: Math.sqrt(Math.random()) * .58, h: .08 + Math.random() * .84, u: (n + .5) / NM * .8, w: Math.random() * 6, fuel: n % 3 === 0 }));
+  c.spark = new THREE.Group(); c.spark.position.set(x, 4.47, 0); E.add(c.spark);
+  for (let n = 0; n < 9; n++) { const m = new THREE.Mesh(new THREE.ConeGeometry(.035, n % 2 ? .3 : .2, 5).translate(0, n % 2 ? .15 : .1, 0), new THREE.MeshBasicMaterial({ color: n % 2 ? 0xffffff : 0xffe93b, depthTest: false, transparent: true })); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(Math.cos(n * .7), -.25 - .3 * (n % 3), Math.sin(n * .7)).normalize()); m.renderOrder = 8; c.spark.add(m); }
+  c.objs = E.children.slice(before); return c;
 });
 
 /* ── 동력 전달 장치 (축 = 앞뒤 방향 z) ── */
@@ -299,7 +317,7 @@ const gct = rot('gct', 0, GY, .55); put(gct, 'gear', gearGeo(R2, 23, .14), mg2, 
 const gout = rot('gout', 0, AX, .27); put(gout, 'gear', gearGeo(R2, 23, .14), mg3); put(gout, 'gear', alongZ(rodGeo(.06, .62)), mAx, 0, 0, -.16);
 tick(gct, R2 - .01, .385, .035, .12); tick(gout, R2 - .01, -.075, .035, .12); tick(gin, R1 - .005, -.085, .025, .06);
 { const g = new THREE.BoxGeometry(.8, 1.1, 1.12), b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .07, depthWrite: false })); b.position.set(0, .77, .56); S.add(b);
-  const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), soft); l.position.copy(b.position); S.add(l); }
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), soft); l.position.copy(b.position); S.add(l); frames.push(l, b); }
 
 const RR = .5, PR = RR / FD;                    // 차동장치 위치, 링 기어
 const shaftG = rot('shaft', 0, AX, 0), ms = mat('shaft', 0x9fb0c6, .4), ms2 = mat('shaft', 0x6b7789);
@@ -369,6 +387,15 @@ const half = [-1, 1].map(s => {
 });
 const front = [-1, 1].map(s => { const st = new THREE.Group(); st.position.set(s * WX, AX, 4.8); S.add(st); const w = new THREE.Group(); st.add(w); wheel(w); return { st, w }; });
 
+const note = (text, color, x, y) => { const o = tag(text, color, 0); o.position.set(x, y, cylZ(1)); o.scale.set(.62, .1356, 1); return o; };
+const notes = [note('공기 + 연료 들어옴', '#8fd0ff', .78, 2.22), note('눌리는 혼합 기체', '#d9a6f2', .7, 2.22), note('점화 플러그 스파크!', '#ffe14a', .7, 2.22), note('배기 가스 나감', '#c3cad6', -.74, 2.22)];
+
+const ports = new THREE.Group(); E.add(ports);                      // 실린더 하나를 볼 때: 흡기·배기 통로
+for (const [d, color] of [[-1, 0x3f97f5], [1, 0x97a1b0]]) {
+  const path = new THREE.CatmullRomCurve3([V(X[0], 5.02, d * 2.2), V(X[0], 5.0, d * 1.2), V(X[0], 4.93, d * .62), V(X[0], YH + .02, d * .38)]);
+  for (const side of [THREE.BackSide, THREE.FrontSide]) ports.add(new THREE.Mesh(new THREE.TubeGeometry(path, 40, .25, 24), new THREE.MeshStandardMaterial({ color, transparent: true, opacity: .26, side, depthWrite: false })));
+}
+
 /* ── 움직임 화살표 (피스톤·커넥팅 로드·크랭크축) ── */
 const arrowM = new THREE.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true });
 function cone(p, d) { const c = new THREE.Mesh(new THREE.ConeGeometry(.16, .34, 18), arrowM); c.position.copy(p); c.quaternion.setFromUnitVectors(V(0, 1, 0), d); c.renderOrder = 8; return c; }
@@ -393,11 +420,22 @@ function focus(id, now) {
   }
   if (now && show) return;
   document.querySelectorAll('.part').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === p.id));
-  say(p.name, p.mv, p.text); if (show) say('커브를 도는 자동차', '바깥쪽 바퀴가 더 먼 길을 가요', '파란 길(바깥쪽)이 노란 길(안쪽)보다 길어서 바깥쪽 바퀴가 더 빨리 굴러야 해요. 차동장치가 어떻게 해 주는지 곧 확대해서 볼게요.');
+  if (p.id !== 'one') say(p.name, p.mv, p.text); if (show) say('커브를 도는 자동차', '바깥쪽 바퀴가 더 먼 길을 가요', '파란 길(바깥쪽)이 노란 길(안쪽)보다 길어서 바깥쪽 바퀴가 더 빨리 굴러야 해요. 차동장치가 어떻게 해 주는지 곧 확대해서 볼게요.');
   upDown.visible = p.id === 'piston' || p.id === 'rod'; round.visible = p.id === 'rod' || p.id === 'crank';
-  front[1].st.visible = !p.slow; M.man.opacity = p.slow ? .28 : 1; M.man.depthWrite = !p.slow;          // 가까이 볼 때 앞을 가리는 것 치우기
+  only(p.id === 'one'); if (p.id === 'one' && !now) toStroke(0);
+  front[1].st.visible = !p.slow; cyls[0].runners.forEach(o => { o.visible = p.id !== 'one'; }); M.man.opacity = p.slow ? .28 : 1; M.man.depthWrite = !p.slow;          // 가까이 볼 때 앞을 가리는 것 치우기
   const portrait = Math.max(1, 1.25 / cam.aspect), to = p.at.clone().addScaledVector(p.from, portrait);
   fly2 = { t: now || calm ? 1 : 0, a: ctl.target.clone(), b: p.at.clone(), c: cam.position.clone(), d: to };
+}
+const only = on => {                                                // 실린더 하나만 남기고 숨김
+  for (const c of cyls) if (c.i) { c.th.visible = !on; for (const o of c.objs) o.visible = !on; }
+  for (const o of [...pipes, ...frames, spin.fly, spin.clutch, spin.gin, spin.gct, spin.gout, spin.shaft, spin.pinion, spin.ring, ...half, front[0].st]) o.visible = !on;
+  ports.visible = on;
+  cyls[0].num.visible = !on; shell.visible = shellOn && !on; $('#stroke').className = on ? 'pick' : ''; stepNow = -1;
+};
+let stepNow = -1, shellOn = true;
+function toStroke(i) {                                               // i번째 행정의 처음으로
+  const want = (360 + i * 180) % 720 + 1, d = ((want - th) % 720 + 720) % 720, dr = d * PI / 180 / G / FD; th += d; ring += dr; wl += dr; wr += dr;
 }
 const say = (a, b, c) => { $('#info h3').textContent = a; $('#info .mv').textContent = b; $('#info p').textContent = c; };
 let wait;
@@ -434,17 +472,34 @@ let play = !calm, turn = 0, turnTo = 0;
 const pb = $('#play'); const label = () => { pb.textContent = play ? '멈춤' : '움직이기'; }; label();
 pb.onclick = () => { play = !play; label(); };
 $('#curve').onclick = () => { auto = false; setTurn(!turnTo); };
-$('#shell').onclick = e => { shell.visible = !shell.visible; e.currentTarget.setAttribute('aria-pressed', shell.visible); };
-const chips = STR.map((_, i) => { const d = document.createElement('div'); d.className = 'st'; d.innerHTML = `<b>${i + 1}번</b><span></span>`; $('#stroke').append(d); return d; });
+$('#shell').onclick = e => { shellOn = !shellOn; shell.visible = shellOn && cur.id !== 'one'; e.currentTarget.setAttribute('aria-pressed', shellOn); };
+const chips = STR.map((_, i) => { const d = document.createElement('button'); d.className = 'st'; d.onclick = () => { if (cur.id === 'one') toStroke(i); }; d.innerHTML = `<b>${i + 1}번</b><span></span>`; $('#stroke').append(d); return d; });
 
 /* ── 매 순간 ── */
 let th = 40, ring = th * PI / 180 / G / FD, slowNow = 1, wl = ring, wr = ring, sp = 0;
 const lift = (l, a, b) => l > a && l < b ? .3 * Math.sin((l - a) / (b - a) * PI) : 0;
 const hot = new THREE.Color(0xd4000f), cold = new THREE.Color(0x1f7dff), burn = new THREE.Color(0xff1a12);
+const PORT = [[-2.3, 5.02], [-1.2, 5.0], [-.6, 4.9], [-.4, 4.42]];                   // 흡기 통로를 따라 들어오는 길 (z, y)
+function gasDots(c, loc, s, crown, gh) {
+  const t = loc % 180 / 180, time = th * .02;
+  c.md.forEach((d, n) => {
+    const hot = s === 3 ? t : 0, wob = .03 + .05 * hot, inx = d.r * Math.cos(d.a) + wob * Math.sin(time * (3 + hot * 6) + d.w), inz = d.r * Math.sin(d.a) + wob * Math.cos(time * (3 + hot * 5) + d.w * 2), iny = crown + .04 + d.h * Math.max(0, gh - .08);
+    let k = 1, side = 1;                                             // k: 0 = 통로 바깥, 1 = 실린더 안
+    if (s === 2) k = (t - d.u) / .2; else if (s === 1) { k = 1 - (t - (1 - d.h) * .75) / .24; side = -1; }
+    let x = inx, y = iny, z = inz;
+    if (k < 1) { const q = Math.max(0, k) * 4, j = Math.min(3, Math.floor(q)), f = q - j, A = PORT[j], B = j < 3 ? PORT[j + 1] : null, jx = d.r * .22 * Math.cos(d.a), jy = d.r * .22 * Math.sin(d.a);
+      z = side * (B ? A[0] + (B[0] - A[0]) * f : A[0]) ; y = (B ? A[1] + (B[1] - A[1]) * f : A[1]) + jy; x = jx; if (!B) { x += (inx - x) * f; y += (iny - y) * f; z += (inz - z) * f; } }
+    const hide = k <= 0; c.mp[n * 3] = c.x + x; c.mp[n * 3 + 1] = hide ? -50 : y; c.mp[n * 3 + 2] = z;
+    (s < 2 ? SMOKE : d.fuel ? FUEL : AIR).toArray(c.mc, n * 3);
+  });
+  c.mix.geometry.attributes.position.needsUpdate = c.mix.geometry.attributes.color.needsUpdate = true;
+  c.mix.material.opacity = s === 0 ? Math.max(0, (loc - 110) / 70) : 1;
+}
 function step(dt) {
-  slowNow += ((cur.slow ? .45 : cur.rate || 1) - slowNow) * Math.min(1, dt * 4);
+  slowNow += ((cur.rate || (cur.slow ? .45 : 1)) - slowNow) * Math.min(1, dt * 4);
   turn += (turnTo - turn) * Math.min(1, dt * 3);
-  const d = play ? dt * (show ? 4500 : $('#spd').value * 42 * slowNow) : 0;          // 크랭크 각도(도)
+  const lc = th % 720, zap = cur.id === 'one' && (lc > 700 || lc < 16) ? .4 : 1;        // 스파크 순간은 더 천천히
+  const d = play ? zap * dt * (show ? 4500 : $('#spd').value * 42 * slowNow) : 0;          // 크랭크 각도(도)
   th += d; const dr = d * PI / 180 / G / FD;
   ring += dr; const near = cur.id === 'diff' && !show, k = (near ? KN : K) * turn; wl += dr * (1 + k); wr += dr * (1 - k); sp += dr * k; moveGround(dr, K * turn);
   const a = th * PI / 180;
@@ -458,7 +513,7 @@ function step(dt) {
 
 
   md2.opacity = near ? .36 : 1; md2.depthWrite = !near;   // 큰 톱니에 가린 안쪽 기어가 보이게
-  let shake = 0, lit = 0; const quiet = show || cur.rate;                     // 아주 빨리 돌 때는 번쩍임을 끔
+  let shake = 0, lit = 0; const quiet = show || cur.id === 'diff';                     // 아주 빨리 돌 때는 번쩍임을 끔
   for (const c of cyls) {
     const ph = a + OFF[c.i] * PI / 180, py = r * Math.cos(ph), pz = r * Math.sin(ph), top = py + Math.sqrt(L * L - pz * pz);
     c.rod.position.set(c.x, py, pz); c.rod.rotation.x = Math.atan2(-pz, top - py);
@@ -469,16 +524,24 @@ function step(dt) {
     if (!s) { c.gas.material.color.setRGB(1, .7 - .4 * loc / 180, .06); c.gas.material.opacity = .88 - .4 * loc / 180; }
     else if (s === 3) { const q = 1 - (YH - crown - (YH - r - L - .54)) / (2 * r); c.gas.material.color.lerpColors(cold, burn, Math.min(1, Math.max(0, q * 1.1))); c.gas.material.opacity = .42 + .45 * q; }   // 눌릴수록 빨갛게
     else { c.gas.material.color.setHex(s === 2 ? 0x1f7dff : STR[s][1]); c.gas.material.opacity = s === 2 ? .45 : .34; }
-    const on = e < 150, grow = 1 - (1 - Math.min(1, e / 32)) ** 3, fade = on ? Math.min(1, (150 - e) / 90) : 0;      // 플러그에서 생겨 실린더를 채우고 사그라듦
+    const on = e < 150 && !(c.i && cur.id === 'one'), grow = 1 - (1 - Math.min(1, e / 32)) ** 3, fade = on ? Math.min(1, (150 - e) / 90) : 0;      // 플러그에서 생겨 실린더를 채우고 사그라듦
     for (const f of c.fire) { f.visible = on; if (!on) continue; const w = .69 * grow * f.userData.k, y = Math.min(gh, .25 + 1.3 * grow) / 2;
       f.scale.set(w, y * (.35 + .65 * f.userData.k), w); f.position.set(c.x, YH - y, 0); f.rotation.y = e * .012 * (1.6 - f.userData.k) + c.i; f.material.opacity = f.userData.o * fade; }
     c.wall.visible = on; c.wall.scale.y = gh; c.wall.position.set(c.x, crown + gh / 2, 0); c.wall.material.opacity = .4 * (on ? Math.max(0, 1 - e / 70) : 0);
     if (on) { flash.position.set(.45, AX + ES * (YH - .4), EZ + ES * c.x); lit = 5 * Math.max(0, 1 - e / 90); }
-    const q = Math.min(1, e / 110); c.sparks.material.opacity = 1 - q;
+    if (c.i === 0 || cur.id !== 'one') gasDots(c, loc, s, crown, gh);
+    const zp = !quiet && (loc > 702 || loc < 14); c.spark.visible = zp && (c.i === 0 || cur.id !== 'one'); if (zp) { c.spark.scale.setScalar(.7 + .6 * Math.random()); c.spark.rotation.y = Math.random() * 6; }
+    c.sparks.visible = !(c.i && cur.id === 'one'); const q = Math.min(1, e / 110); c.sparks.material.opacity = 1 - q;
     if (q < 1) { c.dir.forEach(([an, ra, v], n) => { const w = ra * Math.min(1, q * 2.2); c.sp[n * 3] = c.x + Math.cos(an) * w; c.sp[n * 3 + 1] = Math.max(crown + .04, YH - .05 - v * q * 1.9); c.sp[n * 3 + 2] = Math.sin(an) * w; }); c.sparks.geometry.attributes.position.needsUpdate = true; }
     if (e < 28 && play && !calm) shake = 1 - e / 28;
-    if (!show) chips[c.i].className = 'st' + (s ? '' : ' fire'); const t = chips[c.i].lastChild; if (!show && t.textContent !== STR[s][0]) t.textContent = STR[s][0];
+    if (!show && cur.id !== 'one') chips[c.i].className = 'st' + (s ? '' : ' fire'); const t = chips[c.i].lastChild; if (!show && cur.id !== 'one' && t.textContent !== STR[s][0]) t.textContent = STR[s][0];
   }
+  if (cur.id === 'one') {                                           // 지금 어느 행정인지 알려 주기
+    const loc = th % 720, i = (Math.floor(loc / 180) + 2) % 4;
+    if (i !== stepNow) { stepNow = i; say(`${i + 1}. ${STEP[i][0]}`, STEP[i][1], STEP[i][2]);
+      chips.forEach((c, k) => { c.className = 'st' + (k === i ? ' on' : ''); c.style.setProperty('--c', STEP[k][3]); c.firstChild.textContent = k + 1; c.lastChild.textContent = STEP[k][0]; }); }
+    notes.forEach((o, k) => { o.visible = k === 2 ? loc > 700 || loc < 60 : k === i && loc <= 700; });
+  } else { for (const o of notes) o.visible = false; if (stepNow !== -2) { stepNow = -2; chips.forEach((c, k) => { c.firstChild.textContent = k + 1 + '번'; }); } }
   flash.intensity = lit;
   E.position.set((Math.random() - .5) * .012 * shake, AX + (Math.random() - .5) * .012 * shake, EZ);
 
