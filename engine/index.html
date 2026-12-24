@@ -324,8 +324,8 @@ const spider = [1, -1].map(s => { const g = new THREE.Group(); car.add(g); const
 { const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .1, .05), stripeMat); m.position.set(-PR - .075, RR - .07, 0); car.add(m); }
 const tag = (text, color, x) => { const c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d');
   g.fillStyle = color; g.beginPath(); g.roundRect(4, 4, 504, 104, 26); g.fill(); g.fillStyle = '#0a1424'; g.font = '700 54px "Malgun Gothic","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 59);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); o.scale.set(.48, .105, 1); o.position.set(x, AX + .2, DZ); o.renderOrder = 9; S.add(o); return o; };
-const tags = [tag('바깥쪽 빠르게', '#6db3ff', .68), tag('안쪽 느리게', '#ffc04d', -.68)];
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); o.scale.set(.4, .0875, 1); o.position.set(x, AX + .2, DZ); o.renderOrder = 9; S.add(o); return o; };
+const tags = [tag('바깥쪽 빠르게', '#6db3ff', .53), tag('안쪽 느리게', '#ffc04d', -.55)];
 
 const mw = mat('wheel', 0x9fb0c6), tireM = mat('wheel', 0x2a3342, .05, .9), rimM = mat('wheel', 0xc3cbd4);
 function wheel(parent) {
