@@ -1,0 +1,16 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "projection-quest-class.vercel.app" }],
+      "destination": "https://projection-quest.vercel.app/class.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "projection-quest-admin.vercel.app" }],
+      "destination": "https://projection-quest.vercel.app/admin.html",
+      "permanent": false
+    }
+  ]
+}
