@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기술 수업 자료실</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%232563eb'/><path d='M14 46V22l18-8 18 8v24l-18 8z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/><path d='M14 22l18 8 18-8M32 30v24' fill='none' stroke='white' stroke-width='4'/></svg>">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--blue:#2563eb;--blue-s:#eff4ff;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:36px 22px 60px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}
+.sub{margin:4px 0 0;color:var(--mute);font-size:15px}
+.search{flex:0 1 320px;position:relative}
+.search input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px 0 40px;font:inherit;font-size:15px;background:#fff}
+.search input:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:transparent}
+.search svg{position:absolute;left:13px;top:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 15px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;gap:14px;align-items:flex-start}
+.ico{flex:none;width:48px;height:48px;border-radius:12px;background:var(--blue-s);display:grid;place-items:center;font-size:24px}
+.card h2{margin:0;font-size:19px;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.tag{font-size:12px;color:var(--blue);background:var(--blue-s);border-radius:6px;padding:2px 8px}
+.desc{margin:0;color:#374151;font-size:14.5px}
+.main{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:10px 14px;font:inherit;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btn:hover{border-color:#cbd5e1;background:#fafafa}
+.btn.pri{flex:1;background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#1d4ed8}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.links .btn{justify-content:flex-start;font-weight:500;font-size:14px}
+.dl{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dl span{font-size:13px;color:var(--mute);margin-right:2px}
+.dl a{font-size:13.5px;color:var(--blue);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.dl a:hover{background:var(--blue-s)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:50px 0}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>기술 수업 자료실</h1>
+      <p class="sub">수업에 쓸 자료를 골라 바로 여세요.</p>
+    </div>
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="자료 이름으로 찾기" autocomplete="off">
+    </label>
+  </header>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+  <footer>새 자료가 생기면 이 자료실에 카드가 추가돼요.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ───────── 자료 목록: 새 자료는 여기에 추가 ───────── */
+const RESOURCES = [
+  {
+    title: '정투상도 제3각법 퀘스트',
+    unit: '제도',
+    grade: '중1',
+    icon: '🧊',
+    desc: '3D 물체를 돌려 보며 평면도·정면도·우측면도를 직접 그리고 채점받는 단계별 퀘스트.',
+    student: 'https://projection-quest.vercel.app/',
+    links: [
+      { label: '📺 수업 시작 (QR)', url: 'https://projection-quest.vercel.app/class.html' },
+      { label: '🧑‍🏫 선생님 시연',   url: 'https://projection-quest.vercel.app/#teacher' },
+      { label: '📊 관리자 (기록·명단)', url: 'https://projection-quest.vercel.app/admin.html' },
+    ],
+    downloads: [
+      { label: '수업용 한 파일', url: 'downloads/projection-quest-class.html', name: '정투상도 제3각법 퀘스트.html' },
+      { label: '혼자 하기 파일', url: 'downloads/projection-quest-solo.html',  name: '정투상도 제3각법 퀘스트 혼자 하기.html' },
+    ],
+  },
+];
+/* ─────────────────────────────────────────── */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let unit = '전체';
+
+function chips() {
+  const units = ['전체', ...new Set(RESOURCES.map(r => r.unit))];
+  $('#chips').innerHTML = units.map(u =>
+    `<button class="chip" aria-pressed="${u === unit}" data-u="${esc(u)}">${esc(u)}</button>`).join('');
+}
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = RESOURCES.filter(r =>
+    (unit === '전체' || r.unit === unit) &&
+    (!q || (r.title + r.desc + r.unit).toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.length ? list.map(r => `
+    <article class="card">
+      <div class="top">
+        <div class="ico">${esc(r.icon || '📘')}</div>
+        <div>
+          <h2>${esc(r.title)}</h2>
+          <div class="meta"><span class="tag">${esc(r.unit)}</span>${r.grade ? `<span class="tag">${esc(r.grade)}</span>` : ''}</div>
+        </div>
+      </div>
+      <p class="desc">${esc(r.desc)}</p>
+      <div class="main">
+        <a class="btn pri" href="${esc(r.student)}" target="_blank" rel="noopener">학생용 열기</a>
+        <button class="btn" data-copy="${esc(r.student)}">학생 링크 복사</button>
+      </div>
+      <div class="links">
+        ${(r.links || []).map(l => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}
+      </div>
+      ${r.downloads && r.downloads.length ? `<div class="dl"><span>내려받기</span>
+        ${r.downloads.map(d => `<a href="${esc(d.url)}" download="${esc(d.name || '')}">⬇ ${esc(d.label)}</a>`).join('')}</div>` : ''}
+    </article>`).join('') : '<div class="empty">찾는 자료가 없어요.</div>';
+}
+
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  unit = b.dataset.u; chips(); render();
+});
+$('#q').addEventListener('input', render);
+$('#grid').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); toast('학생 링크를 복사했어요'); }
+  catch { prompt('이 링크를 복사하세요', b.dataset.copy); }
+});
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1800); }
+
+chips(); render();
+</script>
+</body>
+</html>
