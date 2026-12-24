@@ -106,8 +106,8 @@ const PARTS = [
     text: '작은 톱니바퀴가 큰 톱니바퀴를 돌리면 회전은 느려지고 돌리는 힘은 커져요. 들어오는 축과 나가는 축의 빠르기를 비교해 보세요.' },
   { id: 'shaft', name: '추진축', mv: '회전을 뒤로 전달', at: V(0, 1, -1.7), from: V(3.6, 1.5, 1.2),
     text: '앞쪽 변속기에서 나온 회전을 뒤쪽 차동장치까지 전달하는 긴 축이에요.' },
-  { id: 'diff', name: '차동장치', mv: '커브에서 양쪽 바퀴를 다른 빠르기로', at: V(0, 1.02, -4.2), from: V(.1, 1.0, -1.8), rate: 5,
-    text: '커브를 돌면 가운데 초록 톱니가 스스로 돌면서 바깥쪽(파랑)은 빠르게, 안쪽(노랑)은 느리게 돌려 줘요. ‘커브 돌기’를 끄면 양쪽이 똑같이 돌아요.' },
+  { id: 'diff', name: '차동장치', mv: '바깥쪽은 더 돌게, 안쪽은 덜 돌게', at: V(0, 1.04, -4.2), from: V(.1, 1.32, -1.62), rate: 1.6,
+    text: '커브에서는 초록 기어가 시계방향으로 돌아요. 그만큼 바깥쪽(파랑)은 앞으로 더 밀어 주고, 안쪽(노랑)은 덜 돌게 붙잡아 줘요. (잘 보이게 빠르기 차이를 크게 나타냈어요.)' },
   { id: 'wheel', name: '구동축과 바퀴', mv: '회전 운동 → 자동차가 앞으로', at: V(1.3, 1, -4.2), from: V(3.6, 1.6, -2.6),
     text: '차동장치에서 나온 회전이 구동축을 타고 바퀴를 굴려요. 피스톤의 위아래 움직임이 드디어 자동차를 앞으로 보내요.' },
 ];
@@ -161,14 +161,14 @@ function bevelGeo(size, ang, teeth, depth, from, back, disc, phase = 0) {
 const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffb020 });   // 도는 것이 보이도록 표시
 
 /* ── 도로 ── */
-S.fog = new THREE.Fog(0x0f1624, 30, 85);
-const K = .22, WX = 2.35, RC = WX / K, DZ = -4.2;                   // 커브: 양쪽 바퀴 빠르기 차이, 바퀴 위치, 도는 반지름, 뒤축
+S.fog = new THREE.Fog(0x0f1624, 45, 130);
+const WX = 2.35, RC = 34, K = WX / RC, KN = .5, DZ = -4.2;                   // 바퀴 위치, 도는 반지름, 양쪽 빠르기 차이(실제, 확대해서 과장할 때), 뒤축
 const tile = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#1b263c'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#354563'; g.fillRect(0, 0, 256, 7); g.fillRect(0, 0, 7, 256);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.matrixAutoUpdate = false; return t;
 })();
-{ const g = new THREE.BufferGeometry(), q = 110, v = [[-q, -q], [-q, q], [q, q], [-q, -q], [q, q], [q, -q]];
+{ const g = new THREE.BufferGeometry(), q = 170, v = [[-q, -q], [-q, q], [q, q], [-q, -q], [q, q], [q, -q]];
   g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(([x, z]) => [x, -.01, z]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(v.flat(), 2));
   S.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tile }))); }
 const gnd = { x: 0, z: 0, a: 0 };                                   // 자동차에서 본 땅의 위치와 방향
@@ -177,9 +177,9 @@ function moveGround(dr, k) {
   const c = Math.cos(gnd.a) / 3, n = Math.sin(gnd.a) / 3;
   tile.matrix.set(c, -n, (-c * gnd.x + n * gnd.z) % 1, n, c, (-n * gnd.x - c * gnd.z) % 1, 0, 0, 1);
 }
-const tracks = [[1, 0x3f97f5], [-1, 0xffb020]].map(([d, color]) => {  // 바깥쪽·안쪽 바퀴가 지나가는 길
-  const m = new THREE.Mesh(new THREE.RingGeometry(RC + d * WX - .22, RC + d * WX + .22, 160).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
-  m.position.set(-RC, .015, DZ); S.add(m); return m;
+const tracks = [[0, 0x46536d, 5.2, .55], [5, 0xdfe7f3, .12, .7], [-5, 0xdfe7f3, .12, .7], [WX, 0x3f97f5, .24, .8], [-WX, 0xffb020, .24, .8]].map(([d, color, w, op], i) => {  // 바깥쪽·안쪽 바퀴가 지나가는 길
+  const m = new THREE.Mesh(new THREE.RingGeometry(RC + d - w, RC + d + w, 256).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(-RC, .012, DZ); m.renderOrder = -9 + i; m.userData.op = op; S.add(m); return m;
 });
 
 /* ── 차체 (투명) ── */
@@ -324,8 +324,31 @@ const spider = [1, -1].map(s => { const g = new THREE.Group(); car.add(g); const
 { const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .1, .05), stripeMat); m.position.set(-PR - .075, RR - .07, 0); car.add(m); }
 const tag = (text, color, x) => { const c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d');
   g.fillStyle = color; g.beginPath(); g.roundRect(4, 4, 504, 104, 26); g.fill(); g.fillStyle = '#0a1424'; g.font = '700 54px "Malgun Gothic","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 59);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); o.scale.set(.4, .0875, 1); o.position.set(x, AX + .2, DZ); o.renderOrder = 9; S.add(o); return o; };
-const tags = [tag('바깥쪽 빠르게', '#6db3ff', .53), tag('안쪽 느리게', '#ffc04d', -.55)];
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); o.scale.set(.4, .0875, 1); o.position.set(x, AX + .31, DZ); o.renderOrder = 9; S.add(o); return o; };
+/* 초록 기어가 도는 방향(시계방향)과, 양쪽 기어를 밀고 붙잡는 힘 */
+const helpG = new THREE.Group(), helpS = new THREE.Group(); car.add(helpG); S.add(helpS); helpS.position.set(0, AX, DZ);
+const lineM = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+function arcArrow(parent, m, u, v, c, rad, a0, a1, thick) {          // u→v 방향으로 도는 둥근 화살표
+  const at = a => c.clone().addScaledVector(u, rad * Math.cos(a)).addScaledVector(v, rad * Math.sin(a)), P = [];
+  for (let i = 0; i <= 40; i++) P.push(at(a0 + (a1 - a0) * i / 40));
+  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 60, thick, 8), m));
+  const h = new THREE.Mesh(new THREE.ConeGeometry(thick * 3, thick * 7, 16), m), d = u.clone().multiplyScalar(-Math.sin(a1)).addScaledVector(v, Math.cos(a1));
+  h.position.copy(at(a1)).addScaledVector(d, thick * 3); h.quaternion.setFromUnitVectors(V(0, 1, 0), d); parent.add(h);
+}
+function straight(parent, m, a, d, len, thick) {
+  const b = new THREE.Mesh(rodGeo(thick, len, 10), m), h = new THREE.Mesh(new THREE.ConeGeometry(thick * 2.6, thick * 6, 16), m), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d);
+  b.position.copy(a).addScaledVector(d, len / 2); h.position.copy(a).addScaledVector(d, len + thick * 2); b.quaternion.copy(q); h.quaternion.copy(q); parent.add(b, h);
+}
+{ const w = lineM(0xffffff), L1 = lineM(0x9cd0ff), R1m = lineM(0xffe08a);
+  for (const s of [1, -1]) {
+    const h = new THREE.Group(); h.userData.up = V(0, s, 0); helpG.add(h);
+    arcArrow(h, w, V(1, 0, 0), V(0, 0, s), V(0, s * .385, 0), .165, -.2, PI * 1.45, .013);
+    straight(h, L1, V(.33, s * .3, -s * .13), V(0, 0, s), .24, .017);        // 바깥쪽: 도는 쪽으로 밀기
+    straight(h, R1m, V(-.33, s * .3, s * .13), V(0, 0, -s), .24, .017);      // 안쪽: 반대로 붙잡기
+  }
+  arcArrow(helpS, L1, V(0, 0, -1), V(0, 1, 0), V(.58, 0, 0), .16, -.7, PI * 1.05, .015);      // 실제로 도는 양: 길게, 짧게
+  arcArrow(helpS, R1m, V(0, 0, -1), V(0, 1, 0), V(-.58, 0, 0), .16, .35, PI * .5, .015); }
+const tags = [tag('바깥쪽: 더 돌게', '#6db3ff', .58), tag('안쪽: 덜 돌게', '#ffc04d', -.6)];
 
 const mw = mat('wheel', 0x9fb0c6), tireM = mat('wheel', 0x2a3342, .05, .9), rimM = mat('wheel', 0xc3cbd4);
 function wheel(parent) {
@@ -420,19 +443,20 @@ const hot = new THREE.Color(0xd4000f), cold = new THREE.Color(0x1f7dff), burn = 
 function step(dt) {
   slowNow += ((cur.slow ? .45 : cur.rate || 1) - slowNow) * Math.min(1, dt * 4);
   turn += (turnTo - turn) * Math.min(1, dt * 3);
-  const d = play ? dt * (show ? 2900 : $('#spd').value * 42 * slowNow) : 0;          // 크랭크 각도(도)
+  const d = play ? dt * (show ? 4500 : $('#spd').value * 42 * slowNow) : 0;          // 크랭크 각도(도)
   th += d; const dr = d * PI / 180 / G / FD;
-  ring += dr; const k = K * turn; wl += dr * (1 + k); wr += dr * (1 - k); sp += dr * k; moveGround(dr, k);
+  ring += dr; const near = cur.id === 'diff' && !show, k = (near ? KN : K) * turn; wl += dr * (1 + k); wr += dr * (1 - k); sp += dr * k; moveGround(dr, K * turn);
   const a = th * PI / 180;
   crankG.rotation.x = a; fly.rotation.z = cl.rotation.z = gin.rotation.z = a;
   gct.rotation.z = -a / G1 + .137; gout.rotation.z = a / G; shaftG.rotation.z = a / G; pin.rotation.z = a / G;
   car.rotation.x = ring; spider[0].rotation.y = -sp; spider[1].rotation.y = sp;
-  for (const o of tracks) { o.material.opacity = .55 * turn; o.visible = turn > .02; } for (const o of tags) o.visible = cur.id === 'diff' && !show && turn > .6;
+  for (const o of tracks) { o.material.opacity = o.userData.op * turn; o.visible = turn > .02; } for (const o of [...tags, helpG, helpS]) o.visible = near && turn > .6;
+  if (near) { const v = cam.position.clone().sub(helpS.position).normalize(); for (const h of helpG.children) h.visible = h.userData.up.clone().applyAxisAngle(V(1, 0, 0), ring).dot(v) > .4; }   // 우리 쪽을 보는 초록 기어에만 화살표
   half[1].rotation.x = wl; half[0].rotation.x = wr;                  // +x = 차의 왼쪽: 오른쪽(−x)으로 돌 때 바깥 바퀴
   front[1].w.rotation.x = wl; front[0].w.rotation.x = wr; front.forEach((f, i) => { f.st.rotation.y = -Math.atan(9 / (RC + (i ? WX : -WX))) * turn; });
 
 
-  const near = cur.id === 'diff' && !show; md2.opacity = near ? .36 : 1; md2.depthWrite = !near;   // 큰 톱니에 가린 안쪽 기어가 보이게
+  md2.opacity = near ? .36 : 1; md2.depthWrite = !near;   // 큰 톱니에 가린 안쪽 기어가 보이게
   let shake = 0; const quiet = show || cur.rate;                     // 아주 빨리 돌 때는 번쩍임을 끔
   for (const c of cyls) {
     const ph = a + OFF[c.i] * PI / 180, py = r * Math.cos(ph), pz = r * Math.sin(ph), top = py + Math.sqrt(L * L - pz * pz);
@@ -465,12 +489,12 @@ function step(dt) {
     }
   }
 }
-const MID = V(-.5, 0, -1), OFF3 = V(19, 22, 10), HUB = V(-RC, 0, DZ), UP = V(0, 1, 0), LEN = 4.8;
+const MID = V(-.5, 0, -1), OFF3 = V(21, 19, 13), HUB = V(-RC, 0, DZ), UP = V(0, 1, 0), LEN = 6;
 function camera(dt) {
   if (show) {                                                       // 땅에 세워 둔 카메라로 자동차가 도는 모습을 봄
-    show.t += dt; const e = Math.min(1, show.t / .9), k = e * e * (3 - 2 * e), a = gnd.a - show.a - 1.2;
+    show.t += dt; const e = Math.min(1, show.t / .9), k = e * e * (3 - 2 * e), a = gnd.a - show.a - .6;
     const z = Math.max(1, 1.3 / cam.aspect), q = MID.clone().sub(HUB).applyAxisAngle(UP, a).add(HUB), c = q.clone().add(OFF3.clone().multiplyScalar(z).applyAxisAngle(UP, a));
-    ctl.target.lerpVectors(show.q, q, k); cam.position.lerpVectors(show.p, c, k); cam.lookAt(ctl.target);
+    q.lerp(MID, .75); ctl.target.lerpVectors(show.q, q, k); cam.position.lerpVectors(show.p, c, k); cam.lookAt(ctl.target);
     if (show.t > LEN) { show = null; ctl.enabled = true; say(cur.name, cur.mv, cur.text); focus(cur.id, true); fly2.t = 0; fly2.len = 1.7; }
     return;
   }
