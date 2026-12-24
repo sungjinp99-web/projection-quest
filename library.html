@@ -31,7 +31,7 @@ h1{margin:0;font-size:28px;letter-spacing:-.02em}
 .main{display:flex;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:10px 14px;font:inherit;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .btn:hover{border-color:#cbd5e1;background:#fafafa}
-.btn.pri{flex:1;background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri{padding:13px 14px;font-size:16px;background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.pri:hover{background:#1d4ed8}
 .links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .links .btn{justify-content:flex-start;font-weight:500;font-size:14px}
@@ -72,16 +72,7 @@ const RESOURCES = [
     grade: '중1',
     icon: '🧊',
     desc: '3D 물체를 돌려 보며 평면도·정면도·우측면도를 직접 그리고 채점받는 단계별 퀘스트.',
-    student: 'https://projection-quest.vercel.app/',
-    links: [
-      { label: '📺 수업 시작 (QR)', url: 'https://projection-quest.vercel.app/class.html' },
-      { label: '🧑‍🏫 선생님 시연',   url: 'https://projection-quest.vercel.app/#teacher' },
-      { label: '📊 관리자 (기록·명단)', url: 'https://projection-quest.vercel.app/admin.html' },
-    ],
-    downloads: [
-      { label: '수업용 한 파일', url: 'downloads/projection-quest-class.html', name: '정투상도 제3각법 퀘스트.html' },
-      { label: '혼자 하기 파일', url: 'downloads/projection-quest-solo.html',  name: '정투상도 제3각법 퀘스트 혼자 하기.html' },
-    ],
+    open: 'https://projection-quest.vercel.app/class.html',
   },
 ];
 /* ─────────────────────────────────────────── */
@@ -111,15 +102,7 @@ function render() {
         </div>
       </div>
       <p class="desc">${esc(r.desc)}</p>
-      <div class="main">
-        <a class="btn pri" href="${esc(r.student)}" target="_blank" rel="noopener">학생용 열기</a>
-        <button class="btn" data-copy="${esc(r.student)}">학생 링크 복사</button>
-      </div>
-      <div class="links">
-        ${(r.links || []).map(l => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}
-      </div>
-      ${r.downloads && r.downloads.length ? `<div class="dl"><span>내려받기</span>
-        ${r.downloads.map(d => `<a href="${esc(d.url)}" download="${esc(d.name || '')}">⬇ ${esc(d.label)}</a>`).join('')}</div>` : ''}
+      <a class="btn pri" href="${esc(r.open)}" target="_blank" rel="noopener">▶ 수업 열기</a>
     </article>`).join('') : '<div class="empty">찾는 자료가 없어요.</div>';
 }
 
@@ -128,11 +111,6 @@ $('#chips').addEventListener('click', e => {
   unit = b.dataset.u; chips(); render();
 });
 $('#q').addEventListener('input', render);
-$('#grid').addEventListener('click', async e => {
-  const b = e.target.closest('[data-copy]'); if (!b) return;
-  try { await navigator.clipboard.writeText(b.dataset.copy); toast('학생 링크를 복사했어요'); }
-  catch { prompt('이 링크를 복사하세요', b.dataset.copy); }
-});
 let tt;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1800); }
 
