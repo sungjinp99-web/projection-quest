@@ -22,7 +22,7 @@ h1{margin:0;font-size:28px;letter-spacing:-.02em}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
-.top{display:flex;gap:14px;align-items:flex-start}
+.top{display:flex;gap:14px;align-items:center}
 .ico{flex:none;width:48px;height:48px;border-radius:12px;background:var(--blue-s);display:grid;place-items:center;font-size:24px}
 .card h2{margin:0;font-size:19px;letter-spacing:-.01em}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
@@ -57,7 +57,6 @@ footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
       <input id="q" type="search" placeholder="자료 이름으로 찾기" autocomplete="off">
     </label>
   </header>
-  <div class="chips" id="chips"></div>
   <div class="grid" id="grid"></div>
   <footer>새 자료가 생기면 이 자료실에 카드가 추가돼요.</footer>
 </div>
@@ -68,8 +67,6 @@ footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
 const RESOURCES = [
   {
     title: '정투상도 제3각법 퀘스트',
-    unit: '제도',
-    grade: '중1',
     icon: '🧊',
     desc: '3D 물체를 돌려 보며 평면도·정면도·우측면도를 직접 그리고 채점받는 단계별 퀘스트.',
     open: 'https://projection-quest.vercel.app/class.html',
@@ -79,26 +76,16 @@ const RESOURCES = [
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let unit = '전체';
-
-function chips() {
-  const units = ['전체', ...new Set(RESOURCES.map(r => r.unit))];
-  $('#chips').innerHTML = units.map(u =>
-    `<button class="chip" aria-pressed="${u === unit}" data-u="${esc(u)}">${esc(u)}</button>`).join('');
-}
-
 function render() {
   const q = $('#q').value.trim().toLowerCase();
   const list = RESOURCES.filter(r =>
-    (unit === '전체' || r.unit === unit) &&
-    (!q || (r.title + r.desc + r.unit).toLowerCase().includes(q)));
+    !q || (r.title + r.desc).toLowerCase().includes(q));
   $('#grid').innerHTML = list.length ? list.map(r => `
     <article class="card">
       <div class="top">
         <div class="ico">${esc(r.icon || '📘')}</div>
         <div>
           <h2>${esc(r.title)}</h2>
-          <div class="meta"><span class="tag">${esc(r.unit)}</span>${r.grade ? `<span class="tag">${esc(r.grade)}</span>` : ''}</div>
         </div>
       </div>
       <p class="desc">${esc(r.desc)}</p>
@@ -106,15 +93,11 @@ function render() {
     </article>`).join('') : '<div class="empty">찾는 자료가 없어요.</div>';
 }
 
-$('#chips').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  unit = b.dataset.u; chips(); render();
-});
 $('#q').addEventListener('input', render);
 let tt;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1800); }
 
-chips(); render();
+render();
 </script>
 </body>
 </html>
