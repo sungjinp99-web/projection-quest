@@ -121,7 +121,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:16px}
   <nav class="tabs"><button data-tab="rec" class="on">학생 기록</button><button data-tab="ros">학생 명단</button></nav>
   <section id="tab-rec" style="display:grid;gap:14px">
   <div class="bar">
-    <input id="filter" placeholder="학번 앞자리로 반 거르기 (예: 203)" inputmode="numeric" aria-label="학번 필터">
+    <input id="filter" placeholder="학번 앞자리로 반 거르기 (예: 23)" inputmode="numeric" aria-label="학번 필터">
     <select id="range" aria-label="기간">
       <option value="today">오늘</option>
       <option value="week">최근 7일</option>
@@ -161,7 +161,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:16px}
     <details class="panel paste">
       <summary>엑셀로 명단 한꺼번에 넣기 (선택)</summary>
       <p class="note">엑셀에서 <b>학번 · 이름</b> (원하면 <b>반</b>까지) 열을 복사해 아래에 붙여넣으세요. 한 줄에 한 학생이에요. 이미 있는 학번은 새 이름으로 바뀌어요.</p>
-      <textarea id="paste" placeholder="20301	김민준&#10;20302	이서연&#10;20303	박도윤"></textarea>
+      <textarea id="paste" placeholder="2301	김민준&#10;2302	이서연&#10;2303	박도윤"></textarea>
       <div class="row"><input id="cls" placeholder="반 이름 (선택, 예: 2-3)" aria-label="반 이름"><button class="btn" id="addRos">명단에 추가</button><span class="note" id="pv"></span></div>
     </details>
     <div class="panel">
