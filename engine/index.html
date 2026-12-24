@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>엔진에서 바퀴까지</title>
+<style>
+:root{--bg:#0f1624;--panel:#182236;--line:#2b3a55;--ink:#eef3fb;--mute:#a3b1c9;--hot:#ffb020;--blue:#5aa9ff;--red:#ef4b45}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/264px minmax(0,1fr);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{margin:0 auto 0 0;font-size:20px;letter-spacing:-.02em}
+.btn{min-height:42px;padding:0 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:15px;font-weight:600}
+.btn:hover{border-color:var(--blue)}
+.btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#08182c}
+.spd{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute)}
+.spd input{width:120px;accent-color:var(--blue)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+nav{padding:12px 12px 16px;overflow:auto;border-right:1px solid var(--line)}
+nav h2{margin:0 4px 8px;font-size:14px;font-weight:600;color:var(--mute)}
+nav ol{list-style:none;margin:0;padding:0;position:relative}
+nav li{position:relative}
+nav li:not(:last-child)::after{content:"";position:absolute;left:23px;top:38px;height:16px;width:2px;background:var(--line);z-index:1}
+.part{display:flex;align-items:center;gap:11px;width:100%;min-height:46px;padding:0 11px;border:1px solid transparent;border-radius:10px;background:none;font-size:16px;text-align:left}
+.part i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font:600 12px/1 inherit;font-style:normal;color:var(--mute);z-index:2}
+.part:hover{background:var(--panel)}
+.part[aria-pressed=true]{background:var(--panel);border-color:var(--hot);font-weight:700}
+.part[aria-pressed=true] i{background:var(--hot);border-color:var(--hot);color:#231500}
+main{position:relative;min-width:0;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv.hit{cursor:pointer}
+#info{position:absolute;left:16px;bottom:16px;width:min(470px,calc(100% - 32px));padding:15px 18px;border-radius:14px;background:rgba(24,34,54,.94);border:1px solid var(--line);pointer-events:none}
+#info h3{margin:0 0 5px;font-size:23px;letter-spacing:-.02em}
+#info .mv{display:inline-block;margin:0 0 7px;font-size:14px;font-weight:700;color:var(--hot)}
+#info p{margin:0;font-size:16.5px;line-height:1.55;word-break:keep-all}
+#stroke{position:absolute;right:16px;top:14px;display:flex;gap:6px;pointer-events:none}
+.st{width:66px;padding:7px 0;border-radius:10px;background:rgba(24,34,54,.94);border:1px solid var(--line);text-align:center;font-size:14px;color:var(--mute)}
+.st b{display:block;font-size:14px;color:var(--ink)}
+.st span{display:block;font-weight:700}
+.st.fire{background:var(--red);border-color:var(--red);color:#fff}.st.fire b{color:#fff}
+#tip{position:absolute;left:0;top:0;padding:5px 11px;border-radius:8px;background:var(--hot);color:#231500;font-size:15px;font-weight:700;pointer-events:none;white-space:nowrap}
+[hidden]{display:none!important}
+#err{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:17px;color:var(--mute)}
+@media(max-width:820px){
+ body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
+ h1{width:100%;font-size:18px}
+ nav{border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}
+ nav h2{display:none} nav ol{display:flex;gap:6px} nav li::after{display:none}
+ .part{white-space:nowrap;border-color:var(--line);font-size:15px;min-height:44px}
+ .st{width:54px;font-size:13px} #info h3{font-size:19px} #info p{font-size:15px}
+ .spd input{width:90px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <h1>엔진에서 바퀴까지</h1>
+  <button class="btn" id="play">멈춤</button>
+  <label class="spd">속도 <input id="spd" type="range" min="1" max="10" value="4"></label>
+  <button class="btn" id="curve" aria-pressed="false">커브 돌기</button>
+  <button class="btn" id="shell" aria-pressed="true">차체 보기</button>
+  <button class="btn" id="all">자동차 전체</button>
+</header>
+<nav aria-label="부품 목록"><h2>힘이 전달되는 순서</h2><ol id="list"></ol></nav>
+<main>
+  <canvas id="cv" role="img" aria-label="엔진의 힘이 바퀴까지 전달되는 자동차 3D 모형"></canvas>
+  <div id="stroke" aria-hidden="true"></div>
+  <div id="info" aria-live="polite"><h3></h3><div class="mv"></div><p></p></div>
+  <div id="tip" hidden></div>
+  <div id="err" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</div>
+</main>
+<script>
+window.addEventListener('error', () => { if (!window.__ok) document.getElementById('err').hidden = false; }, true);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const PI = Math.PI;
+
+/* ── 부품 설명: 카메라는 at을 바라보고 from만큼 떨어져서 봄 ── */
+const AX = 1.0, EZ = 3.0, ES = 0.3;                 // 축 높이, 엔진 위치, 엔진 크기
+const cylZ = n => EZ + ES * [3, 1, -1, -3][n - 1];
+const PARTS = [
+  { id: 'engine', name: '4기통 엔진', mv: '폭발 → 힘', at: V(-.1, 1.95, 2.75), from: V(4.7, 1.5, 1.9),
+    text: '실린더 4개가 1 → 2 → 3 → 4 순서로 폭발해요. 한 실린더가 쉬는 동안 다른 실린더가 힘을 내서 힘이 끊기지 않아요.' },
+  { id: 'valve', name: '밸브와 점화 플러그', mv: '열고 닫고, 불꽃 튀기기', at: V(0, 2.4, cylZ(1) - .15), from: V(1.75, .75, 1.35), slow: 1,
+    text: '파란 밸브가 열리면 공기와 연료가 들어오고, 점화 플러그가 불꽃을 튀겨 폭발시켜요. 회색 밸브가 열리면 타고 남은 가스가 나가요.' },
+  { id: 'piston', name: '피스톤', mv: '직선 운동 (위아래)', at: V(0, 1.95, cylZ(1) - .15), from: V(2.2, .4, 1.5), slow: 1,
+    text: '폭발한 가스가 세게 밀면 피스톤이 실린더 안에서 아래로 내려가요. 위아래로만 곧게 움직여요.' },
+  { id: 'rod', name: '커넥팅 로드', mv: '직선 운동 → 회전 운동', at: V(0, 1.38, cylZ(1) - .2), from: V(2.3, .3, 1.9), slow: 1,
+    text: '피스톤과 크랭크축을 잇는 막대예요. 위쪽 끝은 피스톤을 따라 위아래로, 아래쪽 끝은 크랭크축을 따라 둥글게 움직이면서 직선 운동을 회전 운동으로 바꿔 줘요.' },
+  { id: 'crank', name: '크랭크축', mv: '회전 운동', at: V(0, 1.05, 2.95), from: V(2.9, 1.0, 2.0), slow: 1,
+    text: '커넥팅 로드 4개가 차례로 밀어서 빙글빙글 도는 축이에요. 자전거 페달을 발로 밟아 돌리는 것과 같아요.' },
+  { id: 'fly', name: '플라이휠', mv: '회전을 고르게', at: V(0, 1, 1.62), from: V(1.9, .7, -1.3),
+    text: '무거운 원판이에요. 한번 돌면 계속 돌려는 성질(관성) 덕분에 폭발과 폭발 사이에도 회전이 덜컹거리지 않아요.' },
+  { id: 'clutch', name: '클러치', mv: '힘을 잇고 끊기', at: V(0, 1, 1.36), from: V(1.7, .6, -1.1),
+    text: '엔진과 변속기를 붙였다 뗐다 하는 장치예요. 떼어 놓으면 엔진이 돌고 있어도 차는 멈춰 있을 수 있어요.' },
+  { id: 'gear', name: '변속기', mv: '속도는 줄이고 힘은 크게', at: V(0, .84, .55), from: V(2.0, .75, -.75),
+    text: '작은 톱니바퀴가 큰 톱니바퀴를 돌리면 회전은 느려지고 돌리는 힘은 커져요. 들어오는 축과 나가는 축의 빠르기를 비교해 보세요.' },
+  { id: 'shaft', name: '추진축', mv: '회전을 뒤로 전달', at: V(0, 1, -1.7), from: V(3.6, 1.5, 1.2),
+    text: '앞쪽 변속기에서 나온 회전을 뒤쪽 차동장치까지 전달하는 긴 축이에요.' },
+  { id: 'diff', name: '차동장치', mv: '방향을 90° 꺾고 양쪽으로 나누기', at: V(0, 1, -4.15), from: V(1.2, 1.1, 1.7),
+    text: '앞뒤로 뻗은 축의 회전을 좌우 바퀴 쪽으로 꺾어 줘요. 위의 ‘커브 돌기’를 누르면 가운데 작은 톱니가 돌면서 바깥쪽 바퀴가 더 빨리 돌아요.' },
+  { id: 'wheel', name: '구동축과 바퀴', mv: '회전 운동 → 자동차가 앞으로', at: V(1.3, 1, -4.2), from: V(3.6, 1.6, -2.6),
+    text: '차동장치에서 나온 회전이 구동축을 타고 바퀴를 굴려요. 피스톤의 위아래 움직임이 드디어 자동차를 앞으로 보내요.' },
+];
+const HOME = { id: '', name: '자동차 전체', mv: '직선 운동이 회전 운동으로, 회전이 바퀴로', at: V(0, 1.7, -.1), from: V(9.4, 5.6, 8.6),
+  text: '왼쪽 부품 이름에 마우스를 올리면 그 부분이 확대돼요. 자동차를 직접 돌려 보거나 부품을 눌러도 돼요.' };
+const byId = Object.fromEntries(PARTS.map(p => [p.id, p]));
+
+/* ── 장면 ── */
+const cv = $('#cv'), box = cv.parentElement;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+R.setPixelRatio(Math.min(2, devicePixelRatio));
+const S = new THREE.Scene(); S.background = new THREE.Color(0x0f1624);
+const cam = new THREE.PerspectiveCamera(38, 1, .05, 120);
+const ctl = new OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 1; ctl.maxDistance = 24; ctl.maxPolarAngle = PI * .56;
+S.add(new THREE.HemisphereLight(0xdfeaff, 0x3a4560, 1.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2.3); sun.position.set(6, 10, 5); S.add(sun);
+const back = new THREE.DirectionalLight(0xbfd8ff, .9); back.position.set(-6, 4, -7); S.add(back);
+
+const mats = {};
+function mat(part, color, metal = .35, rough = .45) {          // 부품마다 따로 만들어 강조할 때 그 부품만 빛나게
+  const m = new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough });
+  (mats[part] ??= []).push(m); return m;
+}
+const hits = [];
+function put(parent, part, geo, m, x = 0, y = 0, z = 0) {
+  const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.userData.part = part; parent.add(o); if (part) hits.push(o); return o;
+}
+const alongX = g => g.rotateZ(PI / 2), alongZ = g => g.rotateX(PI / 2);
+const rodGeo = (r, l, n = 24) => new THREE.CylinderGeometry(r, r, l, n);
+function gearGeo(Rad, teeth, w, hole = 0) {
+  const s = new THREE.Shape(), d = Math.min(.05, Rad * .2), st = 2 * PI / teeth;
+  for (let i = 0; i < teeth; i++) [[0, -d], [.22, 0], [.5, 0], [.72, -d]].forEach(([f, o], k) => {
+    const a = (i + f) * st, q = Rad + d / 2 + o; s[i || k ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a));
+  });
+  s.closePath();
+  if (hole) { const h = new THREE.Path(); h.absarc(0, 0, hole, 0, 2 * PI, true); s.holes.push(h); }
+  return new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -w / 2);   // 축 = z
+}
+function bevelGeo(r1, r2, h, teeth) {                            // 원뿔 톱니, 축 = y, 위쪽이 r2
+  const g = new THREE.CylinderGeometry(r2, r1, h, teeth * 4, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), q = Math.hypot(x, z); if (q < 1e-4) continue;
+    const k = Math.cos(a * teeth) > 0 ? 1 : .84; p.setX(i, x * k); p.setZ(i, z * k);
+  }
+  const n = g.toNonIndexed(); n.computeVertexNormals(); return n;
+}
+const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffb020 });   // 도는 것이 보이도록 표시
+
+/* ── 도로 ── */
+const road = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x172135, roughness: 1 }));
+road.rotation.x = -PI / 2; road.position.y = -.01; S.add(road);
+const dashes = [];
+for (let i = 0; i < 14; i++) for (const x of [-4, 4]) {
+  const d = new THREE.Mesh(new THREE.PlaneGeometry(.16, 1.5), new THREE.MeshBasicMaterial({ color: 0x4a5c7e }));
+  d.rotation.x = -PI / 2; d.position.set(x, 0, -21 + i * 3); S.add(d); dashes.push(d);
+}
+
+/* ── 차체 (투명) ── */
+const shell = new THREE.Group(); S.add(shell);
+{
+  const s = new THREE.Shape(); const arch = (z) => { s.lineTo(z + 1.22, .75); s.absarc(z, 1, 1.24, -.2, PI + .2, false); };
+  s.moveTo(-6.5, .75); s.lineTo(-5.42, .75); s.absarc(-4.2, 1, 1.24, PI + .2, -.2, true);
+  s.lineTo(3.58, .75); s.absarc(4.8, 1, 1.24, PI + .2, -.2, true);
+  s.lineTo(6.7, .75); s.lineTo(6.85, 1.5); s.quadraticCurveTo(6.8, 2.5, 6.1, 2.75); s.lineTo(2.3, 3.2);
+  s.quadraticCurveTo(1.2, 4.6, .2, 4.72); s.lineTo(-2.4, 4.7); s.quadraticCurveTo(-3.7, 4.5, -4.8, 3.3);
+  s.lineTo(-6.6, 3.1); s.quadraticCurveTo(-7, 2, -6.8, 1.2); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 4.1, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -2.05).rotateY(-PI / 2);
+  shell.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .055, depthWrite: false, side: THREE.DoubleSide })));
+  shell.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 24), new THREE.LineBasicMaterial({ color: 0x7fb8f5, transparent: true, opacity: .55 })));
+  const win = new THREE.Shape(); win.moveTo(1.75, 3.3); win.quadraticCurveTo(1, 4.35, .2, 4.45); win.lineTo(-2.3, 4.43); win.quadraticCurveTo(-3.3, 4.25, -4.2, 3.35); win.closePath();
+  const wp = win.getPoints(12); wp.push(wp[0]);
+  for (const x of [-2.06, 2.06]) shell.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wp.map(q => V(x, q.y, q.x))), new THREE.LineBasicMaterial({ color: 0x7fb8f5, transparent: true, opacity: .4 })));
+}
+
+/* ── 엔진: 안쪽 좌표는 크랭크축이 x방향, 통째로 돌려 자동차 앞뒤 방향으로 놓음 ── */
+const E = new THREE.Group(); E.position.set(0, AX, EZ); E.rotation.y = -PI / 2; E.scale.setScalar(ES); S.add(E);
+const r = .6, L = 2.1, YH = 4.6, X = [3, 1, -1, -3];
+const FIRE = [0, 180, 360, 540], OFF = [0, 180, 0, 180];         // 1→2→3→4 순서
+const STR = [['폭발', 0xef4b45], ['배기', 0x97a1b0], ['흡입', 0x3f97f5], ['압축', 0xf5a524]];
+const blue = new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .95, depthTest: false });
+const soft = new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .3 });
+function wire(pts, m) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), m); l.renderOrder = 5; E.add(l); }
+function boxWire(y0, y1, z) { const g = new THREE.EdgesGeometry(new THREE.BoxGeometry(8, y1 - y0, z * 2)); const l = new THREE.LineSegments(g, soft); l.position.y = (y0 + y1) / 2; E.add(l); }
+boxWire(1.7, YH, 1); boxWire(YH, 5.35, 1); boxWire(-1.05, 1.7, 1.25);
+const M = {
+  steel: mat('piston', 0xc3cbd4), ring: mat('piston', 0x59616d), pinM: mat('piston', 0x8b95a3),
+  rod: mat('rod', 0xd9a441, .3), crank: mat('crank', 0x7d8898, .4), inV: mat('valve', 0x5aa9ff), exV: mat('valve', 0xa9b2bf), plug: mat('valve', 0xf4f4f4, .05),
+  plugD: mat('valve', 0x6b7482), man: mat('engine', 0x46597a, .2), man2: mat('engine', 0x5b6270, .2),
+};
+M.man.transparent = true;
+const crankG = new THREE.Group(); E.add(crankG);
+put(crankG, 'crank', alongX(rodGeo(.2, 8.8)), M.crank);
+put(E, 'engine', alongX(rodGeo(.22, 7.6)), M.man, 0, 5.0, -1.6);
+put(E, 'engine', alongX(rodGeo(.22, 7.6)), M.man2, 0, 5.0, 1.6);
+function sprite(text, w, col, bg) {
+  const c = document.createElement('canvas'); c.width = w; c.height = 128; const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (bg) { g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.font = '700 78px sans-serif'; }
+  else { g.font = '900 92px "Malgun Gothic","Noto Sans KR",sans-serif'; g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(text, w / 2, 68); }
+  g.fillStyle = col; g.fillText(text, w / 2, 69);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.renderOrder = 9; E.add(s); return s;
+}
+const gasGeo = rodGeo(.69, 1, 32), ball = new THREE.SphereGeometry(.5, 20, 14);
+const glow = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false });
+const cyls = X.map((x, i) => {
+  const p = [], n = 36, at = (a, y) => V(x + .74 * Math.cos(a), y, .74 * Math.sin(a));
+  for (let k = 0; k < n; k++) for (const y of [1.9, YH]) p.push(at(k / n * 2 * PI, y), at((k + 1) / n * 2 * PI, y));
+  for (let k = 0; k < 8; k++) p.push(at((k + .5) / 8 * 2 * PI, 1.9), at((k + .5) / 8 * 2 * PI, YH));
+  wire(p, blue);
+  const c = { x, i };
+  c.gas = put(E, 'engine', gasGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: .4, depthWrite: false }));
+  c.fire = put(E, '', ball, glow(0xfff3c4)); c.halo = put(E, '', ball, glow(0xff8a1f));
+  c.sparks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffd27a, size: .05, transparent: true, opacity: 0, depthWrite: false }));
+  c.sp = new Float32Array(36 * 3); c.sparks.geometry.setAttribute('position', new THREE.BufferAttribute(c.sp, 3)); c.sparks.frustumCulled = false;
+  c.dir = Array.from({ length: 36 }, () => [Math.random() * 2 * PI, Math.sqrt(Math.random()) * .64, Math.random()]); E.add(c.sparks);
+  for (const s of [-1, 1]) put(E, 'engine', rodGeo(.17, .72, 16).rotateX(PI / 2), s < 0 ? M.man : M.man2, x, 5.0, s * 1.2);
+  put(E, 'valve', rodGeo(.12, .75, 14), M.plug, x, 5.65); put(E, 'valve', rodGeo(.18, .16, 6), M.plugD, x, 5.22); put(E, 'valve', rodGeo(.045, .62, 8), M.plugD, x, 4.83);
+  c.v = [-1, 1].map(s => {
+    const g = new THREE.Group(), m = s < 0 ? M.inV : M.exV; g.position.set(x, 0, s * .37); E.add(g);
+    put(g, 'valve', new THREE.CylinderGeometry(.07, .26, .16, 22), m); put(g, 'valve', rodGeo(.05, 1.25, 10), m, 0, .65);
+    put(g, 'valve', rodGeo(.13, .07, 16), m, 0, 1.28); return g;
+  });
+  c.pis = new THREE.Group(); E.add(c.pis);
+  put(c.pis, 'piston', new THREE.CylinderGeometry(.68, .68, .34, 36), M.steel, 0, .17);
+  put(c.pis, 'piston', new THREE.CylinderGeometry(.68, .66, .42, 36, 1, true, .5, PI - 1), M.steel, 0, -.2).material.side = THREE.DoubleSide;
+  put(c.pis, 'piston', new THREE.CylinderGeometry(.68, .66, .42, 36, 1, true, PI + .5, PI - 1), M.steel, 0, -.2);
+  for (const y of [.25, .15, .05]) put(c.pis, 'piston', new THREE.TorusGeometry(.685, .022, 6, 40).rotateX(PI / 2), M.ring, 0, y);
+  put(c.pis, 'piston', alongX(rodGeo(.1, 1.2, 14)), M.pinM, 0, -.2);
+  c.rod = new THREE.Group(); E.add(c.rod);                         // 원점 = 크랭크 핀, 위쪽 끝 = 피스톤 핀
+  put(c.rod, 'rod', new THREE.BoxGeometry(.13, L - .42, .26), M.rod, 0, L / 2 + .04);
+  put(c.rod, 'rod', alongX(new THREE.CylinderGeometry(.33, .33, .24, 28)), M.rod);
+  put(c.rod, 'rod', alongX(new THREE.CylinderGeometry(.2, .2, .26, 24)), M.rod, 0, L);
+  const a = OFF[i] * PI / 180, th = new THREE.Group(); th.position.x = x; th.rotation.x = a; crankG.add(th);
+  put(th, 'crank', alongX(rodGeo(.21, .62, 20)), M.crank, 0, r);
+  for (const s of [-.33, .33]) {
+    put(th, 'crank', new THREE.BoxGeometry(.16, 1.05, .46), M.crank, s, .28);
+    put(th, 'crank', new THREE.CylinderGeometry(.62, .62, .16, 24, 1, false, 0, PI).rotateZ(PI / 2).rotateX(PI / 2), M.crank, s, -.12);
+  }
+  c.num = sprite(i + 1, 128, '#fff', '#2368c4'); c.num.position.set(x, 6.75, 0); c.num.scale.set(.75, .75, 1);
+  c.bang = sprite('펑!', 256, '#ef3b35'); c.bang.material.opacity = 0;
+  return c;
+});
+
+/* ── 동력 전달 장치 (축 = 앞뒤 방향 z) ── */
+const spin = {};                                                    // 함께 도는 묶음
+function rot(name, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); S.add(g); return spin[name] = g; }
+const tick = (g, rad, z, w = .05, len = .18) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, .012), stripeMat); m.position.set(0, rad - len / 2 - .02, z); g.add(m); };
+
+const fly = rot('fly', 0, AX, 1.64), mf = mat('fly', 0x8f9bad);
+put(fly, 'fly', gearGeo(.5, 48, .12), mf); put(fly, 'fly', alongZ(rodGeo(.17, .2)), mf); tick(fly, .46, -.066); tick(fly, .46, .066);
+
+const cl = rot('clutch', 0, AX, 1.36), mc = mat('clutch', 0xc77b4a, .1), mc2 = mat('clutch', 0x707c8e);
+put(cl, 'clutch', alongZ(rodGeo(.37, .06, 40)), mc, 0, 0, .1); put(cl, 'clutch', alongZ(rodGeo(.37, .06, 40)), mc2, 0, 0, -.03);
+for (let k = 0; k < 6; k++) { const a = k * PI / 3; put(cl, 'clutch', alongZ(rodGeo(.045, .14, 10)), mc2, .24 * Math.cos(a), .24 * Math.sin(a), -.1); }
+put(cl, 'clutch', alongZ(rodGeo(.1, .34)), mc2, 0, 0, -.1); tick(cl, .35, -.066, .05, .1);
+
+const R1 = .15, R2 = .29, GY = AX - R1 - R2, G1 = R2 / R1, G = G1 * G1, FD = 3;   // 기어비
+const mg1 = mat('gear', 0x5aa9ff, .3), mg2 = mat('gear', 0xd9a441, .3), mg3 = mat('gear', 0x54c08a, .3), mAx = mat('gear', 0x8f9bad);
+const gin = rot('gin', 0, AX, .86); put(gin, 'gear', gearGeo(R1, 12, .16), mg1); put(gin, 'gear', alongZ(rodGeo(.06, .62)), mAx, 0, 0, .2);
+const gct = rot('gct', 0, GY, .55); put(gct, 'gear', gearGeo(R2, 23, .14), mg2, 0, 0, .31); put(gct, 'gear', gearGeo(R1, 12, .16), mg2, 0, 0, -.28); put(gct, 'gear', alongZ(rodGeo(.06, 1.0)), mAx);
+const gout = rot('gout', 0, AX, .27); put(gout, 'gear', gearGeo(R2, 23, .14), mg3); put(gout, 'gear', alongZ(rodGeo(.06, .62)), mAx, 0, 0, -.16);
+tick(gct, R2 - .01, .385, .035, .12); tick(gout, R2 - .01, -.075, .035, .12); tick(gin, R1 - .005, -.085, .025, .06);
+{ const g = new THREE.BoxGeometry(.8, 1.1, 1.12), b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: .07, depthWrite: false })); b.position.set(0, .77, .56); S.add(b);
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), soft); l.position.copy(b.position); S.add(l); }
+
+const DZ = -4.2, RX = .3, RR = .45, PR = RR / FD;                    // 차동장치 위치, 링 기어
+const shaftG = rot('shaft', 0, AX, 0), ms = mat('shaft', 0x9fb0c6, .4), ms2 = mat('shaft', 0x6b7789);
+const zA = -.06, zB = DZ + RR + .36;
+put(shaftG, 'shaft', alongZ(rodGeo(.1, zA - zB - .3)), ms, 0, 0, (zA + zB) / 2);
+for (const z of [zA - .08, zB + .08]) { put(shaftG, 'shaft', new THREE.BoxGeometry(.3, .09, .12), ms2, 0, 0, z); put(shaftG, 'shaft', new THREE.BoxGeometry(.09, .3, .12), ms2, 0, 0, z); }
+{ const s = new THREE.Mesh(new THREE.BoxGeometry(.03, .012, zA - zB - .4), stripeMat); s.position.set(0, .1, (zA + zB) / 2); shaftG.add(s); }
+
+const md1 = mat('diff', 0x9fb0c6), md2 = mat('diff', 0xd9a441, .3), md3 = mat('diff', 0x54c08a, .3), md4 = mat('diff', 0xef6f6a, .3);
+const pin = rot('pinion', 0, AX, DZ + RR + .02);
+put(pin, 'diff', bevelGeo(PR + .03, PR - .03, .16, 10).rotateX(-PI / 2), md1); put(pin, 'diff', alongZ(rodGeo(.055, .42)), md1, 0, 0, .22);
+const car = rot('ring', 0, AX, DZ);
+put(car, 'diff', gearGeo(RR, 30, .09, .3).rotateY(PI / 2), md2, -PR - .07);
+for (const s of [-1, 1]) put(car, 'diff', new THREE.BoxGeometry(.5, .045, .16), md2, .0, s * .335);      // 작은 톱니를 품은 틀
+put(car, 'diff', rodGeo(.03, .68, 12), md1);
+const spider = [1, -1].map(s => { const g = new THREE.Group(); g.position.y = s * .215; car.add(g); const m = put(g, 'diff', bevelGeo(.15, .09, .1, 10), md3); if (s > 0) m.rotation.x = PI; return g; });
+{ const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .1, .05), stripeMat); m.position.set(-PR - .12, RR - .07, 0); car.add(m); }
+
+const mw = mat('wheel', 0x9fb0c6), tireM = mat('wheel', 0x2a3342, .05, .9), rimM = mat('wheel', 0xc3cbd4);
+function wheel(parent) {
+  put(parent, 'wheel', new THREE.CylinderGeometry(1, 1, .52, 44, 1, true).rotateZ(PI / 2), tireM);
+  for (const s of [-1, 1]) put(parent, 'wheel', new THREE.RingGeometry(.66, 1, 44).rotateY(s * PI / 2), tireM, s * .26);
+  put(parent, 'wheel', new THREE.CylinderGeometry(.66, .66, .5, 36, 1, true).rotateZ(PI / 2), rimM).material.side = THREE.DoubleSide;
+  for (let k = 0; k < 5; k++) { const g = new THREE.Group(); g.rotation.x = k * 2 * PI / 5; parent.add(g); put(g, 'wheel', new THREE.BoxGeometry(.09, .6, .17), rimM, 0, .36); }
+  put(parent, 'wheel', alongX(rodGeo(.15, .3)), rimM);
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .26, .1), stripeMat); m.position.set(s * .267, .83, 0); parent.add(m); }
+}
+const WX = 2.35, half = [-1, 1].map(s => {
+  const g = rot('ax' + s, 0, AX, DZ);
+  put(g, 'wheel', alongX(rodGeo(.07, WX - .2)), mw, s * (WX + .2) / 2);
+  put(g, 'diff', bevelGeo(.15, .09, .1, 10).rotateZ(s * PI / 2), md4, s * .19);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, .012, .03), stripeMat); m.position.set(s * 1.25, .071, 0); g.add(m);
+  const w = new THREE.Group(); w.position.x = s * WX; g.add(w); wheel(w); return g;
+});
+const front = [-1, 1].map(s => { const st = new THREE.Group(); st.position.set(s * WX, AX, 4.8); S.add(st); const w = new THREE.Group(); st.add(w); wheel(w); return { st, w }; });
+
+/* ── 움직임 화살표 (피스톤·커넥팅 로드·크랭크축) ── */
+const arrowM = new THREE.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true });
+function cone(p, d) { const c = new THREE.Mesh(new THREE.ConeGeometry(.16, .34, 18), arrowM); c.position.copy(p); c.quaternion.setFromUnitVectors(V(0, 1, 0), d); c.renderOrder = 8; return c; }
+const upDown = new THREE.Group(), round = new THREE.Group(); E.add(upDown, round);
+{ const s = new THREE.Mesh(rodGeo(.05, 1.15, 10), arrowM); s.renderOrder = 8; upDown.add(s, cone(V(0, .72, 0), V(0, 1, 0)), cone(V(0, -.72, 0), V(0, -1, 0))); upDown.position.set(3, 3.15, -1.15);
+  const t = new THREE.Mesh(new THREE.TorusGeometry(1.0, .05, 8, 48, PI * 1.45).rotateY(PI / 2), arrowM); t.renderOrder = 8; round.add(t);
+  const a = PI * 1.45; round.add(cone(V(0, Math.sin(a), -Math.cos(a)), V(0, Math.cos(a), Math.sin(a)))); round.position.set(3.75, 0, 0); round.scale.setScalar(1.05); }
+
+/* ── 목록과 확대 ── */
+const list = $('#list');
+PARTS.forEach((p, i) => { const li = document.createElement('li'); li.innerHTML = `<button class="part" data-id="${p.id}" aria-pressed="false"><i>${i + 1}</i>${p.name}</button>`; list.append(li); });
+let cur = HOME, fly2 = null, hover = '';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function focus(id, now) {
+  const p = byId[id] || HOME; if (p === cur && !now) return; cur = p;
+  document.querySelectorAll('.part').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === p.id));
+  $('#info h3').textContent = p.name; $('#info .mv').textContent = p.mv; $('#info p').textContent = p.text;
+  upDown.visible = p.id === 'piston' || p.id === 'rod'; round.visible = p.id === 'rod' || p.id === 'crank';
+  front[1].st.visible = !p.slow; M.man.opacity = p.slow ? .28 : 1;          // 가까이 볼 때 앞을 가리는 것 치우기
+  const portrait = Math.max(1, 1.25 / cam.aspect), to = p.at.clone().addScaledVector(p.from, portrait);
+  fly2 = { t: now || calm ? 1 : 0, a: ctl.target.clone(), b: p.at.clone(), c: cam.position.clone(), d: to };
+}
+let wait;
+list.addEventListener('pointerover', e => {                          // 스쳐 지나갈 때는 확대하지 않도록 잠깐 기다림
+  const b = e.target.closest('.part'); if (!b || e.pointerType === 'touch') return;
+  clearTimeout(wait); wait = setTimeout(() => focus(b.dataset.id), 130);
+});
+list.addEventListener('pointerleave', () => clearTimeout(wait));
+list.addEventListener('click', e => { const b = e.target.closest('.part'); if (b) { clearTimeout(wait); focus(b.dataset.id); } });
+$('#all').onclick = () => focus('');
+addEventListener('keydown', e => { if (e.key === 'Escape') focus(''); });
+
+/* 3D에서 직접 가리키기 */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $('#tip'); let down = null;
+function pick(e) {
+  const b = cv.getBoundingClientRect(); mouse.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2);
+  ray.setFromCamera(mouse, cam); const shown = o => !o || o.visible && shown(o.parent), h = ray.intersectObjects(hits, false).filter(o => shown(o.object)).map(o => o.object.userData.part);
+  return h.find(p => p !== 'engine') || h[0] || '';
+}
+cv.addEventListener('pointermove', e => {
+  if (e.buttons || e.pointerType === 'touch') { hover = ''; tip.hidden = true; return; }
+  hover = pick(e); cv.classList.toggle('hit', !!hover); tip.hidden = !hover;
+  if (hover) { const b = box.getBoundingClientRect(); tip.textContent = byId[hover].name; tip.style.transform = `translate(${Math.min(e.clientX - b.left + 14, b.width - 170)}px,${Math.max(4, e.clientY - b.top - 38)}px)`; }
+});
+cv.addEventListener('pointerleave', () => { hover = ''; tip.hidden = true; });
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { const p = pick(e); if (p) focus(p); } down = null; });
+ctl.addEventListener('start', () => { fly2 = null; });
+
+/* 버튼 */
+let play = !calm, turn = 0, turnTo = 0;
+const pb = $('#play'); const label = () => { pb.textContent = play ? '멈춤' : '움직이기'; }; label();
+pb.onclick = () => { play = !play; label(); };
+$('#curve').onclick = e => { turnTo = turnTo ? 0 : 1; e.currentTarget.setAttribute('aria-pressed', !!turnTo); };
+$('#shell').onclick = e => { shell.visible = !shell.visible; e.currentTarget.setAttribute('aria-pressed', shell.visible); };
+const chips = STR.map((_, i) => { const d = document.createElement('div'); d.className = 'st'; d.innerHTML = `<b>${i + 1}번</b><span></span>`; $('#stroke').append(d); return d; });
+
+/* ── 매 순간 ── */
+let th = 40, ring = 0, slowNow = 1, wl = 0, wr = 0, sp = 0, wf = 0;
+const lift = (l, a, b) => l > a && l < b ? .3 * Math.sin((l - a) / (b - a) * PI) : 0;
+const col = new THREE.Color(), amber = new THREE.Color(0xffb020), none = new THREE.Color(0);
+function step(dt) {
+  slowNow += ((cur.slow ? .45 : 1) - slowNow) * Math.min(1, dt * 4);
+  turn += (turnTo - turn) * Math.min(1, dt * 3);
+  const d = play ? dt * $('#spd').value * 42 * slowNow : 0;          // 크랭크 각도(도)
+  th += d; const dr = d * PI / 180 / G / FD;
+  ring += dr; const k = .38 * turn; wl += dr * (1 + k); wr += dr * (1 - k); sp += dr * k; wf += dr;
+  const a = th * PI / 180;
+  crankG.rotation.x = a; fly.rotation.z = cl.rotation.z = gin.rotation.z = a;
+  gct.rotation.z = -a / G1 + .137; gout.rotation.z = a / G; shaftG.rotation.z = a / G; pin.rotation.z = a / G;
+  car.rotation.x = ring; spider[0].rotation.y = -sp; spider[1].rotation.y = sp;
+  half[1].rotation.x = wl; half[0].rotation.x = wr;                  // +x = 차의 왼쪽: 오른쪽(−x)으로 돌 때 바깥 바퀴
+  front[1].w.rotation.x = wl; front[0].w.rotation.x = wr; for (const f of front) f.st.rotation.y = -.34 * turn;
+  for (const q of dashes) { q.position.z -= dr; if (q.position.z < -21) q.position.z += 42; }
+
+  let shake = 0;
+  for (const c of cyls) {
+    const ph = a + OFF[c.i] * PI / 180, py = r * Math.cos(ph), pz = r * Math.sin(ph), top = py + Math.sqrt(L * L - pz * pz);
+    c.rod.position.set(c.x, py, pz); c.rod.rotation.x = Math.atan2(-pz, top - py);
+    c.pis.position.set(c.x, top + .2, 0);
+    const crown = top + .54, loc = ((th - FIRE[c.i]) % 720 + 720) % 720, s = Math.floor(loc / 180), e = s ? 999 : loc;
+    c.v[0].position.y = YH + .06 - lift(loc, 352, 548); c.v[1].position.y = YH + .06 - lift(loc, 172, 368);
+    const gh = Math.max(.03, YH - crown); c.gas.scale.y = gh; c.gas.position.set(c.x, crown + gh / 2, 0);
+    if (!s) { c.gas.material.color.setRGB(1, .62 - .42 * loc / 180, .1); c.gas.material.opacity = .88 - .4 * loc / 180; }
+    else { c.gas.material.color.setHex(STR[s][1]); c.gas.material.opacity = s === 3 ? .3 + .35 * (loc - 540) / 180 : .34; }
+    c.fire.material.opacity = e < 45 ? 1 - e / 45 : 0; c.fire.scale.setScalar(.5 + e / 45 * 1.6); c.fire.position.set(c.x, YH - .12, 0);
+    c.halo.material.opacity = e < 80 ? .6 * (1 - e / 80) : 0; c.halo.scale.setScalar(.7 + Math.min(1, e / 80) * 2.3); c.halo.position.copy(c.fire.position);
+    const q = Math.min(1, e / 110); c.sparks.material.opacity = 1 - q;
+    if (q < 1) { c.dir.forEach(([an, ra, v], n) => { const w = ra * Math.min(1, q * 2.2); c.sp[n * 3] = c.x + Math.cos(an) * w; c.sp[n * 3 + 1] = Math.max(crown + .04, YH - .05 - v * q * 1.9); c.sp[n * 3 + 2] = Math.sin(an) * w; }); c.sparks.geometry.attributes.position.needsUpdate = true; }
+    c.bang.material.opacity = e < 75 ? Math.min(1, (75 - e) / 35) : 0; c.bang.scale.set(1.7 + e / 60, .85 + e / 120, 1); c.bang.position.set(c.x, 7.45 + Math.min(e, 75) / 130, 0);
+    if (e < 28 && play && !calm) shake = 1 - e / 28;
+    chips[c.i].className = 'st' + (s ? '' : ' fire'); const t = chips[c.i].lastChild; if (t.textContent !== STR[s][0]) t.textContent = STR[s][0];
+  }
+  E.position.set((Math.random() - .5) * .012 * shake, AX + (Math.random() - .5) * .012 * shake, EZ);
+
+  const pulse = .11 + .08 * Math.sin(performance.now() / 260);
+  for (const id in mats) { const on = id === hover ? .3 : id === cur.id && id !== 'valve' ? pulse : 0; for (const m of mats[id]) m.emissive.copy(on ? col.copy(amber).multiplyScalar(on) : none); }
+}
+function camera(dt) {
+  if (fly2) {
+    fly2.t = Math.min(1, fly2.t + dt / .95); const k = fly2.t < .5 ? 4 * fly2.t ** 3 : 1 - (-2 * fly2.t + 2) ** 3 / 2;
+    ctl.target.lerpVectors(fly2.a, fly2.b, k); cam.position.lerpVectors(fly2.c, fly2.d, k); if (fly2.t >= 1) fly2 = null;
+  }
+  ctl.update();
+}
+let aspect0 = 0;
+function size() {
+  const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h;
+  cam.setViewOffset(w, h, 0, Math.round(h * .09), w, h); cam.updateProjectionMatrix();       // 아래 설명 카드만큼 모형을 위로
+  if (Math.abs(cam.aspect - aspect0) > .02) { aspect0 = cam.aspect; focus(cur.id, true); }
+}
+new ResizeObserver(size).observe(box); size(); focus('', true);
+let last = performance.now();
+R.setAnimationLoop(t => { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(dt); camera(dt); R.render(S, cam); });
+window.__ok = true;
+window.__dbg = { focus, at: v => { th = v; } , cam, ctl, stop: () => R.setAnimationLoop(null), draw: (dt = 0) => { step(dt); camera(1); R.render(S, cam); } };
+</script>
+</body>
+</html>
