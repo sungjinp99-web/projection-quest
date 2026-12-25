@@ -313,7 +313,7 @@ function drive(dt) {
   }
 }
 /* 상대 차를 트랙 위 제자리에 놓기 */
-function seat(r) { const s = START + r.s, i0 = ((Math.floor(s)) % N + N) % N, f = s - Math.floor(s), a = P[i0], b = P[(i0 + 1) % N], x = mix(a.x, b.x, f), z = mix(a.z, b.z, f); r.g.position.set(x + a.tz * r.lat, mix(a.y, b.y, f) + .03, z - a.tx * r.lat); let dh = b.h - a.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); r.h = a.h + dh * f + r.tw; r.p = a; r.g.rotation.set(-Math.atan(a.s), r.h, 0, 'YXZ'); return a; }
+function seat(r) { const s = START + r.s, i0 = ((Math.floor(s)) % N + N) % N, f = s - Math.floor(s), a = P[i0], b = P[(i0 + 1) % N], x = mix(a.x, b.x, f), z = mix(a.z, b.z, f); r.g.position.set(x + mix(a.tz, b.tz, f) * r.lat, mix(a.y, b.y, f) + .03, z - mix(a.tx, b.tx, f) * r.lat); let dh = b.h - a.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); r.h = a.h + dh * f + r.tw; r.p = a; r.g.rotation.set(-Math.atan(mix(a.s, b.s, f)), r.h, 0, 'YXZ'); return a; }
 /* 충돌: 차를 직사각형으로 보고 가장 얕게 겹친 방향으로 밀어냄 */
 const HL = 2.14, HWD = .98;
 function hit(ax, az, ah, bx, bz, bh) {                            // 겹치면 [깊이, 밀어낼 방향 x, z] (b → a)
