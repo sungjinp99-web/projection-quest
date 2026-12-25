@@ -288,7 +288,7 @@ function drive(dt) {
   /* 트랙 위 위치 */
   const o = S.i; [S.i] = near(S.x, S.z, S.i); let di = S.i - o; if (di > N / 2) di -= N; if (di < -N / 2) di += N; S.prog += di; const q = P[S.i]; S.lat = (S.x - q.x) * q.tz - (S.z - q.z) * q.tx;
   if (Math.abs(S.lat) > EDGE - .9) { const e = Math.sign(S.lat) * (EDGE - .9); S.x += q.tz * (e - S.lat); S.z -= q.tx * (e - S.lat); S.lat = e; const into = S.u * Math.sin(S.h - q.h) * Math.sign(S.lat); if (into > 0) { if (into > 2) { S.shake = Math.min(1, into * .07); if (!S.hit || S.t - S.hit > .5) { S.hit = S.t; thud(into); } spark(S.x + q.tz * Math.sign(e) * .9, S.y + .5, S.z - q.tx * Math.sign(e) * .9, sn * S.u * .5, 2, cs * S.u * .5, 3); } S.u *= 1 - Math.min(.9, 3.2 * dt + into * .02); S.w *= .4; let d = q.h - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); S.h += clamp(d, -1, 1) * 2.2 * dt; } }
-  S.wrong = go && Math.cos(S.h - q.h) < -.3 && (S.u > 2 || S.wrong > .4) ? S.wrong + dt : 0;
+  S.wrong = go && Math.cos(S.h - q.h) < -.3 ? S.wrong + dt : 0;
   /* 몸짓 */
   S.y = damp(S.y, q.y, 14, dt); S.pit = damp(S.pit, -Math.atan(q.s) * dirS, 9, dt); S.roll = damp(S.roll, yaw * S.u * .0035 + S.w * .01, 8, dt); const GT = [.24, .42, .62, .82, 1.06], RL2 = fuel === 'gas' ? 7000 : 4500; if (!miss('gear')) { while (S.gear < 5 && S.u > GT[S.gear - 1] * F.top * .97) { S.gear++; shiftSnd(); S.sh = .16; } while (S.gear > 1 && S.u < GT[S.gear - 2] * F.top * .8) S.gear--; } else S.gear = 4; S.sh = Math.max(0, (S.sh || 0) - dt);
   S.rev = damp(S.rev || 0, !st.crank ? 0 : !st.drive || S.t < 0 ? 950 + (c.up && S.t > -4 ? RL2 * .62 : 0) : clamp(Math.abs(S.u) / (GT[S.gear - 1] * F.top), .16, 1.04) * RL2 * (thr ? 1 : .93) + 200, 9, dt); S.rpm = S.rev / 190;
