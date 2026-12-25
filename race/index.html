@@ -66,7 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #lap{left:50%;top:12px;transform:translateX(-50%);font-size:26px;font-weight:800;display:flex;gap:26px;white-space:nowrap;font-variant-numeric:tabular-nums}#lap small{font-size:15px;font-weight:600;color:#a9b7ce}
 #dial{position:absolute;right:14px;bottom:12px;width:214px;height:214px}
 #toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);padding:9px 22px;border-radius:30px;background:#ffb020;color:#231600;font-size:21px;font-weight:800;opacity:0;white-space:nowrap}#toast.on{animation:ts 2s}@keyframes ts{0%{opacity:0;margin-top:14px}12%,75%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-10px}}
-#hud.intro>:not(#msg){opacity:0}#hud>*{transition:opacity .4s}#hud.intro #msg{top:90%}
+#hud.intro>:not(#msg){display:none!important}#hud.intro #msg{top:90%}
 #map{position:absolute;left:14px;top:182px;width:196px;height:134px;border-radius:13px;background:rgba(13,20,34,.55)}
 #trb{position:absolute;left:50%;top:62px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
 #trb div{padding:6px 15px;border-radius:20px;background:rgba(150,22,30,.92);font-size:16px;font-weight:700;white-space:nowrap}

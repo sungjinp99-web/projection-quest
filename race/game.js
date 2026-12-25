@@ -246,7 +246,7 @@ $('#ql').onclick = e => { if (qAuto) { qAuto = false; setQ(2); } else if (qual >
 const RV = [{ n: '번개', c: 0x1c5fe0, v: 34.6, a: 9.6, o: -1.6 }, { n: '태풍', c: 0xf0b400, v: 32.8, a: 8.6, o: 1.6 }, { n: '로켓', c: 0x7a38d0, v: 30.9, a: 8.2, o: 0 }].map(r => ({ ...r, g: rival(r.c, r.n, r.n === '태풍' ? 1 : 0) })); RV.forEach(r => R.add(r.g));
 let S = null, fk = null;                                                     // 경주 상태
 function startRace() {
-  $('#hud').classList.remove('see'); fk = null;
+  $('#hud').classList.remove('see', 'done'); $('#hud').classList.add('intro'); fk = null;
   st = judge(); show('race'); R.add(car); ctl.enabled = false; xrTo = 1; focusClear(); const i = (START - 22 + N) % N, p = P[i];
   S = { x: p.x + p.tz * 2.6, z: p.z - p.tx * 2.6, y: 0, h: p.h, vx: 0, vz: 0, u: 0, w: 0, steer: 0, i, prog: -22, t: -9.2, gear: 1, rk: 4, cam: S ? S.cam : 0, shake: 0, laps: [], lap: 1, slip: 0, spin: 0, heat: 0, jam: 0, said: {}, slipT: 0, slowT: 0, hillT: 0, hillN: 0, hillV: 0, t100: 0, lat: 0, off: false, end: false, pause: false, stuck: 0, pit: 0, roll: 0, rpm: 0, wrong: 0, trouble: {} };
   RV.forEach((r, k) => { r.s = [-6, -13, -22][k]; r.lat = [2.6, -2.6, -2.6][k]; r.u = 0; r.fin = 0; r.b = 0; r.pv = r.tw = r.hit = 0; seat(r); }); $('#heat').hidden = true; $('#trb').innerHTML = ''; $('#msg').textContent = ''; camSet = false; last100 = false; for (const q of puffs) q.t = 0; cfM.visible = flow.visible = arcs.visible = false; skG.count = 0; ski = 0; skG.count = SKN; { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < SKN; i++) skG.setMatrixAt(i, z); skG.instanceMatrix.needsUpdate = true; } raceStartT = perfT;
@@ -349,6 +349,7 @@ const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`
 const mapC = $('#map').getContext('2d'), mb = P.reduce((b, p) => [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)], [1e9, -1e9, 1e9, -1e9]), mk = Math.min(330 / (mb[1] - mb[0]), 220 / (mb[3] - mb[2])), mp = (x, z) => [190 + (x - (mb[0] + mb[1]) / 2) * mk, 130 + (z - (mb[2] + mb[3]) / 2) * mk], hex = c => '#' + c.toString(16).padStart(6, '0');
 const mapBg = document.createElement('canvas'); mapBg.width = 380; mapBg.height = 260; { const c = mapBg.getContext('2d'); c.lineJoin = 'round'; for (const [w, s] of [[16, 'rgba(255,255,255,.95)'], [10, '#39414f']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); for (let i = 0; i < N; i += 5) c.lineTo(...mp(P[i].x, P[i].z)); c.closePath(); c.stroke(); } c.lineWidth = 10; c.strokeStyle = '#ffb020'; c.beginPath(); for (let i = H0; i <= H0 + HU; i += 5) c.lineTo(...mp(P[i % N].x, P[i % N].z)); c.stroke(); const p = P[START], q = mp(p.x, p.z); c.fillStyle = '#fff'; c.fillRect(q[0] - 3, q[1] - 12, 6, 24); }
 const dial = $('#dial').getContext('2d'); let hudT = 0;
+let dialT = 1;
 function drawDial() {
   const c = dial, w = 360, m = 180, max = fuel === 'gas' ? 8 : 5, red = fuel === 'gas' ? 6.6 : 4.2, a0 = PI * .75, a1 = PI * 2.25, A = v => mix(a0, a1, v / max), v = clamp((S.rev || 0) / 1000, 0, max); c.clearRect(0, 0, w, w); const bg = c.createRadialGradient(m, m, 30, m, m, 176); bg.addColorStop(0, 'rgba(18,26,42,.94)'); bg.addColorStop(1, 'rgba(8,12,22,.86)'); c.fillStyle = bg; c.beginPath(); c.arc(m, m, 174, 0, 7); c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.22)'; c.stroke();
   c.lineWidth = 13; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(m, m, 152, a0, a1); c.stroke(); c.strokeStyle = 'rgba(255,60,50,.85)'; c.beginPath(); c.arc(m, m, 152, A(red), a1); c.stroke(); c.strokeStyle = v > red ? '#ff4b3a' : hex(fuel === 'gas' ? 0xff9a3d : 0x45d3ba); c.beginPath(); c.arc(m, m, 152, a0, A(v)); c.stroke();
@@ -357,7 +358,7 @@ function drawDial() {
 }
 let toastT = 0; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); };
 function hud(dt) {
-  drawDial(); hudT += dt; if (hudT < .07) return; hudT = 0; const intro = S.t < -3.7; $('#hud').classList.toggle('intro', intro);
+  if (S.t >= -3.75 && (dialT += dt) > .03) { dialT = 0; drawDial(); } hudT += dt; if (hudT < .07) return; hudT = 0; const intro = S.t < -3.7; $('#hud').classList.toggle('intro', intro); if (intro) return msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1);
   const all = [{ n: '나', c: FUEL[fuel].color, s: S.prog, me: 1, f: S.end ? S.fin : 0 }, ...RV.map(r => ({ n: r.n, c: r.c, s: r.s, f: r.fin }))].sort((a, b) => (a.f && b.f ? a.f - b.f : a.f ? -1 : b.f ? 1 : b.s - a.s)), k = all.findIndex(a => a.me) + 1;
   $('#rank').innerHTML = all.map((a, i) => { const d = (S.prog - a.s) / Math.max(12, S.u); return `<div class="${a.me ? 'me' : ''}"><b>${i + 1}</b><i style="background:${hex(a.c)}"></i>${a.n}<span>${a.me || S.t < 1 ? '' : a.f ? '완주' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '초'}</span></div>`; }).join('');
   if (S.t < 3) S.rk = k; else if (k === S.rk) S.rkW = 0; else { S.rkW = S.rkN === k ? S.rkW + .07 : 0; S.rkN = k; if (S.rkW > .9 && !S.end) { toast(k < S.rk ? `${k}등으로 올라섰어요!` : `${k}등으로 밀렸어요`); S.rk = k; S.rkW = 0; } }
@@ -368,7 +369,7 @@ function hud(dt) {
   const t = Object.keys(S.said).filter(k => FB[k].tip).map(k => `<div>${FB[k].tip}</div>`).join(''); if ($('#trb').innerHTML !== t) $('#trb').innerHTML = t;
   $('#hud').classList.toggle('done', S.end);
   $('#uturn').hidden = S.end || S.t < 0 || S.wrong <= .4;
-  if (S.end) return; if (intro) msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1); else if (S.t < 0) msg(S.t > -3 ? String(Math.ceil(-S.t)) : ''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '엑셀을 밟아 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
+  if (S.end) return; if (S.t < 0) msg(S.t > -3 ? String(Math.ceil(-S.t)) : ''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '엑셀을 밟아 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
 }
 /* 피드백 */
 function feedback(k) {
