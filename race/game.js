@@ -53,7 +53,8 @@ const M = {
   steel: mat(0xd2dae4, .95, .22), dark: mat(0x8290a8, .75, .34), alu: mat(0xe9edf2, .75, .28), gold: mat(0xe8a93a, .9, .25), red: mat(0xe5402f, .35, .3), blue: mat(0x3a8df2, .35, .3), green: mat(0x2fb468, .35, .3),
   white: mat(0xf7f7f4, .05, .22), pipe: mat(0xa9c0e0, .2, .15, { transparent: true, opacity: .32, depthWrite: false }), block: mat(0xb4cbee, .1, .12, { transparent: true, opacity: .15, depthWrite: false }),
 };
-let touch = matchMedia('(pointer:coarse)').matches; let qual = 2, qAuto = true; const QN = ['낮음', '보통', '높음'];
+const TAB = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /iPad|Macintosh|Android|Tablet/i.test(navigator.userAgent)); let touch = TAB;   // 태블릿이면 늘 패드로 시작
+ let qual = 2, qAuto = true; const QN = ['낮음', '보통', '높음'];
 /* 화질 단계: [그림자 선명도, 해상도 배율] */
 const LAD = [[2, 2], [2, 1.25], [1, 1], [0, .8], [0, .6]], LADQ = [3, 2, 0]; let ladI = 0;
 function setQ(q, k = LADQ[q]) {
@@ -363,7 +364,7 @@ function hud(dt) {
   $('#heat').hidden = !st.soft.includes('bear') || !st.drive; $('#heat i').style.width = S.heat * 100 + '%';
   const t = Object.keys(S.said).filter(k => FB[k].tip).map(k => `<div>${FB[k].tip}</div>`).join(''); if ($('#trb').innerHTML !== t) $('#trb').innerHTML = t;
   $('#uturn').hidden = S.end || S.t < 0 || S.wrong <= .4;
-  if (S.end) return; if (intro) msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1); else if (S.t < 0) msg(''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '가속 버튼을 눌러 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
+  if (S.end) return; if (intro) msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1); else if (S.t < 0) msg(''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '엑셀을 밟아 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
 }
 /* 피드백 */
 function feedback(k) {
@@ -424,7 +425,7 @@ function stickEnd() { stick.id = null; stick.x = stick.y = 0; knob.style.transfo
 function stickMove(e) { const r = base.offsetWidth * .36; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y); if (d > r) { x *= r / d; y *= r / d; } stick.x = x / r; stick.y = -y / r; knob.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 zone.addEventListener('pointerdown', e => { if (stick.id !== null) return; e.preventDefault(); zone.setPointerCapture(e.pointerId); const b = base.getBoundingClientRect(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; base.style.transform = `translate(${(e.clientX - b.left - b.width / 2).toFixed(1)}px,${(e.clientY - b.top - b.height / 2).toFixed(1)}px)`; base.classList.add('on'); hinted++; });
 zone.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, e => { if (e.pointerId === stick.id) { stickEnd(); padHint(); } });
-$('#ctl').onclick = e => { pick(!touch ? 'stick' : padMode === 'stick' ? 'keys' : 'kb'); e.currentTarget.blur(); }; $$('.ct').forEach(b => { b.onclick = () => pick(b.dataset.c); }); { let m = null; try { m = localStorage.getItem('car-race-ctl'); } catch { } if (CT[m]) pick(m); else setCtl(touch ? 'stick' : 'kb'); } addEventListener('blur', () => { stickEnd(); for (const q in key) key[q] = false; });
+$('#ctl').onclick = e => { pick(!touch ? 'stick' : padMode === 'stick' ? 'keys' : 'kb'); e.currentTarget.blur(); }; $$('.ct').forEach(b => { b.onclick = () => pick(b.dataset.c); }); { let m = null; try { m = localStorage.getItem('car-race-ctl'); } catch { } if (CT[m] && !TAB) pick(m); else setCtl(touch ? 'stick' : 'kb'); } addEventListener('blur', () => { stickEnd(); for (const q in key) key[q] = false; });
 $$('.p').forEach(b => { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); key[k] = true; b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { key[k] = false; b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault()); });
 
 /* ═════════ 매 순간 ═════════ */
