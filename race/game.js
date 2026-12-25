@@ -64,7 +64,9 @@ function setQ(q, k = LADQ[q]) {
 const frT = []; let frSkip = 40, frPrev = 0, frStuck = 0;
 function autoQ(ms) {                                              // 최근 프레임의 가운데 값이 느리면 한 단계 내림
   if (ms > 250 || document.hidden) { frT.length = 0; frSkip = 20; return; } if (frSkip-- > 0) return; frT.push(ms); if (frT.length < 45) return;
-  const m = frT.sort((a, b) => a - b)[22]; frT.length = 0; if (m < 21.5 || ladI >= LAD.length - 1 || frStuck > 1) return; frStuck = frPrev && m > frPrev * .93 ? frStuck + 1 : 0; frPrev = m; frSkip = 20; setQ(LAD[ladI + 1][0], ladI + 1);
+  const m = frT.sort((a, b) => a - b)[22]; frT.length = 0; if (frStuck > 1) return;
+  if (frPrev && m > frPrev * .9) { if (++frStuck > 1) { setQ(2, 0); return; } } else frStuck = 0;          // 낮춰도 빨라지지 않으면 화질 탓이 아니므로 되돌림
+  if (m < 21.5 || ladI >= LAD.length - 1) { frPrev = 0; frStuck = 0; return; } frPrev = m; frSkip = 20; setQ(LAD[ladI + 1][0], ladI + 1);
 }
 let W = 0, H = 0;
 function draw3(scene) { ren.render(scene, cam); }
