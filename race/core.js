@@ -4,7 +4,7 @@ export { THREE, RoundedBoxGeometry };
 export const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t);
 export const step = (a, b, x) => ease(clamp((x - a) / (b - a))), damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt));
-export const mat = (c, m = 0, r = .6, o = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, ...o });
+export const mat = (c, m = 0, r = .6, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });       // 단색 재질 하나로 통일 (가벼움)
 export const glow = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, ...o });
 export const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 export const box = (p, w, h, d, m, x = 0, y = 0, z = 0, r = 0) => add(p, r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), m, x, y, z);
@@ -26,3 +26,4 @@ export function weld(list) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
 }
 export const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
+export const B = (w, h, d, c, x = 0, y = 0, z = 0, ry = 0) => [new THREE.BoxGeometry(w, h, d), c, at(x, y, z, 1, 1, 1, ry)];   // 색 블록 하나
