@@ -412,17 +412,19 @@ const KM = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLe
 addEventListener('keydown', e => { if (mode !== 'race') return; if (KM[e.code]) { key[KM[e.code]] = true; e.preventDefault(); } if (e.code === 'KeyR') respawn(); });
 addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = false; }); addEventListener('blur', () => { for (const k in key) key[k] = false; });
 /* 태블릿: 가상 패드(밀기) 또는 좌우 단추, 가속과 브레이크 */
-const setTouch = v => { touch = v; document.body.classList.toggle('touch', v); }; setTouch(touch);
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch) setTouch(true); }, true); addEventListener('keydown', e => { if (KM[e.code] && touch) setTouch(false); }, true);
+const CT = { kb: '키보드', stick: '패드', keys: '단추' }; let picked = false;          // picked: 직접 골랐으면 자동으로 바꾸지 않음
+const setTouch = v => { touch = v; document.body.classList.toggle('touch', v); };
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch && !picked) setCtl(padMode); }, true); addEventListener('keydown', e => { if (KM[e.code] && touch && !picked) setCtl('kb'); }, true);
 addEventListener('gesturestart', e => e.preventDefault()); $('#pad').addEventListener('contextmenu', e => e.preventDefault()); $('#pad').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-const zone = $('#zone'), base = $('#stick'), knob = $('#stick i'); let padMode = 'stick', hinted = 0; try { padMode = localStorage.getItem('car-race-pad') || 'stick'; } catch { }
+const zone = $('#zone'), base = $('#stick'), knob = $('#stick i'); let padMode = 'stick', hinted = 0;
 function padHint() { $('#hint').textContent = S && S.cam ? '좌우로 밀기' : '가고 싶은 쪽으로 밀기'; $('#hint').hidden = hinted > 2; }
-function setPad(m) { padMode = m; $('#pad').className = m; $('#ctl').textContent = m === 'stick' ? '조작: 패드' : '조작: 단추'; stickEnd(); padHint(); try { localStorage.setItem('car-race-pad', m); } catch { } }
+function setCtl(m) { setTouch(m !== 'kb'); if (m !== 'kb') padMode = m; $('#pad').className = padMode; $('#ctl').textContent = '조작: ' + CT[m]; $$('.ct').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === m)); for (const q in key) key[q] = false; stickEnd(); padHint(); }
+const pick = m => { picked = true; try { localStorage.setItem('car-race-ctl', m); } catch { } setCtl(m); };
 function stickEnd() { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; base.style.transform = ''; base.classList.remove('on'); }
 function stickMove(e) { const r = base.offsetWidth * .36; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y); if (d > r) { x *= r / d; y *= r / d; } stick.x = x / r; stick.y = -y / r; knob.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 zone.addEventListener('pointerdown', e => { if (stick.id !== null) return; e.preventDefault(); zone.setPointerCapture(e.pointerId); const b = base.getBoundingClientRect(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; base.style.transform = `translate(${(e.clientX - b.left - b.width / 2).toFixed(1)}px,${(e.clientY - b.top - b.height / 2).toFixed(1)}px)`; base.classList.add('on'); hinted++; });
 zone.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, e => { if (e.pointerId === stick.id) { stickEnd(); padHint(); } });
-$('#ctl').onclick = e => { setPad(padMode === 'stick' ? 'keys' : 'stick'); e.currentTarget.blur(); }; setPad(padMode); addEventListener('blur', () => { stickEnd(); for (const q in key) key[q] = false; });
+$('#ctl').onclick = e => { pick(!touch ? 'stick' : padMode === 'stick' ? 'keys' : 'kb'); e.currentTarget.blur(); }; $$('.ct').forEach(b => { b.onclick = () => pick(b.dataset.c); }); { let m = null; try { m = localStorage.getItem('car-race-ctl'); } catch { } if (CT[m]) pick(m); else setCtl(touch ? 'stick' : 'kb'); } addEventListener('blur', () => { stickEnd(); for (const q in key) key[q] = false; });
 $$('.p').forEach(b => { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); key[k] = true; b.classList.add('on'); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { key[k] = false; b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault()); });
 
 /* ═════════ 매 순간 ═════════ */

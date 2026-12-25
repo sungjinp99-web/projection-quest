@@ -76,7 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #msg.s{font-size:clamp(21px,3vw,34px);padding:10px 24px;border-radius:14px;background:rgba(13,20,34,.82);text-shadow:none}
 #help{left:50%;bottom:16px;transform:translateX(-50%);font-size:16px;white-space:nowrap}
 #hud .btn{pointer-events:auto;position:absolute;right:14px;top:60px;min-height:38px;font-size:14px;padding:0 13px}
-#hud #back{top:104px}#hud #view{top:148px}
+#hud #back{top:104px}#hud #view{top:148px}#hud #ctl{top:192px}
 #pad{display:none;--s:196px;--g:128px;--k:100px;--m:28px;-webkit-touch-callout:none}#pad *{touch-action:none}
 .p{position:fixed;width:var(--k);height:var(--k);border:3px solid rgba(255,255,255,.75);background:rgba(13,20,34,.62);font-size:calc(var(--k)*.2);font-weight:800;pointer-events:auto;padding:0}.p.on{filter:brightness(1.5);transform:translateY(3px)}
 #pgo{right:var(--m);bottom:var(--m);width:var(--g);height:var(--g);background:rgba(255,176,32,.92);color:#231600;font-size:calc(var(--g)*.24);border-color:#fff}#pgo.on{filter:brightness(1.15)}#pbk{right:calc(var(--m) + var(--g) + 14px);bottom:var(--m);background:rgba(190,35,42,.85)}
@@ -111,8 +111,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #res td.w{background:#1d5a3d;font-weight:800}
 #res .bs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;font-size:18px;background:var(--bg);z-index:99}
-#ctl{display:none}.touch #pad{display:block}.touch #help{display:none}.touch #dial{right:auto;left:50%;transform:translateX(-50%);bottom:6px;width:150px;height:150px}.touch #heat{right:auto;left:50%;transform:translateX(-50%);bottom:164px}
-.touch #hud .btn{min-height:44px;font-size:15px}.touch #hud #back{top:110px}.touch #hud #view{top:160px}.touch #hud #ctl{display:block;top:210px}
+.touch #pad{display:block}.touch #help{display:none}.touch #dial{right:auto;left:50%;transform:translateX(-50%);bottom:6px;width:150px;height:150px}.touch #heat{right:auto;left:50%;transform:translateX(-50%);bottom:164px}
+.touch #hud .btn{min-height:44px;font-size:15px}.touch #hud #back{top:110px}.touch #hud #view{top:160px}.touch #hud #ctl{top:210px}
 @media(max-width:900px),(max-height:520px){
  #slots{width:320px;padding-top:54px}.slot{grid-template-columns:24px 1fr 104px;font-size:13px;gap:6px}.slot>i{width:22px;height:22px;font-size:12px}.slot.full .in,.slot .in{font-size:12.5px;height:28px}
  #tray{right:320px;padding:7px 9px;grid-template-columns:repeat(4,1fr);gap:6px}.card{font-size:12.5px;padding-bottom:4px}.card img{height:clamp(30px,8vh,60px)}#go{font-size:17px;min-height:44px}#bhead h1{font-size:18px}#bhead p{font-size:13px}#tag{font-size:13px}
@@ -122,7 +122,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @media(max-height:520px) and (min-width:621px){#bhead p,#chain,#fb .put{display:none}#tray{grid-template-columns:repeat(6,1fr);gap:5px}.card{font-size:11.5px;padding:2px 1px 3px}.card img{height:38px}#menu{gap:8px;padding:10px 14px}#menu h1{font-size:26px}#menu>p{font-size:15px}.fuel{padding:10px 18px}.fuel h2{font-size:22px}.fuel b{margin-bottom:4px;font-size:16px}.bar{margin-top:4px;font-size:14px}.slot{min-height:36px}#fb{width:54%}}
 @media(max-height:520px) and (min-width:621px){.touch #dial{left:50%;right:auto;transform:translateX(-50%);width:104px;height:104px;bottom:8px}.touch #heat{bottom:116px}#pad{--s:136px;--g:88px;--k:70px}.touch #hud .btn{min-height:36px;font-size:13.5px}.touch #hud #fix{top:56px}.touch #hud #back{top:96px}.touch #hud #view{top:136px}.touch #hud #ctl{top:176px}}
 @media(max-width:620px){
- .fuels{grid-template-columns:1fr}.fuel{padding:14px 18px}
+ #menu>p{display:none}.fuels{grid-template-columns:1fr}.fuel{padding:14px 18px}
  #slots{width:auto;left:0;top:27%;bottom:178px;padding:8px 10px;border-left:0;border-top:1px solid var(--line)}
  #tray{left:0;right:0;bottom:0;padding:8px 10px 60px;display:grid;grid-template-columns:repeat(12,92px);overflow-x:auto;background:rgba(15,22,36,.95)}.card{touch-action:pan-x}
  .card img{height:62px}#go{position:fixed;left:10px;right:10px;bottom:8px;z-index:3}
@@ -146,6 +146,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <h1>자동차 만들기 레이스</h1>
   <p>엔진을 고르고, 부품을 맞춰 자동차를 만든 다음 트랙을 달려요.</p>
   <div class="set"><span>상대 차 실력</span><button class="lv" data-l="e" aria-pressed="false">쉬움</button><button class="lv" data-l="n" aria-pressed="true">보통</button><button class="lv" data-l="h" aria-pressed="false">어려움</button><button id="ql">화질</button></div>
+  <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">태블릿 패드</button><button class="ct" data-c="keys">태블릿 단추</button></div>
   <div class="fuels">
     <button class="fuel g" data-f="gas"><h2>가솔린 자동차</h2><b>쭉쭉 빨라지는 차</b><span class="bar">가속<i style="--v:92%"></i></span><span class="bar">최고 속도<i style="--v:90%"></i></span><span class="bar">오르막 힘<i style="--v:48%"></i></span></button>
     <button class="fuel d" data-f="die"><h2>디젤 자동차</h2><b>힘이 센 차</b><span class="bar">가속<i style="--v:58%"></i></span><span class="bar">최고 속도<i style="--v:76%"></i></span><span class="bar">오르막 힘<i style="--v:96%"></i></span></button>
