@@ -203,12 +203,12 @@ function judge() {
 let st = judge();
 
 /* ═════════ 만들기 화면 ═════════ */
-const show = m => { mode = m; $('#menu').hidden = m !== 'menu'; $('#build').hidden = m !== 'build'; $('#hud').hidden = m !== 'race'; $('#res').hidden = m !== 'result'; $('#fb').hidden = true; };
+const show = m => { mode = m; $('#menu').hidden = m !== 'menu'; $('#build').hidden = m !== 'build'; $('#hud').hidden = m !== 'race'; $('#res').hidden = m !== 'result'; $('#fb').hidden = $('#pause').hidden = true; if (m !== 'race' && S) S.hold = false; };
 function setFuel(f) { if (fuel === f && shell) return; fuel = f; if (shell) { car.remove(shell); shellM.length = 0; } shell = carShell(FUEL[f].color, shellM, f === 'gas' ? '가솔린' : '디젤'); car.add(shell); shell.traverse(o => { o.renderOrder = 5; }); }
 function openBuild(keep) {
   if (!keep) { put = Array(10).fill(null); order.sort(() => Math.random() - .5); }
   put.forEach((id, i) => mount(i, id)); show('build'); G.add(car); car.position.set(0, .03, 0); car.rotation.set(0, 0, 0); shell.position.set(0, 0, 0); shell.rotation.set(0, 0, 0); inner.rotation.set(0, 0, 0); wheels.forEach(w => { w.rotation.y = 0; }); xrTo = .13; ctl.enabled = true; sel = null; hov = -1; tgt.set(0, .5, 0); far = 1; cam.fov = 42; flow.visible = arcs.visible = false; cfM.visible = false; cam.near = .12; prevId = null;
-  const b = $('#build'); b.className = fuel === 'gas' ? 'g' : 'd'; $('#tag').textContent = FUEL[fuel].n + ' 자동차'; draw(); viewGarage(true);
+  const b = $('#build'); b.className = fuel === 'gas' ? 'g' : 'd'; $('#tag').textContent = FUEL[fuel].n + ' 자동차'; $('#bhead p').textContent = '부품을 골라 알맞은 자리에 끌어다 놓아요. 부품을 누른 다음 자리를 눌러도 돼요.'; draw(); viewGarage(true);
 }
 const tgt = V(0, .5, 0); let far = 1;
 function viewGarage(now) { const d = cam.aspect < .8 ? 8.8 : 6.4; if (now) { cam.position.set(4.1, 2.35, 3.1).normalize().multiplyScalar(d); ctl.target.set(0, .5, 0); } }
@@ -266,21 +266,22 @@ function drive(dt) {
   const F = FUEL[fuel], c = auto ? bot(auto) : stick.id !== null ? { ...key, st: stickSteer() } : key, miss = k => st.soft.includes(k), go = S.t >= 0 && !S.end;
   const p = P[S.i], dirS = Math.sign(Math.cos(S.h - p.h)) || 1, slope = p.s * Math.cos(S.h - p.h);
   let thr = go && c.up ? 1 : 0, brk = c.down ? 1 : 0; if (S.end) { thr = 0; brk = .5; }
-  S.steer = damp(S.steer, c.st ?? ((c.left ? 1 : 0) - (c.right ? 1 : 0)), 7, dt);
+  let inp = c.st ?? ((c.left ? 1 : 0) - (c.right ? 1 : 0)); if (level === 'e' && !auto && go && !st.soft.length && S.u > 5 && Math.cos(S.h - p.h) > .5) { const q = P[(S.i + Math.round(7 + S.u * .5)) % N]; let d = Math.atan2(q.x - S.x, q.z - S.z) - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); inp = clamp(inp + clamp(d * 1.8, -.5, .5) * (1 - Math.abs(inp) * .55), -1, 1); }   // 쉬움: 길 쪽으로 핸들을 조금 도와줌
+  S.steer = damp(S.steer, inp, 7, dt);
   let acc = F.acc, top = F.top, grip = 9, yawK = 1, extra = 0;
   if (miss('dieMix')) { acc *= .5; top *= .62; acc *= .55 + .9 * Math.max(0, Math.sin(perfT * 17)); }
   if (miss('fly')) { acc *= Math.sin(perfT * 5.2) > .1 ? 1.35 : -.55; top *= .78; }
   if (miss('gear')) { acc *= .26 + .4 * clamp(S.u / 20); top *= .8; }
-  if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .062 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2.8; S.jam = Math.max(0, S.jam - dt); acc *= .85; top *= .6; extra += .3 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
-  const off = Math.abs(S.lat) > RW + .6; S.off = off; if (off) { top *= .45; extra += S.u > 10 ? 7 : 1; grip = 5; }
+  if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .046 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2; S.jam = Math.max(0, S.jam - dt); acc *= .85; top *= .7; extra += .3 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
+  const off = Math.abs(S.lat) > RW + 1.2; S.off = off; if (off) { top *= .45; extra += S.u > 10 ? 7 : 1; grip = 5; }
   /* 앞으로 가는 힘 */
   let a = st.drive ? thr * acc * Math.max(0, 1 - (S.u / top) ** 2) * (acc < 0 ? 1 : 1) : 0; if (S.u > top) a -= (S.u - top) * .7;
-  { const h = (st.drive ? miss('gear') ? F.hill + 9 : F.hill : 0) * 3.1; a -= slope * (slope < 0 ? Math.min(9.8, h) : h); } a -= .35 + S.u * .035 + extra + (thr || S.u < .5 || miss('bear') ? 0 : 1.9);   // 엑셀을 떼면 엔진 브레이크 if (brk) a -= 17;
+  { const h = (st.drive ? miss('gear') ? F.hill + 9 : F.hill : 0) * 3.1; a -= slope * (slope < 0 ? Math.min(9.8, h) : h); } a -= .35 + S.u * .035 + extra + (thr || S.u < .5 || miss('bear') ? 0 : 1.9); if (brk) a -= 17;
   if (slope > .02 && thr && st.drive && !S.jam) { const lo = (fuel === 'gas' ? 15 : 25) * (miss('gear') ? .2 : 1) * (miss('bear') ? .5 : 1) * (miss('dieMix') ? .5 : 1); if (S.u < lo) a = Math.max(a, (lo - S.u) * .9); }          // 느려져도 멈추지는 않고 올라감
   S.u += a * dt; if (S.u < 0) S.u = brk && !thr && go && st.drive ? Math.max(S.u, -4) : 0; if (brk && !thr && go && st.drive && S.u <= .2) S.u = Math.max(-4, S.u - 5 * dt + a * 0);
   /* 방향 바꾸기 */
   const turning = Math.abs(S.steer) > .22 && S.u > 8.5, noDiff = miss('diff') && turning;
-  if (noDiff) { grip = .4; yawK = .6; S.u -= 7.5 * dt; if (S.u > 15) S.spin = damp(S.spin, Math.sign(S.steer) * Math.min(3.4, (S.u - 11) * .24), 3.2, dt); } else S.spin = damp(S.spin, 0, 3, dt);
+  if (noDiff) { grip = .8; yawK = .66; S.u -= 5.5 * dt; if (S.u > 15) S.spin = damp(S.spin, Math.sign(S.steer) * Math.min(2.5, (S.u - 11) * .2), 3.2, dt); } else S.spin = damp(S.spin, 0, 3, dt);
   const yaw = S.steer * Math.min(1.75 * clamp(Math.abs(S.u) / 7), 17.5 / Math.max(6, S.u)) * Math.sign(S.u || 1) * yawK + S.spin * (.8 + .35 * Math.sin(perfT * 7));
   const wx = Math.sin(S.h) * S.u + Math.cos(S.h) * S.w, wz = Math.cos(S.h) * S.u - Math.sin(S.h) * S.w; S.h += yaw * dt;
   const sn = Math.sin(S.h), cs = Math.cos(S.h); let u = wx * sn + wz * cs, w = wx * cs - wz * sn; const w0 = w; w *= Math.exp(-grip * dt); S.nb = Math.max(0, (S.nb || 0) - dt); if (!noDiff && S.u > 0 && !S.nb) u = Math.max(u, Math.min(u + Math.abs(w0 - w) * .55, Math.sqrt(Math.max(0, u * u + w0 * w0 - w * w))));   // 방향만 바뀔 뿐, 핸들을 돌린다고 빨라지지는 않음
@@ -338,7 +339,7 @@ function collide() {
 }
 function rivals(dt) {
   for (const r of RV) {
-    const i = ((START + Math.round(r.s)) % N + N) % N; const K = LV[level].k; let lim = r.v * K; for (let j = 2; j < 46; j += 4) lim = Math.min(lim, Math.sqrt(12.2 * K * K / (Math.abs(P[(i + j) % N].k) + 1e-4) + 2 * 9 * j * .7)); lim *= 1 - clamp(P[i].s * 1.1, 0, .22);
+    const i = ((START + Math.round(r.s)) % N + N) % N; const gap = r.s - S.prog, K = LV[level].k * (st.soft.length || S.end ? 1 : level === 'e' ? 1 - clamp((gap - 45) * .004, 0, .2) : level === 'n' ? 1 - clamp((gap - 70) * .002, 0, .14) : 1); let lim = r.v * K; for (let j = 2; j < 46; j += 4) lim = Math.min(lim, Math.sqrt(12.2 * K * K / (Math.abs(P[(i + j) % N].k) + 1e-4) + 2 * 9 * j * .7)); lim *= 1 - clamp(P[i].s * 1.1, 0, .22);
     if (S.t < 0) lim = 0; if (r.fin && r.fin < S.t - 4) lim *= .3; r.u += clamp(lim - r.u, -14 * dt, r.a * K * (1 - (r.u / (r.v * K * 1.18)) ** 2) * dt); r.g.body.brake(r.u > lim + .8 ? 1 : 0); r.s += r.u * dt; if (!r.fin && r.s >= LAPS * N) r.fin = S.t;
     if (S.t > 0) r.b = damp(r.b, 0, .5, dt); if (S.t > .8) for (const q of RV) if (q !== r && Math.abs(q.s - r.s) < 6 && Math.abs(q.lat - r.lat) < 2.4) r.b = clamp(r.b + (r.o >= q.o ? 1 : -1) * dt * 2, -3, 3); if (S.t > .8) { const line = clamp(P[(i + 6) % N].ks * 190, -4.2, 4.2); let dodge = 0; const dg = S.prog - r.s; if (dg > 1 && dg < 13 && r.u > S.u - 1 && Math.abs(S.lat - r.lat) < 2.5) dodge = S.lat > 0 ? -3 : 3; r.dg = damp(r.dg || 0, dodge, 2, dt); r.lat = damp(r.lat, clamp(line + r.o * (1 - Math.abs(line) / 6) + r.b + r.dg, -5.4, 5.4), 1.5, dt); }
     r.pv *= Math.exp(-4 * dt); r.lat = clamp(r.lat + r.pv * dt, -15, 15); r.tw = damp(r.tw, 0, 5, dt); const a = seat(r); r.g.body.rotation.z = a.k * r.u * .06; r.g.w.forEach(w => { w.s.rotation.x += r.u / .33 * dt; });
@@ -359,13 +360,14 @@ function hud(dt) {
   drawDial(); hudT += dt; if (hudT < .07) return; hudT = 0; const intro = S.t < -3.7; $('#hud').classList.toggle('intro', intro);
   const all = [{ n: '나', c: FUEL[fuel].color, s: S.prog, me: 1, f: S.end ? S.fin : 0 }, ...RV.map(r => ({ n: r.n, c: r.c, s: r.s, f: r.fin }))].sort((a, b) => (a.f && b.f ? a.f - b.f : a.f ? -1 : b.f ? 1 : b.s - a.s)), k = all.findIndex(a => a.me) + 1;
   $('#rank').innerHTML = all.map((a, i) => { const d = (S.prog - a.s) / Math.max(12, S.u); return `<div class="${a.me ? 'me' : ''}"><b>${i + 1}</b><i style="background:${hex(a.c)}"></i>${a.n}<span>${a.me || S.t < 1 ? '' : a.f ? '완주' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '초'}</span></div>`; }).join('');
-  if (S.t > 3 && !S.end && k !== S.rk) toast(k < S.rk ? `${k}등으로 올라섰어요!` : `${k}등으로 밀렸어요`); S.rk = k;
+  if (S.t < 3) S.rk = k; else if (k === S.rk) S.rkW = 0; else { S.rkW = S.rkN === k ? S.rkW + .07 : 0; S.rkN = k; if (S.rkW > .9 && !S.end) { toast(k < S.rk ? `${k}등으로 올라섰어요!` : `${k}등으로 밀렸어요`); S.rk = k; S.rkW = 0; } }
   $('#lap').innerHTML = `<span><small>바퀴</small> ${clamp(S.lap, 1, LAPS)}/${LAPS}</span><span><small>시간</small> ${fmt(Math.max(0, S.t))}</span>`;
   const c = mapC; c.clearRect(0, 0, 380, 260); c.drawImage(mapBg, 0, 0); const dot = (x, z, r, col) => { c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(...mp(x, z), r, 0, 7); c.fill(); c.stroke(); }; RV.forEach(r => dot(r.g.position.x, r.g.position.z, 8, hex(r.c))); { const [x, y] = mp(S.x, S.z); c.save(); c.translate(x, y); c.rotate(PI - S.h); c.fillStyle = hex(FUEL[fuel].color); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -17); c.lineTo(12, 13); c.lineTo(0, 6); c.lineTo(-12, 13); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+  S.trap = !S.end && S.t > 3 && st.drive && !S.jam && (S.u < 1 && (key.up || stick.id !== null) || S.off) ? (S.trap || 0) + .07 : 0; $('#back').classList.toggle('call', S.trap > 3);
   $('#heat').hidden = !st.soft.includes('bear') || !st.drive; $('#heat i').style.width = S.heat * 100 + '%';
   const t = Object.keys(S.said).filter(k => FB[k].tip).map(k => `<div>${FB[k].tip}</div>`).join(''); if ($('#trb').innerHTML !== t) $('#trb').innerHTML = t;
   $('#uturn').hidden = S.end || S.t < 0 || S.wrong <= .4;
-  if (S.end) return; if (intro) msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1); else if (S.t < 0) msg(''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '엑셀을 밟아 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
+  if (S.end) return; if (intro) msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1); else if (S.t < 0) msg(S.t > -3 ? String(Math.ceil(-S.t)) : ''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '엑셀을 밟아 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
 }
 /* 피드백 */
 function feedback(k) {
@@ -376,8 +378,13 @@ function feedback(k) {
 }
 $('#fb1').onclick = $('#fix').onclick = () => { tone(0, 0, 0, 0, 0); openBuild(true); if (fk) focusSlot(FB[fk].at); fk = null; };
 $('#fb2').onclick = () => { $('#fb').hidden = true; $('#hud').classList.remove('see'); S.pause = false; flow.visible = arcs.visible = false; S.cb = 1.2; xrTo = 1; fk = null; };
-$('#back').onclick = () => respawn();
-function respawn() { if (!S || S.end || S.t < 0) return; const p = P[S.i]; S.x = p.x; S.z = p.z; S.h = p.h; S.u = S.w = S.spin = 0; }
+$('#back').onclick = e => { respawn(); e.currentTarget.blur(); };
+function hold(v) { if (mode !== 'race' || !S || S.pause || S.end || !!S.hold === v) return; S.hold = v; $('#pause').hidden = !v; if (v) { tone(0, 0, 0, 0, 0); for (const q in key) key[q] = false; stickEnd(); $('#go2').focus({ preventScroll: true }); } }
+function goMenu() { tone(0, 0, 0, 0, 0); openBuild(true); show('menu'); ctl.enabled = false; xrTo = 1; focusSlot(-1); }
+$('#halt').onclick = e => { e.currentTarget.blur(); hold(true); }; $('#go2').onclick = () => hold(false); $('#again').onclick = () => startRace(); $$('.home').forEach(b => { b.onclick = goMenu; });
+const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (e.requestFullscreen || e.webkitRequestFullscreen).call(e)?.catch?.(() => { }); }, canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); $$('.full').forEach(b => { b.hidden = !canFull; b.onclick = e => { full(); e.currentTarget.blur(); }; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hold(true); AC?.suspend(); } else if (on && AC) AC.resume(); });
+function respawn() { if (!S || S.end || S.t < 0 || S.pause || S.hold) return; const p = P[S.i]; S.x = p.x; S.z = p.z; S.h = p.h; S.u = S.w = S.spin = 0; }
 /* 결과 */
 function finish() {
   S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; if (!best[fuel] || S.t < best[fuel].t) best[fuel] = rec; try { localStorage.setItem('car-race-best2', JSON.stringify(best)); } catch { }
@@ -386,7 +393,7 @@ function finish() {
     $('#res').innerHTML = `<div class="rk r${rk}">${rk}<small>등</small></div><h1>완주했어요!</h1><p class="say">${ok ? '모든 부품이 제자리에서 일했어요.' : `빠진 부품: <b>${st.soft.map(k => k === 'dieMix' ? '알맞은 흡입 기체' : SLOT[FB[k].at].c).join(', ')}</b>. 이 부품까지 갖추면 훨씬 빨라져요.`}<br>${b[o] ? '초록색 칸이 더 뛰어난 쪽이에요. 가솔린은 <b>가속</b>, 디젤은 <b>오르막</b>에서 어떤가요?' : `이번에는 <b>${FUEL[o].n} 자동차</b>로 달려서 가속과 오르막을 비교해 보세요.`}</p>
     <table><thead><tr><th>가장 좋은 기록</th><th style="color:var(--gas)">가솔린</th><th style="color:var(--die)">디젤</th></tr></thead><tbody><tr class="now"><th>이번 기록 (${LV[level].n})</th><td colspan="2">${fmt(S.fin)}</td></tr><tr><th>완주 시간</th>${c('t', fmt, 1)}</tr><tr><th>출발해서 시속 100km까지</th>${c('a', v => v.toFixed(1) + '초', 1)}</tr><tr><th>오르막 평균 속도</th>${c('h', v => Math.round(v) + ' km/h', 0)}</tr></tbody></table>
     <div class="bs"><button class="btn pri" id="r1">${FUEL[o].n}로 해 보기</button><button class="btn" id="r2">같은 차로 다시 달리기</button><button class="btn" id="r3">부품 바꾸러 가기</button></div>`;
-    $('#r1').onclick = () => { setFuel(o); openBuild(false); }; $('#r2').onclick = startRace; $('#r3').onclick = () => openBuild(true);
+    $('#r1').onclick = () => { setFuel(o); if (ok) { put[0] = put[1] = null; openBuild(true); $('#bhead p').textContent = `공통 부품은 그대로 두었어요. ${FUEL[o].n}에 맞는 1번과 2번만 골라요.`; } else openBuild(false); }; $('#r2').onclick = startRace; $('#r3').onclick = () => openBuild(true);
   }, 3600);
   msg(rk === 1 ? '1등!' : '완주!');
 }
@@ -411,13 +418,13 @@ const thud = k => { hiss(300, .35, clamp(k * .09, .2, 1)); beep(70, .25, .5, 'tr
 
 /* ═════════ 조작 ═════════ */
 const KM = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-addEventListener('keydown', e => { if (mode !== 'race') return; if (KM[e.code]) { key[KM[e.code]] = true; e.preventDefault(); } if (e.code === 'KeyR') respawn(); });
+addEventListener('keydown', e => { if (mode !== 'race' || S.hold) return; if (KM[e.code]) { key[KM[e.code]] = true; e.preventDefault(); } if (e.code === 'KeyR') respawn(); });
 addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = false; }); addEventListener('blur', () => { for (const k in key) key[k] = false; });
 /* 태블릿: 가상 패드(밀기) 또는 좌우 단추, 가속과 브레이크 */
 const CT = { kb: '키보드', stick: '패드', keys: '단추' }; let picked = false;          // picked: 직접 골랐으면 자동으로 바꾸지 않음
 const setTouch = v => { touch = v; document.body.classList.toggle('touch', v); };
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch && !picked) setCtl(padMode); }, true); addEventListener('keydown', e => { if (KM[e.code] && touch && !picked) setCtl('kb'); }, true);
-addEventListener('gesturestart', e => e.preventDefault()); $('#pad').addEventListener('contextmenu', e => e.preventDefault()); $('#pad').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+addEventListener('gesturestart', e => e.preventDefault()); $('#pad').addEventListener('contextmenu', e => e.preventDefault()); $('#pad').addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 const zone = $('#zone'), base = $('#stick'), knob = $('#stick i'); let padMode = 'stick', hinted = 0;
 function padHint() { $('#hint').textContent = S && S.cam ? '좌우로 밀기' : '가고 싶은 쪽으로 밀기'; $('#hint').hidden = hinted > 2; }
 function setCtl(m) { setTouch(m !== 'kb'); if (m !== 'kb') padMode = m; $('#pad').className = padMode; $('#ctl').textContent = '조작: ' + CT[m]; $$('.ct').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === m)); for (const q in key) key[q] = false; stickEnd(); padHint(); }
@@ -465,21 +472,22 @@ function tick(dt, drawIt = true, real = 0) {
     if (drawIt) { draw3(G); if (pvm) { pvm.rotation.y = perfT * .9; pvm.rotation.x = .3; const r = $('#prev i').getBoundingClientRect(); if (r.width) { pvc.aspect = r.width / r.height; pvc.position.set(0, .35, 4.35); pvc.lookAt(0, 0, 0); pvc.updateProjectionMatrix(); ren.setScissorTest(true); ren.setViewport(r.left, H - r.bottom, r.width, r.height); ren.setScissor(r.left, H - r.bottom, r.width, r.height); ren.render(PV, pvc); ren.setScissorTest(false); ren.setViewport(0, 0, W, H); } } } return;
   }
   /* 경주 */
+  if (S.hold) { if (drawIt) draw3(R); return; }
   if (!S.pause) {
     S.t += dt; const n = Math.max(1, Math.ceil(dt / .0125)); for (let i = 0; i < n && !S.pause; i++) { drive(dt / n); rivals(dt / n); collide(); } const l = clamp(Math.floor(S.prog / N) + 1, 1, 99); if (l > S.lap) { S.lap = l; S.lapT = S.t; if (S.prog >= LAPS * N && !S.end) finish(); else if (!S.end) toast(`${l - 1}바퀴 ${fmt(S.t)}`); }
-    const lit = S.t < 0 ? clamp(Math.floor((S.t + 3.4) / .62) + 1, 0, 5) : 0; lights.forEach((m, i) => { const g = S.t >= 0 && S.t < 4; m.emissive.setHex(g ? 0x19ff5a : 0xff1a10); m.emissiveIntensity = g || i < lit ? 5 : 0; }); if (lit !== beepN) { if (lit > 0) beep(440, .22, .25, 'square'); else if (S.t >= 0 && S.t < 1) beep(880, .7, .28, 'square'); beepN = lit; }
+    const lit = S.t < -3 || S.t >= 0 ? 0 : S.t < -2 ? 1 : S.t < -1 ? 3 : 5; lights.forEach((m, i) => { const g = S.t >= 0 && S.t < 4; m.emissive.setHex(g ? 0x19ff5a : 0xff1a10); m.emissiveIntensity = g || i < lit ? 5 : 0; }); if (lit !== beepN) { if (lit > 0) beep(440, .22, .25, 'square'); else if (S.t >= 0 && S.t < 1) beep(880, .7, .28, 'square'); beepN = lit; }
     if (!S.pause) hud(dt);
   } else parts(dt, st, st.piston || st.fire ? 5 : 0, st.drive ? 4 : 0);
   W3.worldTick(perfT, dt); fxTick(dt); if (!S.pause) RV.forEach(r => { r.g.visible = true; }); raceCam(dt); if (S.cam !== 2 || S.pause || S.end) shell.visible = true;
   sun.target.position.set(S.x + Math.sin(S.h) * 14, S.y, S.z + Math.cos(S.h) * 14); sun.position.copy(sun.target.position).addScaledVector(SUN, 95); if (drawIt) draw3(R);
 }
 const IDLE = { fire: false, piston: false, crank: false, drive: false, spark: false }; let ctlUse = false; ctl.addEventListener('start', () => { ctlUse = true; }); ctl.addEventListener('end', () => { setTimeout(() => { ctlUse = false; }, 1500); }); cv.addEventListener('wheel', () => { ctlUse = true; });
-const nextCam = () => { if (!S || S.pause || S.end) return; S.cam = (S.cam + 1) % 2; S.cb = 0; camSet = false; frT.length = 0; frSkip = 30; padHint(); }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; skip(); if (e.code === 'KeyC' && !e.repeat) nextCam(); }); addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) skip(); }); $('#view').onclick = e => { nextCam(); e.currentTarget.blur(); };
+const nextCam = () => { if (!S || S.pause || S.end || S.hold) return; S.cam = (S.cam + 1) % 2; S.cb = 0; camSet = false; frT.length = 0; frSkip = 30; padHint(); }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return hold(!S.hold); if (S.hold) return; skip(); if (e.code === 'KeyC' && !e.repeat) nextCam(); }); addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) skip(); }); $('#view').onclick = e => { nextCam(); e.currentTarget.blur(); };
 setQ(2, touch ? 1 : 0); fuel = ''; setFuel('gas'); G.add(car); xrTo = xr = 1; show('menu'); let last = 0;
 /* 셰이더를 미리 준비: 차고는 지금, 트랙은 메뉴와 조립 화면이 떠 있는 동안 */
 ren.debug.checkShaderErrors = false;
 const see2 = on => [...shellM, ...wheelM].forEach(m => seeThrough(m, on)); const pre = (o, scene) => { const p = [true, false].map(t => { see2(t); return ren.compileAsync(o, cam, scene); }); see2(xr < .98); return Promise.all(p); };
 await pre(G, G);
 let warm = 0; (async () => { await new Promise(q => setTimeout(q, 300)); await Promise.all([pre(R, R), pre(car, R)]); if (mode === 'race') return; const c = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32); c.position.set(-40, 420, 420); c.lookAt(-40, 0, 90); ren.setRenderTarget(t); ren.render(R, c); ren.setRenderTarget(null); warm = 1; })();
-window.__ok = true; $('#load').remove(); window.__g = { tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get qual() { return qual; }, get lad() { return ladI; }, get warm() { return warm; }, info: ren.info, PT: P, hit, RV, N, H0, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
+window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, PT: P, hit, RV, N, H0, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
 ren.setAnimationLoop(t => { const r = (t - last) / 1000, dt = Math.min(.1, r); last = t; tick(dt, true, r); });
