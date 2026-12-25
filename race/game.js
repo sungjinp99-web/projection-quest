@@ -64,7 +64,7 @@ function setQ(q, k = LADQ[q]) {
 const frT = []; let frSkip = 40, frPrev = 0, frStuck = 0;
 function autoQ(ms) {                                              // 최근 프레임의 가운데 값이 느리면 한 단계 내림
   if (ms > 250 || document.hidden) { frT.length = 0; frSkip = 20; return; } if (frSkip-- > 0) return; frT.push(ms); if (frT.length < 45) return;
-  const m = frT.sort((a, b) => a - b)[22]; frT.length = 0; if (m < 21.5 || ladI >= LAD.length - 1 || frStuck > 1) return; frStuck = frPrev && m > frPrev * .93 ? frStuck + 1 : 0; frPrev = m; frSkip = 20; setQ(LAD[ladI + 1][0], ladI + 1); try { sessionStorage.setItem('car-race-q', ladI); } catch { }
+  const m = frT.sort((a, b) => a - b)[22]; frT.length = 0; if (m < 21.5 || ladI >= LAD.length - 1 || frStuck > 1) return; frStuck = frPrev && m > frPrev * .93 ? frStuck + 1 : 0; frPrev = m; frSkip = 20; setQ(LAD[ladI + 1][0], ladI + 1);
 }
 let W = 0, H = 0;
 function draw3(scene) { ren.render(scene, cam); }
@@ -358,11 +358,16 @@ function finish() {
 }
 
 /* ═════════ 소리 ═════════ */
-let AC = null, on = false, A = {};
-$('#snd').onclick = e => { on = !on; e.currentTarget.textContent = on ? '소리 끄기' : '소리 켜기'; if (on && !AC) initAudio(); if (AC) A.out.gain.setTargetAtTime(on ? .8 : 0, AC.currentTime, .05); e.currentTarget.blur(); };
+let AC = null, on = true, A = {}; try { on = localStorage.getItem('car-race-snd') !== '0'; } catch { }
+/* 브라우저는 첫 클릭이나 키 입력 뒤에만 소리를 허락하므로 그때 켬 */
+const sndLabel = () => { $('#snd').textContent = on ? '소리 끄기' : '소리 켜기'; }; sndLabel();
+function sndOn() { if (!AC) initAudio(); if (AC.state !== 'running') AC.resume(); A.out.gain.setTargetAtTime(on ? .8 : 0, AC.currentTime, .05); }
+const chime = () => [659, 988].forEach((f, i) => setTimeout(() => beep(f, .25, .3, 'triangle'), 90 + i * 110));
+for (const ev of ['click', 'keydown']) addEventListener(ev, e => { if (!on || e.target.closest?.('#snd') || (AC && AC.state === 'running')) return; const first = !AC; sndOn(); if (first) chime(); }, true);
+$('#snd').onclick = e => { on = !on; try { localStorage.setItem('car-race-snd', on ? '1' : '0'); } catch { } sndLabel(); if (on) { sndOn(); chime(); } else if (AC) A.out.gain.setTargetAtTime(0, AC.currentTime, .05); e.currentTarget.blur(); };
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)(); const gain = (v, to) => { const g = AC.createGain(); g.gain.value = v; g.connect(to); return g; }, out = A.out = gain(0, AC.destination), cmp = AC.createDynamicsCompressor(); cmp.connect(out);
-  const ws = AC.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cu[i] = Math.tanh(x * 2.6); } ws.curve = cu; const lp = A.lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.4; A.eng = gain(0, cmp); ws.connect(lp); lp.connect(A.eng); A.o = [['sawtooth', 1, .5], ['square', .5, .34], ['sawtooth', 1.505, .16], ['triangle', .25, .4]].map(([t, k, v]) => { const o = AC.createOscillator(); o.type = t; o.connect(gain(v, ws)); o.start(); o.k = k; return o; });
+  const ws = AC.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cu[i] = Math.tanh(x * 2.6); } ws.curve = cu; const lp = A.lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.4; A.eng = gain(0, cmp); ws.connect(lp); { const h = AC.createBiquadFilter(), p = AC.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 110; p.type = 'peaking'; p.frequency.value = 520; p.Q.value = .8; p.gain.value = 9; lp.connect(h); h.connect(p); p.connect(A.eng); } A.o = [['sawtooth', 1, .5], ['square', .5, .34], ['sawtooth', 1.505, .16], ['triangle', .25, .4]].map(([t, k, v]) => { const o = AC.createOscillator(); o.type = t; o.connect(gain(v, ws)); o.start(); o.k = k; return o; });
   const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; A.noise = b; const ns = (type, f, q) => { const n = AC.createBufferSource(); n.buffer = b; n.loop = true; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = gain(0, cmp); n.connect(fl); fl.connect(g); n.start(); g.f = fl; return g; }; A.skid = ns('bandpass', 1250, 5); A.wind = ns('lowpass', 520, .4); A.dirt = ns('lowpass', 190, 1); A.clat = ns('bandpass', 2300, 2); const lfo = AC.createOscillator(); lfo.type = 'square'; A.lfo = lfo; A.lg = gain(0, A.clat.gain); lfo.connect(A.lg); lfo.start();
 }
 function tone(rev, thr, sq, u, dirt) { if (!on || !AC) return; const t = AC.currentTime, f = Math.max(12, rev / 30), d = fuel === 'die'; A.o.forEach(o => o.frequency.setTargetAtTime(f * o.k, t, .03)); A.lp.frequency.setTargetAtTime((d ? 240 : 320) + rev * (d ? .22 : .3) * (.55 + thr * .7), t, .05); A.eng.gain.setTargetAtTime(rev > 80 ? .16 + thr * .17 : 0, t, .05); A.lfo.frequency.setTargetAtTime(f, t, .03); A.lg.gain.setTargetAtTime(d && rev > 80 ? .02 + thr * .02 : 0, t, .05); A.skid.gain.setTargetAtTime(sq ? .3 : 0, t, .05); A.wind.gain.setTargetAtTime(clamp(u / 42) ** 2 * .34, t, .1); A.dirt.gain.setTargetAtTime(dirt && u > 3 ? .7 : 0, t, .05); }
@@ -422,7 +427,7 @@ function tick(dt, drawIt = true, real = 0) {
 }
 const IDLE = { fire: false, piston: false, crank: false, drive: false, spark: false }; let ctlUse = false; ctl.addEventListener('start', () => { ctlUse = true; }); ctl.addEventListener('end', () => { setTimeout(() => { ctlUse = false; }, 1500); }); cv.addEventListener('wheel', () => { ctlUse = true; });
 const camCut = () => { if (S.cam === 1) camSet = false; }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; skip(); if (e.code === 'KeyC') S.cam = (S.cam + 1) % 2; S.cb = 1; camCut(); }); cv.addEventListener('pointerdown', skip); $('#view').onclick = e => { S.cam = (S.cam + 1) % 2; S.cb = 1; camCut(); e.currentTarget.blur(); };
-{ let k = 0; try { k = +sessionStorage.getItem('car-race-q') || 0; } catch { } setQ(LAD[k][0], k); } fuel = ''; setFuel('gas'); G.add(car); xrTo = xr = 1; show('menu'); let last = 0;
+setQ(LAD[0][0], 0); fuel = ''; setFuel('gas'); G.add(car); xrTo = xr = 1; show('menu'); let last = 0;
 /* 셰이더를 미리 준비: 차고는 지금, 트랙은 메뉴와 조립 화면이 떠 있는 동안 */
 ren.debug.checkShaderErrors = false;
 const see2 = on => [...shellM, ...wheelM].forEach(m => seeThrough(m, on)); const pre = (o, scene) => { const p = [true, false].map(t => { see2(t); return ren.compileAsync(o, cam, scene); }); see2(xr < .98); return Promise.all(p); };
