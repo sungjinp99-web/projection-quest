@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자동차 만들기 레이스</title>
+<style>
+:root{--bg:#0f1624;--panel:#182236;--line:#30415f;--ink:#eef3fb;--mute:#a9b7ce;--hot:#ffb020;--blue:#5aa9ff;--red:#ff4b4b;--ok:#4fd08a;--gas:#ff8a3d;--die:#36c0a8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.btn{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:17px;font-weight:700}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--hot);border-color:var(--hot);color:#231600}
+.btn.pri:hover{background:#ffc04a}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#snd{position:fixed;right:14px;top:12px;z-index:30;min-height:38px;padding:0 13px;font-size:14px}
+
+/* 엔진 고르기 */
+#menu{position:fixed;inset:0;overflow:auto;display:grid;align-content:safe end;justify-items:center;gap:14px;padding:24px 18px 34px;background:linear-gradient(rgba(15,22,36,0) 30%,rgba(15,22,36,.94) 56%)}
+#menu h1,#menu>p{text-shadow:0 2px 14px #0f1624,0 0 4px #0f1624}#menu h1{margin:0;font-size:clamp(30px,5vw,54px);letter-spacing:-.03em;text-align:center}
+#menu>p{margin:0;font-size:19px;color:#d3def0;text-align:center}
+.fuels{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(860px,100%)}
+.fuel{padding:20px 24px 22px;border-radius:18px;border:3px solid var(--c);background:rgba(20,30,49,.95);text-align:left}
+.fuel:hover{background:#24344f;transform:translateY(-3px)}
+.fuel h2{margin:0 0 4px;font-size:30px;color:var(--c)}
+.fuel b{display:block;font-size:19px;margin-bottom:14px}
+.bar{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;font-size:16px;margin-top:8px;color:#d3def0}
+.bar i{height:13px;border-radius:7px;background:linear-gradient(90deg,var(--c) var(--v),#0b1220 var(--v))}
+.g{--c:var(--gas)}.d{--c:var(--die)}
+
+/* 만들기 */
+#build{position:fixed;inset:0;pointer-events:none}
+#build>*{pointer-events:auto}
+#bhead{position:absolute;left:18px;top:12px;pointer-events:none}
+#bhead h1{margin:0;font-size:25px}#bhead p{margin:3px 0 0;font-size:16px;color:#d3def0}
+#tag{display:inline-block;padding:2px 12px;border-radius:20px;background:var(--c);color:#111a29;font-size:16px;margin-left:8px;vertical-align:3px}
+#slots{position:absolute;right:0;top:0;bottom:0;width:392px;padding:58px 14px 12px;background:rgba(15,22,36,.93);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:5px;overflow:auto}
+#slots h3{margin:4px 2px 0;font-size:14px;color:var(--mute);font-weight:700}
+.slot{flex:1 1 44px;min-height:42px;max-height:62px;display:grid;grid-template-columns:28px 1fr 128px;align-items:center;gap:8px;padding:4px 6px 4px 8px;border:1.5px solid var(--line);border-radius:11px;background:var(--panel);text-align:left;font-size:15px;line-height:1.25}
+.slot>i{width:26px;height:26px;border-radius:50%;background:#2a3b5c;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
+.slot .in{height:34px;border-radius:8px;border:2px dashed #4d6189;display:grid;place-items:center;color:#8fa2c4;font-size:14px;font-weight:700}
+.slot.full .in{border:0;background:#dfe8f7;color:#142036;font-size:14.5px}
+.slot:hover,.slot.on{border-color:var(--hot);background:#22304b}
+.want .slot:not(.full) .in{border-color:var(--hot);color:var(--hot)}
+#go{flex:none;margin-top:6px;min-height:52px;font-size:20px}
+#tray{position:absolute;left:0;right:392px;bottom:0;padding:10px 14px 12px;background:rgba(15,22,36,.8);display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.card{position:relative;padding:4px 4px 7px;border-radius:12px;border:2px solid #40547c;background:rgba(24,34,54,.95);text-align:center;font-size:15.5px;font-weight:700;touch-action:none;cursor:grab}
+.card img{display:block;width:100%;height:clamp(44px,9vh,86px);object-fit:contain;pointer-events:none}
+.card:hover{border-color:var(--hot);background:#283957}
+.card.sel{border-color:var(--hot);background:#4b3a12;box-shadow:0 0 0 2px var(--hot)}
+.card.used{opacity:.28;pointer-events:none}
+#ghost{position:fixed;left:0;top:0;width:110px;z-index:50;pointer-events:none;background:#4b3a12;border-color:var(--hot)}
+.mk{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;background:#0f1624;border:2px solid #8fa2c4;pointer-events:none}
+.mk.full{background:var(--ok);border-color:#fff;color:#0c2117}.mk.on{background:var(--hot);border-color:#fff;color:#231600;width:40px;height:40px;margin:-20px;font-size:20px;z-index:2}
+
+/* 경주 */
+#hud{position:fixed;inset:0;pointer-events:none}
+.box{position:absolute;padding:9px 15px;border-radius:13px;background:rgba(13,20,34,.8)}
+#rank{left:14px;top:12px;font-size:17px;line-height:1.35}#rank b{font-size:36px;line-height:1}
+#lap{left:50%;top:12px;transform:translateX(-50%);font-size:19px;font-weight:700;display:flex;gap:20px;white-space:nowrap}
+#spd{right:16px;bottom:16px;text-align:right}#spd b{font-size:52px;line-height:1;font-variant-numeric:tabular-nums}#spd small{font-size:17px;color:var(--mute)}
+#map{position:absolute;left:14px;top:112px;width:176px;height:132px;border-radius:13px;background:rgba(13,20,34,.62)}
+#trb{position:absolute;left:50%;top:62px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
+#trb div{padding:6px 15px;border-radius:20px;background:rgba(150,22,30,.92);font-size:16px;font-weight:700;white-space:nowrap}
+#heat{position:absolute;right:16px;bottom:112px;width:190px;padding:8px 13px;border-radius:12px;background:rgba(13,20,34,.8);font-size:15px;font-weight:700}
+#heat i{display:block;height:13px;margin-top:5px;border-radius:7px;background:linear-gradient(90deg,#ffb020,#ff3030);width:0}
+#msg{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);font-size:clamp(34px,8vw,96px);font-weight:900;text-shadow:0 4px 24px rgba(0,0,0,.65);text-align:center;white-space:nowrap}
+#msg.s{font-size:clamp(21px,3vw,34px);padding:10px 24px;border-radius:14px;background:rgba(13,20,34,.82);text-shadow:none}
+#help{left:50%;bottom:16px;transform:translateX(-50%);font-size:16px;white-space:nowrap}
+#hud .btn{pointer-events:auto;position:absolute;right:14px;top:60px;min-height:38px;font-size:14px;padding:0 13px}
+#hud #back{top:104px}
+#pad{display:none}
+.p{position:fixed;bottom:22px;width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(13,20,34,.55);font-size:30px;font-weight:800;pointer-events:auto;touch-action:none}
+.p.d1{background:rgba(255,176,32,.88);color:#231600}
+
+#hud.see>:not(#here){visibility:hidden}#here{display:none;position:absolute;left:0;top:0;padding:7px 15px;border-radius:10px;background:var(--red);font-size:18px;font-weight:800;white-space:nowrap;animation:bob 1s infinite alternate ease-in-out}
+#here::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:var(--red);border-bottom:0}#hud.see #here{display:block}@keyframes bob{to{margin-top:-8px}}
+/* 피드백 */
+#fb{position:fixed;right:0;top:0;bottom:0;width:min(520px,100%);padding:24px 26px;background:rgba(15,22,36,.95);border-left:4px solid var(--red);display:flex;flex-direction:column;justify-content:safe center;gap:14px;overflow:auto;z-index:20}
+#fb h2{margin:0;font-size:31px;line-height:1.25;color:#ff8d8d}
+#fb .why{margin:0;font-size:19.5px;line-height:1.6}
+#fb .an{margin:0;padding:12px 15px;border-radius:12px;background:#23314d;font-size:17.5px;line-height:1.55}
+#fb .an b{color:var(--hot)}
+#fb .put{margin:0;font-size:16px;color:var(--mute)}
+#chain{display:flex;flex-wrap:wrap;gap:5px 3px;align-items:center;font-size:14.5px;font-weight:700}
+#chain span{padding:4px 9px;border-radius:8px;background:#26344f;color:#8496b6}
+#chain span.y{background:#1d5a3d;color:#c8f7dc}#chain span.n{background:var(--red);color:#fff;outline:2px solid #fff}
+#chain i{font-style:normal;color:#62779d}
+#fb .bs{display:grid;gap:9px;margin-top:4px}#fb .btn{min-height:54px;font-size:18.5px}
+
+/* 결과 */
+#res{position:fixed;inset:0;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:16px;padding:22px 16px;background:rgba(10,15,26,.86);z-index:15}
+#res h1{margin:0;font-size:clamp(30px,5vw,50px);color:var(--hot);text-align:center}
+#res .say{margin:0;font-size:19px;line-height:1.55;text-align:center;max-width:760px}
+#res table{border-collapse:separate;border-spacing:0;width:min(760px,100%);font-size:18px;background:var(--panel);border-radius:14px;overflow:hidden}
+#res th,#res td{padding:11px 14px;text-align:center;border-bottom:1px solid var(--line)}#res tr:last-child>*{border-bottom:0}
+#res th:first-child{text-align:left;color:var(--mute);font-weight:600}#res thead th{font-size:20px}
+#res td.w{background:#1d5a3d;font-weight:800}
+#res .bs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;font-size:18px;background:var(--bg);z-index:99}
+@media(pointer:coarse){#pad{display:block}#help{display:none}#spd{right:auto;left:50%;transform:translateX(-50%);bottom:12px;text-align:center}#spd b{font-size:38px}#heat{right:auto;left:50%;transform:translateX(-50%);bottom:92px}}
+@media(max-width:900px),(max-height:520px){
+ #slots{width:320px;padding-top:54px}.slot{grid-template-columns:24px 1fr 104px;font-size:13px;gap:6px}.slot>i{width:22px;height:22px;font-size:12px}.slot.full .in,.slot .in{font-size:12.5px;height:28px}
+ #tray{right:320px;padding:7px 9px;grid-template-columns:repeat(4,1fr);gap:6px}.card{font-size:12.5px;padding-bottom:4px}.card img{height:clamp(30px,8vh,60px)}#go{font-size:17px;min-height:44px}#bhead h1{font-size:18px}#bhead p{font-size:13px}#tag{font-size:13px}
+ #map{width:120px;height:90px;top:96px}#rank{font-size:14px;padding:6px 11px}#rank b{font-size:26px}#lap{font-size:15px;gap:12px}
+ #fb{gap:9px;padding:14px 18px}#fb h2{font-size:23px}#fb .why{font-size:16px;line-height:1.5}#fb .an{font-size:15px;padding:9px 12px}#fb .btn{min-height:46px;font-size:16px}
+}
+@media(max-height:520px) and (min-width:621px){#bhead p,#chain,#fb .put{display:none}#tray{grid-template-columns:repeat(6,1fr);gap:5px}.card{font-size:11.5px;padding:2px 1px 3px}.card img{height:38px}#menu{gap:8px;padding:10px 14px}#menu h1{font-size:26px}#menu>p{font-size:15px}.fuel{padding:10px 18px}.fuel h2{font-size:22px}.fuel b{margin-bottom:4px;font-size:16px}.bar{margin-top:4px;font-size:14px}.slot{min-height:36px}#fb{width:54%}}
+@media(max-width:620px){
+ .fuels{grid-template-columns:1fr}.fuel{padding:14px 18px}
+ #slots{width:auto;left:0;top:27%;bottom:178px;padding:8px 10px;border-left:0;border-top:1px solid var(--line)}
+ #tray{left:0;right:0;bottom:0;padding:8px 10px 60px;display:grid;grid-template-columns:repeat(12,92px);overflow-x:auto;background:rgba(15,22,36,.95)}.card{touch-action:pan-x}
+ .card img{height:62px}#go{position:fixed;left:10px;right:10px;bottom:8px;z-index:3}
+ #bhead p{display:none}#lap{top:auto;bottom:176px;padding:5px 10px}#spd{bottom:110px}#heat{bottom:216px}#fb{top:auto;max-height:66%;border-left:0;border-top:4px solid var(--red);justify-content:flex-start}
+ #trb{top:22%}#res th,#res td{padding:9px 6px;font-size:15px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="자동차 만들기 레이스 3D 화면"></canvas>
+<button class="btn" id="snd">소리 켜기</button>
+
+<section id="menu">
+  <h1>자동차 만들기 레이스</h1>
+  <p>엔진을 고르고, 부품을 맞춰 자동차를 만든 다음 트랙을 달려요.</p>
+  <div class="fuels">
+    <button class="fuel g" data-f="gas"><h2>가솔린 자동차</h2><b>쭉쭉 빨라지는 차</b><span class="bar">가속<i style="--v:92%"></i></span><span class="bar">최고 속도<i style="--v:90%"></i></span><span class="bar">오르막 힘<i style="--v:48%"></i></span></button>
+    <button class="fuel d" data-f="die"><h2>디젤 자동차</h2><b>힘이 센 차</b><span class="bar">가속<i style="--v:58%"></i></span><span class="bar">최고 속도<i style="--v:76%"></i></span><span class="bar">오르막 힘<i style="--v:96%"></i></span></button>
+  </div>
+</section>
+
+<section id="build" hidden>
+  <div id="mks"></div>
+  <div id="bhead"><h1>자동차 만들기<span id="tag"></span></h1><p>부품을 골라 알맞은 자리에 끌어다 놓아요. 부품을 누른 다음 자리를 눌러도 돼요.</p></div>
+  <div id="tray"></div>
+  <div id="slots"></div>
+</section>
+
+<section id="hud" hidden>
+  <div class="box" id="rank"></div><div class="box" id="lap"></div><canvas id="map" width="352" height="264"></canvas>
+  <div id="here"></div><div id="trb"></div><div id="msg"></div>
+  <div id="heat" hidden>바퀴 축의 열<i></i></div>
+  <div class="box" id="spd"><b>0</b> <small>km/h</small></div>
+  <div class="box" id="help">방향키 ↑ 가속 &nbsp; ↓ 브레이크 &nbsp; ← → 방향 &nbsp; R 트랙으로</div>
+  <button class="btn" id="fix">부품 바꾸러 가기</button><button class="btn" id="back">트랙으로 돌아오기</button>
+  <div id="pad"><button class="p" data-k="left" style="left:18px" aria-label="왼쪽">◀</button><button class="p" data-k="right" style="left:108px" aria-label="오른쪽">▶</button><button class="p d1" data-k="up" style="right:18px" aria-label="가속">▲</button><button class="p" data-k="down" style="right:108px" aria-label="브레이크">▼</button></div>
+</section>
+
+<section id="fb" hidden role="dialog" aria-label="무엇이 잘못됐을까"><h2></h2><div id="chain"></div><p class="why"></p><p class="an"></p><p class="put"></p><div class="bs"><button class="btn pri" id="fb1">부품 바꾸러 가기</button><button class="btn" id="fb2">이대로 계속 달리기 (어려워요)</button></div></section>
+<section id="res" hidden></section>
+<div id="err" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</div>
+<script>window.addEventListener('error',()=>{if(!window.__ok)document.getElementById('err').hidden=false},true)</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
