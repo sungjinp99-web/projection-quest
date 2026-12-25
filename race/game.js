@@ -360,13 +360,13 @@ function finish() {
 }
 
 /* ═════════ 소리 ═════════ */
-let AC = null, on = true, A = {}; try { on = localStorage.getItem('car-race-snd') !== '0'; } catch { }
+let AC = null, on = true, A = {};
 /* 브라우저는 첫 클릭이나 키 입력 뒤에만 소리를 허락하므로 그때 켬 */
-const sndLabel = () => { $('#snd').textContent = on ? '소리 끄기' : '소리 켜기'; }; sndLabel();
+const sndLabel = () => { $('#snd').textContent = on ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; $('#snd').classList.toggle('off', !on); $('#snd').setAttribute('aria-pressed', on); }; sndLabel();
 function sndOn() { if (!AC) initAudio(); if (AC.state !== 'running') AC.resume(); A.out.gain.setTargetAtTime(on ? .8 : 0, AC.currentTime, .05); }
 const chime = () => [659, 988].forEach((f, i) => setTimeout(() => beep(f, .25, .3, 'triangle'), 90 + i * 110));
 for (const ev of ['click', 'keydown']) addEventListener(ev, e => { if (!on || e.target.closest?.('#snd') || (AC && AC.state === 'running')) return; const first = !AC; sndOn(); if (first) chime(); }, true);
-$('#snd').onclick = e => { on = !on; try { localStorage.setItem('car-race-snd', on ? '1' : '0'); } catch { } sndLabel(); if (on) { sndOn(); chime(); } else if (AC) A.out.gain.setTargetAtTime(0, AC.currentTime, .05); e.currentTarget.blur(); };
+$('#snd').onclick = e => { on = !on; sndLabel(); if (on) { sndOn(); chime(); } else if (AC) A.out.gain.setTargetAtTime(0, AC.currentTime, .05); e.currentTarget.blur(); };
 function initAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)(); const gain = (v, to) => { const g = AC.createGain(); g.gain.value = v; g.connect(to); return g; }, out = A.out = gain(0, AC.destination), cmp = AC.createDynamicsCompressor(); cmp.connect(out);
   const ws = AC.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cu[i] = Math.tanh(x * 2.6); } ws.curve = cu; const lp = A.lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.4; A.eng = gain(0, cmp); ws.connect(lp); { const h = AC.createBiquadFilter(), p = AC.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 110; p.type = 'peaking'; p.frequency.value = 520; p.Q.value = .8; p.gain.value = 9; lp.connect(h); h.connect(p); p.connect(A.eng); } A.o = [['sawtooth', 1, .5], ['square', .5, .34], ['sawtooth', 1.505, .16], ['triangle', .25, .4]].map(([t, k, v]) => { const o = AC.createOscillator(); o.type = t; o.connect(gain(v, ws)); o.start(); o.k = k; return o; });
