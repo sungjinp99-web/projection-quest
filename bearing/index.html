@@ -216,9 +216,9 @@ const STEPS = [
 const HOME = { id: '', name: '마차 바퀴 속을 들여다봐요', mv: '축은 가만히, 바퀴만 돌아요', at: V(1.25, 1.15, 0), from: V(3.2, 1.9, 7.6), rate: 2,
   text: '바퀴와 축이 만나는 곳에서 마찰이 생겨요. 왼쪽 단계에 마우스를 올리면 그 부분이 확대돼요. 위에서부터 차례로 보세요.' };
 /* '베어링이 없으면'의 첫 장면: 떨어져 있던 몸체, 축, 바퀴가 조립됨 */
-const ASM = { id: '', at: V(0, 1.42, 0), from: V(4.3, 2.7, 6.6) }, AT = { drop: 2.8, slide: 5, end: 7.4 };   // 몸체 내려오기, 바퀴 끼우기, 끝나는 때(초)
+const ASM = { id: '', at: V(.1, .85, .9), from: V(4.1, 3.55, 6.9) }, AT = { drop: 2.8, slide: 5.6, end: 9.2 }, OUT = 2.75;   // 축 끼우기, 바퀴 끼우기, 끝나는 때(초), 축이 빠져 있는 거리
 const SAY = [[0, '마차를 조립해요', '몸체, 긴 축, 바퀴', '마차는 몸체와 긴 축 2개, 바퀴 4개로 이루어져요.'],
-  [AT.drop - .1, '몸체에 축 고정하기', '축은 돌지 않아요', '긴 축을 마차 몸체 밑에 단단히 고정해요. 그래서 축은 돌지 않아요.'],
+  [AT.drop - .1, '구멍에 축 끼우기', '축은 돌지 않아요', '몸체 밑 나무에 뚫린 구멍으로 긴 축을 밀어 넣고 단단히 고정해요. 그래서 축은 돌지 않아요.'],
   [AT.slide - .1, '축에 바퀴 끼우기', '바퀴만 돌아요', '축 양쪽 끝에 바퀴를 끼워요. 베어링 없이 바퀴 구멍에 축을 바로 넣었어요.']];
 const byId = id => STEPS.find(s => s.id === id) || HOME;
 
@@ -261,10 +261,11 @@ function wheel(p, x, z, s) {
 }
 
 /* ── 마차 ── */
+const holed = (w, l) => { const h = w / 2, p = new THREE.Shape([[-h, -h], [h, -h], [h, h], [-h, h]].map(q => new THREE.Vector2(...q))); p.holes.push(new THREE.Path().absarc(0, 0, AXR + .004, 0, 2 * PI, true)); const g = new THREE.ExtrudeGeometry(p, { depth: l, bevelEnabled: false, curveSegments: 48 }); g.translate(0, 0, -l / 2); return g; };
 function wagon(z0) {
   const g = new THREE.Group(); g.position.z = z0; S.add(g); g.wheels = []; g.axles = []; const bd = g.body = new THREE.Group(); g.add(bd);
   for (const x of [-WX, WX]) {
-    box(bd, .23, .21, 1.6, wood2, x, R, 0); for (const z of [-.72, .72]) box(bd, .245, .225, .06, iron, x, R, z);
+    add(bd, holed(.27, 1.6), wood2, x, R, 0); for (const z of [-.77, .77]) add(bd, holed(.29, .07), iron, x, R, z);     // 축이 들어갈 구멍이 뚫린 나무
     g.axles.push(cyl(g, AXR - .0005, 2 * ZF + .098, z0 ? axleM : axleA, x, R, 0, 72));
     for (const s of [1, -1]) {
       const w = wheel(g, x, s * WZ, s); g.wheels.push(w);
@@ -289,6 +290,10 @@ function wagon(z0) {
 const A = wagon(0), B = wagon(-2.9); B.visible = false;       // A: 볼베어링을 보여 주는 마차, B: 비교용(베어링 없음)
 const W0 = A.wheels.reduce((a, w) => w.position.x > 0 && w.position.z > 0 ? w : a);   // 확대해서 볼 바퀴
 A.wheels.forEach(w => { if (w !== W0) w.fill.visible = true; });
+
+/* 조립하는 동안 몸체를 받치는 받침대 */
+const stand = new THREE.Group(); S.add(stand);
+for (const x of [-.5, .5]) { box(stand, .13, .1, 1.5, wood3, x, 1.08, 0); for (const z of [-.6, .6]) for (const e of [-1, 1]) { const l = box(stand, .07, 1.08, .07, wood3, x + e * .13, .52, z); l.rotation.z = e * .2; } box(stand, .05, .06, 1.2, wood3, x, .45, 0); }
 
 /* ── 말 ── */
 const horse = new THREE.Group(); horse.position.set(3.75, 0, 0); A.add(horse); const legs = [];
@@ -389,7 +394,7 @@ const dust = Array.from({ length: 26 }, (_, i) => { const m = add(S, new THREE.T
 /* ── 이름표 ── */
 const LB = [
   ['none', '축은 멈춰 있어요', () => V(WX - .02, R + .05, ZF + .05), -60, -70], ['none', '바퀴는 돌아요', () => V(WX - .24, R - .06, ZF), -60, 0], ['none', '여기가 문질러져요', () => V(WX + .03, R - AXR - .01, ZF + .04), 110, 62],
-  ['asm', '마차 몸체', () => V(0, 1.9 + A.body.position.y, .75), 0, -6], ['asm', '긴 축', () => V(WX, R, .1), 74, 22, 0, () => asm < AT.slide], ['asm', '바퀴', () => V(WX + .8, R, A.wheels[2].position.z), 46, 30],
+  ['asm', '마차 몸체', () => V(0, 1.9 + A.body.position.y, .75), 0, -6], ['asm', '긴 축', () => V(WX, R, A.axles[1].position.z + .9), 60, 10, 0, () => asm < AT.slide - .6], ['asm', '축이 들어갈 구멍', () => V(-WX, R, .85), -84, -14, 0, () => asm < AT.drop + 1.2], ['asm', '바퀴', () => V(A.wheels[2].position.x + .2, R + .95, A.wheels[2].position.z), 0, -18],
   ['parts', '바깥쪽 고리', () => wp(outer, 0, .215), 0, -34], ['parts', '볼', () => wp(ballsG, 0, -RM - RB), 0, 26], ['parts', '리테이너', () => wp(cage, 0, RM), 0, -58], ['parts', '안쪽 고리', () => wp(inner, 0, .127), 0, -40],
   ['race', '볼베어링', () => V(A.position.x, 2.35, 0), 0, 0, () => gone(raceB)], ['race', '베어링 없음', () => V(B.position.x, 2.35, -2.9), 0, 0, () => gone(raceN)],
 ].map(([id, t, p, dx, dy, f, on]) => { const e = document.createElement('div'); e.className = 'lb'; e.textContent = t; e.hidden = true; $('#labels').append(e); return { id, t, p, dx, dy, f, on, e }; });
@@ -403,7 +408,7 @@ const list = $('#list');
 const item = (s, i) => `<li><button class="part" data-id="${s.id}" aria-pressed="false"><i>${i + 1}</i>${s.name}</button></li>`, items = STEPS.map(item);
 list.innerHTML = [['베어링이란?', 0, 1], ['베어링은 왜 필요할까?', 1, STEPS.length - 1], ['베어링의 종류', STEPS.length - 1]].map(([t, a, b]) => `<h2>${t}</h2><ol>${items.slice(a, b).join('')}</ol>`).join('');
 function goal(s) {
-  const a = cam.aspect, k = s === ASM ? Math.max(1, 1.42 / a) : s.id === 'race' || !s.id ? Math.max(1, (s.id ? 2.2 : 1.75) / a) : 1.16 * Math.max(1, 1.15 / a);
+  const a = cam.aspect, k = s === ASM ? Math.max(1, 1.62 / a) : s.id === 'race' || !s.id ? Math.max(1, (s.id ? 2.2 : 1.75) / a) : 1.16 * Math.max(1, 1.15 / a);
   return s.at.clone().add(s.from.clone().multiplyScalar(k));
 }
 function focus(id) {
@@ -436,8 +441,11 @@ function assemble(dt) {                                          // 조립 장�
     asm = Math.min(AT.end, asm + dt); const n = SAY.filter(q => asm >= q[0]).length - 1; if (n !== said) { said = n; say(...SAY[n].slice(1)); $('#gauge').hidden = true; }
     if (asm >= AT.end) { say(cur.name, cur.mv, cur.text); $('#gauge').hidden = false; $('#again').textContent = '조립 다시 보기'; fly = 0; user = false; p0.copy(cam.position); t0.copy(ctl.target); }
   }
-  const up = 1 - ease(clamp((asm - AT.drop) / 1.6)), out = 1 - ease(clamp((asm - AT.slide) / 1.7)); A.body.position.y = up * 1.1; A.wheels.forEach(w => { w.position.z = w.side * (WZ + out * 1.15); });
-  const h = ease(clamp((AT.slide + 1.2 - asm) / .8)); axleA.color.setHex(0x8d96a5).lerp(hot, h); axleA.metalness = mix(.9, .3, h);
+  const t = (a, d) => ease(clamp((asm - a) / d)), out = 1 - t(AT.drop, 2.3), side = 1 - t(AT.slide, 1.1), off = 1 - t(AT.slide + 1.05, 1.5);
+  A.axles.forEach(a => { a.position.z = out * OUT; }); spin.position.z = out * OUT;
+  A.wheels.forEach(w => { const e = w.position.x > 0 ? 1 : -1; w.position.x = e * (WX + (w.side > 0 ? side * 1.75 : 0)); w.position.z = w.side * (WZ + off * 1.2); });
+  stand.visible = asm < AT.end; stand.position.y = -1.3 * t(AT.slide + 2.6, .7);
+  const h = ease(clamp((AT.slide + 2.2 - asm) / .8)); axleA.color.setHex(0x8d96a5).lerp(hot, h); axleA.metalness = mix(.9, .3, h); face.material.color.setHex(0xa9b2c0).lerp(hot, h); face.material.metalness = mix(.85, .3, h);
 }
 const shot = () => asm < AT.end ? ASM : cur;
 ctl.addEventListener('start', () => { user = true; });
