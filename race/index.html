@@ -130,6 +130,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
  #bhead p{display:none}#lap{left:14px;top:221px;transform:none;padding:4px 9px;font-size:16px;gap:8px}#dial,.touch #dial{left:auto;right:12px;transform:none;top:262px;bottom:auto;width:112px;height:112px}#heat,.touch #heat{bottom:190px}#pad{--s:140px;--g:58px;--k:46px;--l:70px;--m:14px}#hud .pt#pb{margin-top:26px}#fb{top:auto;max-height:66%;border-left:0;border-top:4px solid var(--red);justify-content:flex-start}
  #trb{top:22%}#res th,#res td{padding:9px 6px;font-size:15px}
 }
+#hud.done>.btn,#hud.done #pad,#hud.done #help{display:none!important}
 #pause{position:fixed;inset:0;z-index:25;display:grid;align-content:safe center;justify-items:center;gap:10px;padding:20px;overflow:auto;background:rgba(10,15,26,.78)}#pause h2{margin:0 0 8px;font-size:38px}#pause .btn{width:min(330px,88vw);min-height:54px;font-size:19px}#turn{display:none}.set .full{margin-left:14px;color:#a9b7ce}#bhead .home{pointer-events:auto;min-height:36px;padding:0 12px;margin-right:12px;font-size:15px;vertical-align:3px}
 @media(max-height:520px){#pause{grid-template-columns:auto auto;gap:9px 12px}#pause h2{grid-column:1/-1;font-size:26px;margin:0}#pause .btn{width:260px;min-height:44px;font-size:16px}}@media(orientation:portrait){.touch #turn{display:block;color:#ffd27a}}
 @media(max-height:520px){#res{gap:8px;padding:10px 16px;align-content:start}.rk{width:58px;height:58px;font-size:38px;line-height:54px;border-width:3px}.rk small{font-size:14px}#res h1{font-size:22px}#res .say{font-size:14px;line-height:1.4}#res table{font-size:14px}#res th,#res td{padding:5px 10px}#res thead th{font-size:15px}#res .now td{font-size:18px}#res .btn{min-height:40px;font-size:15px}#hint{left:calc(100% + 10px);bottom:42%;transform:none}}
@@ -154,8 +155,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">태블릿 패드</button><button class="ct" data-c="keys">태블릿 단추</button><button class="full">전체 화면</button></div>
   <p id="turn">태블릿을 가로로 돌리면 더 크게 보여요</p>
   <div class="fuels">
-    <button class="fuel g" data-f="gas"><h2>가솔린 자동차</h2><b>쭉쭉 빨라지는 차</b><span class="bar">가속<i style="--v:92%"></i></span><span class="bar">최고 속도<i style="--v:90%"></i></span><span class="bar">오르막 힘<i style="--v:48%"></i></span></button>
-    <button class="fuel d" data-f="die"><h2>디젤 자동차</h2><b>힘이 센 차</b><span class="bar">가속<i style="--v:58%"></i></span><span class="bar">최고 속도<i style="--v:76%"></i></span><span class="bar">오르막 힘<i style="--v:96%"></i></span></button>
+    <button class="fuel g" data-f="gas"><h2>가솔린 자동차</h2><b>쭉쭉 빨라지는 차</b><span class="bar">가속<i style="--v:92%"></i></span><span class="bar">최고 속도<i style="--v:85%"></i></span><span class="bar">오르막 힘<i style="--v:52%"></i></span></button>
+    <button class="fuel d" data-f="die"><h2>디젤 자동차</h2><b>힘이 센 차</b><span class="bar">가속<i style="--v:66%"></i></span><span class="bar">최고 속도<i style="--v:82%"></i></span><span class="bar">오르막 힘<i style="--v:95%"></i></span></button>
   </div>
 </section>
 

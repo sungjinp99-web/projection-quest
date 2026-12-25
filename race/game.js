@@ -2,7 +2,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { THREE, PI, V, mix, clamp, ease, step, damp, mat, glow, add, box, cylX, cylY, cylZ, canvas, text, rng, weld, at, B, FONT } from './core.js';
 import { carShell, wheelG, wheelMats, WH, rival } from './car.js';
 import * as W3 from './world.js';
-const { R, P, N, H0, HU, HF, RW, EDGE, LAPS, START, near, sun, SUN, lights, clouds } = W3;
+const { R, P, N, H0, HU, HF, RW, EDGE, LAPS, START, near, sun, SUN, lights, gate, clouds } = W3;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 
 /* ═════════ 수업 내용: 부품, 자리, 피드백 ═════════ */
@@ -41,8 +41,8 @@ const FB = {
 };
 /* 엔진별 성격 */
 const FUEL = {
-  gas: { n: '가솔린', acc: 10.5, top: 41, hill: 16.5, color: 0xf0480a },
-  die: { n: '디젤', acc: 7.4, top: 37.5, hill: 1.6, color: 0x0a8f7a },
+  gas: { n: '가솔린', acc: 9.8, top: 40, hill: 13, color: 0xf0480a },
+  die: { n: '디젤', acc: 7.6, top: 39, hill: 2, color: 0x0a8f7a },
 };
 
 /* ═════════ 3D 기본과 화질 ═════════ */
@@ -185,8 +185,8 @@ const G = new THREE.Scene(); G.background = new THREE.Color(0x3d5a80);
 
 /* ═════════ 상태 ═════════ */
 let mode = 'menu', fuel = 'gas', put = Array(10).fill(null), sel = null, hov = -1, order = Object.keys(PART);
-let level = 'n'; const LV = { e: { n: '쉬움', k: .87 }, n: { n: '보통', k: 1 }, h: { n: '어려움', k: 1.07 } };
-const key = {}, best = JSON.parse((() => { try { return localStorage.getItem('car-race-best2') || '{}'; } catch { return '{}'; } })());
+let level = 'n'; const LV = { e: { n: '쉬움', k: .91 }, n: { n: '보통', k: 1 }, h: { n: '어려움', k: 1.07 } };
+const key = {}, best = JSON.parse((() => { try { return localStorage.getItem('car-race-best3') || '{}'; } catch { return '{}'; } })());
 const good = i => put[i] && SLOT[i].ok.includes(put[i]);
 /* 어디까지 힘이 전달되는지 */
 function judge() {
@@ -207,7 +207,7 @@ const show = m => { mode = m; $('#menu').hidden = m !== 'menu'; $('#build').hidd
 function setFuel(f) { if (fuel === f && shell) return; fuel = f; if (shell) { car.remove(shell); shellM.length = 0; } shell = carShell(FUEL[f].color, shellM, f === 'gas' ? '가솔린' : '디젤'); car.add(shell); shell.traverse(o => { o.renderOrder = 5; }); }
 function openBuild(keep) {
   if (!keep) { put = Array(10).fill(null); order.sort(() => Math.random() - .5); }
-  put.forEach((id, i) => mount(i, id)); show('build'); G.add(car); car.position.set(0, .03, 0); car.rotation.set(0, 0, 0); shell.position.set(0, 0, 0); shell.rotation.set(0, 0, 0); inner.rotation.set(0, 0, 0); wheels.forEach(w => { w.rotation.y = 0; }); xrTo = .13; ctl.enabled = true; sel = null; hov = -1; tgt.set(0, .5, 0); far = 1; cam.fov = 42; flow.visible = arcs.visible = false; cfM.visible = false; cam.near = .12; prevId = null;
+  put.forEach((id, i) => mount(i, id)); show('build'); G.add(car); car.position.set(0, .03, 0); car.rotation.set(0, 0, 0); shell.position.set(0, 0, 0); shell.rotation.set(0, 0, 0); inner.rotation.set(0, 0, 0); wheels.forEach(w => { w.rotation.y = 0; }); xrTo = .13; ctl.enabled = true; sel = null; hov = -1; tgt.set(0, .5, 0); far = 1; cam.fov = 42; flow.visible = arcs.visible = false; cfM.visible = false; cam.near = .12; pin.visible = false; prevId = null;
   const b = $('#build'); b.className = fuel === 'gas' ? 'g' : 'd'; $('#tag').textContent = FUEL[fuel].n + ' 자동차'; $('#bhead p').textContent = '부품을 골라 알맞은 자리에 끌어다 놓아요. 부품을 누른 다음 자리를 눌러도 돼요.'; draw(); viewGarage(true);
 }
 const tgt = V(0, .5, 0); let far = 1;
@@ -272,7 +272,7 @@ function drive(dt) {
   if (miss('dieMix')) { acc *= .5; top *= .62; acc *= .55 + .9 * Math.max(0, Math.sin(perfT * 17)); }
   if (miss('fly')) { acc *= Math.sin(perfT * 5.2) > .1 ? 1.35 : -.55; top *= .78; }
   if (miss('gear')) { acc *= .26 + .4 * clamp(S.u / 20); top *= .8; }
-  if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .046 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2; S.jam = Math.max(0, S.jam - dt); acc *= .85; top *= .7; extra += .3 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
+  if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .036 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2; S.jam = Math.max(0, S.jam - dt); acc *= .85; top *= .7; extra += .3 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
   const off = Math.abs(S.lat) > RW + 1.2; S.off = off; if (off) { top *= .45; extra += S.u > 10 ? 7 : 1; grip = 5; }
   /* 앞으로 가는 힘 */
   let a = st.drive ? thr * acc * Math.max(0, 1 - (S.u / top) ** 2) * (acc < 0 ? 1 : 1) : 0; if (S.u > top) a -= (S.u - top) * .7;
@@ -366,6 +366,7 @@ function hud(dt) {
   S.trap = !S.end && S.t > 3 && st.drive && !S.jam && (S.u < 1 && (key.up || stick.id !== null) || S.off) ? (S.trap || 0) + .07 : 0; $('#back').classList.toggle('call', S.trap > 3);
   $('#heat').hidden = !st.soft.includes('bear') || !st.drive; $('#heat i').style.width = S.heat * 100 + '%';
   const t = Object.keys(S.said).filter(k => FB[k].tip).map(k => `<div>${FB[k].tip}</div>`).join(''); if ($('#trb').innerHTML !== t) $('#trb').innerHTML = t;
+  $('#hud').classList.toggle('done', S.end);
   $('#uturn').hidden = S.end || S.t < 0 || S.wrong <= .4;
   if (S.end) return; if (intro) msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1); else if (S.t < 0) msg(S.t > -3 ? String(Math.ceil(-S.t)) : ''); else if (S.t < 1) msg('출발!'); else if (S.jam > 0) msg('바퀴가 뜨거워서 멈췄어요. 식히는 중', 1); else if (S.wrong > .4) msg(''); else if (S.lap === LAPS && S.lapT && S.t - S.lapT < 2) msg('마지막 바퀴!'); else if (S.t < 6 && S.u < 1 && !key.up && !auto) msg(touch ? '엑셀을 밟아 출발해요' : '↑ 키를 눌러 출발해요', 1); else msg('');
 }
@@ -387,12 +388,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hol
 function respawn() { if (!S || S.end || S.t < 0 || S.pause || S.hold) return; const p = P[S.i]; S.x = p.x; S.z = p.z; S.h = p.h; S.u = S.w = S.spin = 0; }
 /* 결과 */
 function finish() {
-  S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; if (!best[fuel] || S.t < best[fuel].t) best[fuel] = rec; try { localStorage.setItem('car-race-best2', JSON.stringify(best)); } catch { }
+  S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; if (!best[fuel] || S.t < best[fuel].t) best[fuel] = rec; try { localStorage.setItem('car-race-best3', JSON.stringify(best)); } catch { }
   const my = S; setTimeout(() => {
     if (mode !== 'race' || S !== my) return; tone(0, 0, 0, 0, 0); show('result'); const o = fuel === 'gas' ? 'die' : 'gas', b = best, c = (k, f, low) => { const x = b.gas?.[k], y = b.die?.[k], w = x && y ? (low ? x < y : x > y) ? 0 : 1 : -1; return [x, y].map((v, i) => `<td class="${w === i ? 'w' : ''}">${v ? f(v) : '아직 없음'}</td>`).join(''); };
-    $('#res').innerHTML = `<div class="rk r${rk}">${rk}<small>등</small></div><h1>완주했어요!</h1><p class="say">${ok ? '모든 부품이 제자리에서 일했어요.' : `빠진 부품: <b>${st.soft.map(k => k === 'dieMix' ? '알맞은 흡입 기체' : SLOT[FB[k].at].c).join(', ')}</b>. 이 부품까지 갖추면 훨씬 빨라져요.`}<br>${b[o] ? '초록색 칸이 더 뛰어난 쪽이에요. 가솔린은 <b>가속</b>, 디젤은 <b>오르막</b>에서 어떤가요?' : `이번에는 <b>${FUEL[o].n} 자동차</b>로 달려서 가속과 오르막을 비교해 보세요.`}</p>
+    $('#res').innerHTML = `<div class="rk r${rk}">${rk}<small>등</small></div><h1>완주했어요!</h1><p class="say">${ok ? '모든 부품이 제자리에서 일했어요.' : `빠진 부품: <b>${st.soft.map(k => k === 'dieMix' ? '알맞은 흡입 기체' : SLOT[FB[k].at].c).join(', ')}</b>. 이 부품까지 갖추면 훨씬 빨라져요.`}<br>${b[o] ? '두 차는 완주 시간이 비슷해요. 대신 잘하는 곳이 달라요. 가솔린은 <b>가속</b>, 디젤은 <b>오르막</b>을 비교해 보세요.' : `이번에는 <b>${FUEL[o].n} 자동차</b>로 달려서 가속과 오르막을 비교해 보세요.`}</p>
     <table><thead><tr><th>가장 좋은 기록</th><th style="color:var(--gas)">가솔린</th><th style="color:var(--die)">디젤</th></tr></thead><tbody><tr class="now"><th>이번 기록 (${LV[level].n})</th><td colspan="2">${fmt(S.fin)}</td></tr><tr><th>완주 시간</th>${c('t', fmt, 1)}</tr><tr><th>출발해서 시속 100km까지</th>${c('a', v => v.toFixed(1) + '초', 1)}</tr><tr><th>오르막 평균 속도</th>${c('h', v => Math.round(v) + ' km/h', 0)}</tr></tbody></table>
-    <div class="bs"><button class="btn pri" id="r1">${FUEL[o].n}로 해 보기</button><button class="btn" id="r2">같은 차로 다시 달리기</button><button class="btn" id="r3">부품 바꾸러 가기</button></div>`;
+    <div class="bs"><button class="btn pri" id="r1">${FUEL[o].n}로 해 보기</button><button class="btn" id="r2">같은 차로 다시 달리기</button><button class="btn" id="r3">부품 바꾸러 가기</button>${ok && rk > 2 && level !== 'e' ? '<button class="btn" id="r4">상대를 쉬움으로 바꿔 달리기</button>' : ''}</div>`; if ($('#r4')) $('#r4').onclick = () => { $('.lv[data-l=e]').click(); startRace(); };
     $('#r1').onclick = () => { setFuel(o); if (ok) { put[0] = put[1] = null; openBuild(true); $('#bhead p').textContent = `공통 부품은 그대로 두었어요. ${FUEL[o].n}에 맞는 1번과 2번만 골라요.`; } else openBuild(false); }; $('#r2').onclick = startRace; $('#r3').onclick = () => openBuild(true);
   }, 3600);
   msg(rk === 1 ? '1등!' : '완주!');
@@ -441,7 +442,12 @@ function size() { if (innerWidth === W && innerHeight === H) return; W = innerWi
 const cp = V(0, 0, 0), ct = V(0, 0, 0), pv = V(0, 0, 0), look = V(0, 0, 0), up = V(0, 1, 0); let shotN = -1; const ISO = V(-1, 1.12, 1).normalize(), la = V(0, 0, 0);
 function offset(x, y) { cam.setViewOffset(W, H, x, y, W, H); }
 const place2 = (el, v) => { pv.copy(v).applyMatrix4(car.matrixWorld).project(cam); const lim = W > 620 ? W - $('#fb').offsetWidth : W; el.style.transform = `translate(-50%,-50%) translate(${clamp((pv.x + 1) / 2 * W, 80, lim - 90).toFixed(1)}px,${clamp((1 - pv.y) / 2 * H, 30, H - 30).toFixed(1)}px)`; };
+/* 내려다볼 때 내 차 위에 뜨는 화살표 */
+const pin = add(car, weld([B(.38, .62, .3, 0xffd23f, 0, .82), B(1.3, .2, .3, 0xffd23f, 0, .42), B(.96, .2, .3, 0xffd23f, 0, .22), B(.62, .2, .3, 0xffd23f, 0, .02), B(.28, .2, .3, 0xffd23f, 0, -.18)]), new THREE.MeshBasicMaterial({ vertexColors: true })); pin.visible = false;
+let gateO = 1;
 function raceCam(dt) {
+  pin.visible = S.cam === 0 && !S.pause && !S.end && S.t > -3.7; if (pin.visible) { pin.position.y = 2.75 + Math.sin(perfT * 5) * .16; pin.rotation.y = -PI / 4 - S.h; }
+  const gp = P[START], gd = Math.hypot(S.x - gp.x, S.z - gp.z); gateO = damp(gateO, S.cam === 0 && !S.pause && !S.end && S.t > -3.7 && gd < 24 ? .3 : 1, 7, dt); gate.forEach(m => { m.opacity = gateO; m.depthWrite = gateO > .9; });
   const sn0 = Math.sin(S.h), cs0 = Math.cos(S.h); cam.near = S.pause || S.end || S.cb > 0 ? clamp(cam.position.distanceTo(car.position) * .12, .12, 8) : S.cam || S.t < -3.7 ? .3 : 8; clouds.visible = S.cam === 1 && !S.pause && !S.end;
   if (S.pause) {                                                  // 차 속 들여다보기
     const i = FB[fk].at, a = perfT * .12, l = POS[i], x = l.x * .5, z = l.z * .85, dif = fk === 'diff', side = i >= 8 ? -.75 : .35; ct.set(S.x + cs0 * x + sn0 * z, S.y + (dif ? .15 : .5), S.z - sn0 * x + cs0 * z); const ang = dif ? S.h + PI - .5 * arcs.scale.x + Math.sin(a * 2) * .15 : S.h + 1.25 - side + Math.sin(a * 3) * .18, ds = dif ? 4.3 : 3.1; cp.set(ct.x + Math.sin(ang) * ds, S.y + (dif ? 3.1 : 1.75), ct.z + Math.cos(ang) * ds); const k = 1 - Math.exp(-3.2 * dt); cam.position.lerp(cp, k); look.lerp(ct, k); cam.lookAt(look); cam.fov = damp(cam.fov, 42, 3, dt); if (W > 620) offset($('#fb').offsetWidth / 2, 0); else offset(0, H * .3); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); car.updateMatrixWorld(true); flowTick(i, !FB[fk].stop);
@@ -450,7 +456,7 @@ function raceCam(dt) {
   if (S.t < -3.7) {                                               // 경주 전 소개
     const a = S.t + 9.2, n = a < 2.9 ? 0 : 1; if (n === 0) { const k = ease(a / 2.9), p = P[(START + 96 - Math.round(k * 70)) % N]; cam.position.set(p.x + p.tz * mix(-14, -5, k), mix(17, 6.5, k), p.z - p.tx * mix(-14, -5, k)); const q = P[START]; cam.lookAt(q.x, 2.2, q.z); cam.fov = 48; } else { const k = clamp((a - 2.9) / 2.6), th = S.h + mix(.75, -.55, ease(k)); cam.position.set(S.x + Math.sin(th) * 5.4, S.y + mix(.55, 1.25, k), S.z + Math.cos(th) * 5.4); cam.lookAt(S.x, S.y + .55, S.z); cam.fov = 40; } cam.clearViewOffset(); cam.updateProjectionMatrix(); camSet = false; return;
   }
-  if (S.end) { const a = perfT - S.endT; if (a > 1.2) { const th = S.h + 1.5 - a * .16; cp.set(S.x + Math.sin(th) * 8, S.y + 2.6, S.z + Math.cos(th) * 8); ct.set(S.x, S.y + .55, S.z); const k = 1 - Math.exp(-2.4 * dt); cam.position.lerp(cp, k); look.lerp(ct, k * 1.6); cam.lookAt(look); cam.fov = damp(cam.fov, 42, 3, dt); if (mode === 'result' && W > 900) { S.ro = damp(S.ro || 0, W * .22, 3, dt); offset(S.ro, 0); } cam.updateProjectionMatrix(); return; } }
+  if (S.end) { const a = perfT - S.endT; if (a > 1.2) { const th = S.h + 1.5 - a * .16; cp.set(S.x + Math.sin(th) * 8, S.y + 2.6, S.z + Math.cos(th) * 8); ct.set(S.x, S.y + .55, S.z); const k = S.cut ? 1 - Math.exp(-6 * dt) : 1; if (!S.cut) { S.cut = 1; cam.fov = 42; } cam.position.lerp(cp, k); look.lerp(ct, k); cam.lookAt(look); if (mode === 'result' && W > 900) { S.ro = damp(S.ro || 0, W * .22, 3, dt); offset(S.ro, 0); } cam.updateProjectionMatrix(); return; } }
   if (S.cam === 0) {                                              // 블록 시점: 비스듬히 내려다보기
     const l = clamp(Math.abs(S.u) * .42, 0, 13) * clamp(cam.aspect * .62, .15, 1) * (touch ? .7 : 1); if (!camSet) la.set(sn0 * l, 0, cs0 * l); la.x = damp(la.x, sn0 * l, 2.2, dt); la.z = damp(la.z, cs0 * l, 2.2, dt); const dz = (cam.aspect < .8 ? 100 : 76) + S.u * .6; ct.set(S.x + la.x, S.y + .5, S.z + la.z); cp.copy(ISO).multiplyScalar(dz).add(ct); if (!camSet) { cam.position.copy(cp); look.copy(ct); camSet = true; cam.fov = 17; } S.cb = Math.max(0, (S.cb ?? 0) - dt); const k = S.cb > 0 ? 1 - Math.exp(-(4 + (1.2 - S.cb) * 45) * dt) : 1; cam.position.lerp(cp, k); look.lerp(ct, k); S.shake = Math.max(0, S.shake - dt * 2.2); const sh = S.shake * .5; cam.position.y += Math.sin(perfT * 70) * sh; cam.position.x += Math.sin(perfT * 57) * sh; cam.lookAt(look); cam.fov = damp(cam.fov, 17, 5, dt); cam.clearViewOffset(); cam.updateProjectionMatrix(); S.ch = S.h; return;
   }
@@ -489,5 +495,5 @@ ren.debug.checkShaderErrors = false;
 const see2 = on => [...shellM, ...wheelM].forEach(m => seeThrough(m, on)); const pre = (o, scene) => { const p = [true, false].map(t => { see2(t); return ren.compileAsync(o, cam, scene); }); see2(xr < .98); return Promise.all(p); };
 await pre(G, G);
 let warm = 0; (async () => { await new Promise(q => setTimeout(q, 300)); await Promise.all([pre(R, R), pre(car, R)]); if (mode === 'race') return; const c = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32); c.position.set(-40, 420, 420); c.lookAt(-40, 0, 90); ren.setRenderTarget(t); ren.render(R, c); ren.setRenderTarget(null); warm = 1; })();
-window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, PT: P, hit, RV, N, H0, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
+window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get level() { return level; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, PT: P, hit, RV, N, H0, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
 ren.setAnimationLoop(t => { const r = (t - last) / 1000, dt = Math.min(.1, r); last = t; tick(dt, true, r); });
