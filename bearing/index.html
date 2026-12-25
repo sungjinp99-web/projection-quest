@@ -65,6 +65,25 @@ main{position:relative;min-width:0;min-height:0}
 #again{position:absolute;right:16px;bottom:16px;background:var(--blue);border-color:var(--blue);color:#08182c}
 .lb{position:absolute;left:0;top:0;padding:4px 10px;border-radius:8px;background:rgba(10,16,28,.88);border:1px solid #4a5d80;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none}
 @media(max-width:820px){#gauge{width:210px;padding:8px 11px}#gauge h4{font-size:13px;margin-bottom:4px}#gauge div{font-size:12px;grid-template-columns:70px 1fr}.lb{font-size:13px;padding:3px 7px}#again{bottom:auto;top:14px}}
+#kinds{position:absolute;inset:0;z-index:3;overflow:auto;background:var(--bg);padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-content:safe center;word-break:keep-all}
+.root{grid-column:1/-1;justify-self:center;padding:9px 20px;border-radius:12px;background:#24365a;border:1px solid #47608f;font-size:18px;text-align:center}
+.root b{font-size:22px;color:var(--hot);margin-right:8px}
+.tree{grid-column:1/-1;width:100%;height:24px;display:block}
+.tree path{fill:none;stroke:#6b83b3;stroke-width:2;vector-effect:non-scaling-stroke}
+.kd{border:2px solid var(--k);border-radius:14px;background:var(--panel);padding:12px 16px;min-width:0}
+.kd.s{--k:#ff8a3d}.kd.b{--k:#5aa9ff}
+.kd h3{margin:0;font-size:23px;color:var(--k);text-align:center}
+.kd p{margin:2px 0 6px;font-size:17px;text-align:center}
+.pic{display:grid;grid-template-columns:4fr 5fr;gap:10px;align-items:end;max-width:460px;margin:0 auto 8px}
+.pic svg{width:100%;display:block}
+.pic text{font-size:17px;font-weight:700;text-anchor:middle;fill:#fff}
+.pic g text,.pic text[y="7"]{fill:#1b2a45;font-size:19px}
+.pic text.c{font-size:16px;font-weight:600;fill:var(--mute)}
+.kd dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;padding-top:8px;border-top:1px solid var(--line);font-size:16px;line-height:1.42}
+.kd dt{color:var(--k);font-weight:700;white-space:nowrap}.kd dd{margin:0}
+.nt{grid-column:1/-1;margin:9px 0 0;text-align:center;font-size:14.5px;color:var(--mute)}
+nav ol+h2{margin-top:16px}
+@media(max-width:820px){nav{display:flex;gap:6px}#kinds{grid-template-columns:1fr;row-gap:12px;align-content:start}.tree{display:none}.root{font-size:16px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -76,7 +95,7 @@ main{position:relative;min-width:0;min-height:0}
   <button class="btn" id="load" aria-pressed="false">짐 많이 싣기</button>
   <button class="btn" id="all">마차 전체</button>
 </header>
-<nav aria-label="단계 목록"><h2>베어링은 왜 필요할까?</h2><ol id="list"></ol></nav>
+<nav id="list" aria-label="단계 목록"></nav>
 <main>
   <canvas id="cv" role="img" aria-label="마차 바퀴와 볼베어링 3D 모형"></canvas>
   <div id="labels"></div>
@@ -86,6 +105,36 @@ main{position:relative;min-width:0;min-height:0}
   <div id="info" aria-live="polite"><h3></h3><div class="mv"></div><p></p></div>
   <button class="btn" id="again" hidden>다시 밀기</button>
   <div id="tip" hidden></div>
+  <section id="kinds" hidden>
+    <div class="root"><b>베어링</b> 축을 받쳐 주면서 부드럽게 돌게 하는 부품</div>
+    <svg class="tree" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0V12M25 24V12H75V24"/></svg>
+    <article class="kd s"><h3>미끄럼 베어링</h3><p>매끈한 면 위에서 <b>미끄러져요</b></p>
+      <div class="pic">
+        <svg viewBox="-82 -82 164 182" role="img" aria-label="매끈한 통 안에서 기름을 사이에 두고 도는 축">
+          <circle r="78" fill="#5d6b84"/><circle r="66" fill="#d9a94a"/><circle r="50" fill="#ffe27a"/>
+          <g transform="translate(0 2)"><g id="kS1"><circle r="44" fill="#b9c3d2" stroke="#7f8ba0" stroke-width="2"/><path d="M0 -22V-37" stroke="#1b2a45" stroke-width="6" stroke-linecap="round"/></g><text y="7">축</text></g>
+          <text y="96" class="c">통이 축을 감싸요</text></svg>
+        <svg viewBox="0 0 220 152" role="img" aria-label="상자를 바닥에 대고 끄는 모습">
+          <svg x="0" y="104" width="220" height="24" viewBox="0 104 220 24"><g id="kG1"><path d="M0 126H260" stroke="#8d7c64" stroke-width="4" transform="translate(0 -20)"/><path d="M10 108l-9 12M30 108l-9 12M50 108l-9 12M70 108l-9 12M90 108l-9 12M110 108l-9 12M130 108l-9 12M150 108l-9 12M170 108l-9 12M190 108l-9 12M210 108l-9 12M230 108l-9 12M250 108l-9 12" stroke="#8d7c64" stroke-width="2.5"/></g></svg>
+          <rect x="88" y="40" width="96" height="64" rx="4" fill="#b98a57" stroke="#7a4f2c" stroke-width="4"/><path d="M92 62H180M92 82H180" stroke="#7a4f2c" stroke-width="2.5"/>
+          <path d="M8 60H50V44L84 72L50 100V84H8Z" fill="#ff8a3d"/><text x="44" y="32">큰 힘</text><text x="110" y="146" class="c">상자를 그냥 끌기</text></svg>
+      </div>
+      <dl><dt>사이에는</dt><dd>얇은 기름막</dd><dt>좋은 점</dt><dd>구조가 간단하고 조용해요. 큰 힘과 충격에 강해요.</dd><dt>아쉬운 점</dt><dd>움직이기 시작할 때 마찰이 커요. 기름을 잘 넣어 줘야 해요.</dd><dt>쓰는 곳</dt><dd>자동차 엔진의 크랭크축, 큰 배의 축</dd></dl></article>
+    <article class="kd b"><h3>구름 베어링</h3><p>구슬이나 원기둥이 <b>굴러가요</b></p>
+      <div class="pic">
+        <svg viewBox="-82 -82 164 182" role="img" aria-label="두 고리 사이에서 구슬이 구르는 베어링과 도는 축">
+          <circle r="78" fill="#a9b7cc"/><circle r="58" fill="#1a2740"/><g id="kBalls"></g>
+          <circle r="34" fill="#c9d2df"/><g id="kS2"><circle r="25" fill="#b9c3d2" stroke="#7f8ba0" stroke-width="2"/><path d="M0 -17V-30" stroke="#1b2a45" stroke-width="6" stroke-linecap="round"/></g><text y="7">축</text>
+          <text y="96" class="c">구슬이 축을 받쳐요</text></svg>
+        <svg viewBox="0 0 220 152" role="img" aria-label="상자 밑에 통나무를 깔고 미는 모습">
+          <svg x="0" y="124" width="220" height="24" viewBox="0 104 220 24"><g id="kG2"><path d="M0 106H260" stroke="#8d7c64" stroke-width="4"/></g></svg>
+          <g id="kLogs"></g>
+          <rect x="88" y="40" width="96" height="62" rx="4" fill="#b98a57" stroke="#7a4f2c" stroke-width="4"/><path d="M92 61H180M92 81H180" stroke="#7a4f2c" stroke-width="2.5"/>
+          <path d="M44 67H64V58L84 72L64 86V77H44Z" fill="#5aa9ff"/><text x="50" y="46">작은 힘</text><text x="110" y="146" class="c">통나무를 깔고 밀기</text></svg>
+      </div>
+      <dl><dt>사이에는</dt><dd>구슬(볼베어링)이나 원기둥(롤러베어링)</dd><dt>좋은 점</dt><dd>마찰이 작아서 처음부터 가볍게 돌아요. 규격이 정해져 있어 바꾸기 쉬워요.</dd><dt>아쉬운 점</dt><dd>큰 충격에 약하고, 구르는 소리가 날 수 있어요.</dd><dt>쓰는 곳</dt><dd>자전거 바퀴, 인라인스케이트, 자동차 바퀴</dd></dl></article>
+    <p class="nt">그림에서는 가운데 축이 돌아요. 마차는 반대로 축이 멈춰 있고 바퀴가 돌지만 원리는 같아요.</p>
+  </section>
   <div id="err" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</div>
 </main>
 <script>
@@ -110,6 +159,7 @@ const BZ = ZF - .055;                                          // 베어링 중�
 /* ── 단계 ── */
 const C = V(WX, R, BZ);
 const STEPS = [
+  { id: 'kinds', name: '베어링의 종류', mv: '', at: V(1.25, 1.15, 0), from: V(3.2, 1.9, 7.6), rate: 0, text: '' },
   { id: 'none', name: '베어링이 없으면', mv: '미끄럼 마찰: 면과 면이 문질러져요', at: V(WX, R - .02, ZF), from: V(.28, .12, 1.12), rate: 1.1,
     text: '축은 마차에 붙어 있고 바퀴만 돌아요. 그래서 짐에 눌린 축 아래쪽이 바퀴 구멍과 계속 문질러져요. 뜨거워지고, 조금씩 닳아서 구멍이 헐거워져요.' },
   { id: 'insert', name: '볼베어링 끼우기', mv: '미끄럼 마찰 → 구름 마찰', at: V(WX, R, ZF + .08), from: V(.75, .28, 1.25), rate: 1.1,
@@ -124,8 +174,6 @@ const STEPS = [
     text: '바깥쪽 고리가 돌면 볼이 두 고리 사이에서 굴러요. 문지르지 않고 구르기 때문에 마찰이 아주 작아요. 볼이 축 둘레를 도는 빠르기는 바퀴보다 느려요. (고리의 앞쪽을 잘라 낸 모습)' },
   { id: 'cage', name: '리테이너', mv: '볼 사이의 간격을 지켜요', at: C, from: V(.26, .14, .66), rate: .5, cut: 1,
     text: '볼끼리 부딪치거나 한쪽으로 몰리지 않게 일정한 간격으로 잡아 줘요. 볼과 함께 축 둘레를 천천히 돌아요. (고리의 앞쪽을 잘라 낸 모습)' },
-  { id: 'weight', name: '짐을 받치는 볼', mv: '아래쪽 볼들이 나누어 받쳐요', at: V(WX, R - .01, BZ), from: V(.04, .03, .74), rate: .4, cut: 1,
-    text: '짐 무게가 축을 아래로 눌러요. 축 아래에 온 볼들이 그 힘을 나누어 받치고, 빨갈수록 큰 힘을 받는 볼이에요. 볼이 굴러가면서 차례로 교대해요.' },
   { id: 'race', name: '똑같이 밀어 보기', mv: '어느 마차가 더 멀리 갈까?', at: V(-.2, .7, -1), from: V(.6, 6.6, 13), rate: 1,
     text: '두 마차를 같은 힘으로 한 번만 밀었어요. 마찰이 작은 볼베어링 마차가 훨씬 멀리 가요. (차이를 보기 쉽게 나타낸 모형이에요. 실제 거리는 길과 짐에 따라 달라요.)' },
 ];
@@ -280,16 +328,11 @@ function turn(p, r, a0, a1, c, w = .0032, z = 0) {              // 둥근 화살
   const h = add(g, new THREE.ConeGeometry(w * 3, w * 7, 18), arrowM(c)); h.position.copy(pts[32]); h.rotation.z = a1 + (a1 < a0 ? PI : 0);
   g.position.z = z; p.add(g); return g;
 }
-function straight(p, x, y, len, c, w = .005, z = 0) {            // 아래로 향한 화살표 (끝점이 x, y)
-  const g = new THREE.Group(); g.position.set(x, y, z); add(g, new THREE.CylinderGeometry(w, w, len, 14), arrowM(c), 0, len / 2 + w * 5, 0);
-  const h = add(g, new THREE.ConeGeometry(w * 2.6, w * 6, 20), arrowM(c), 0, w * 3, 0); h.rotation.x = PI; p.add(g); return g;
-}
 const fx = new THREE.Group(); fx.position.copy(C); S.add(fx);
 const arr = {
   wheel: turn(fx, .247, 2.35, 1.0, 0xffd23f, .005, .064),
   outer: turn(fx, .195, 2.35, 1.0, 0xffd23f, .0042, .06),
   cage: turn(fx, .2, 2.2, 1.35, 0xffd23f, .0036, .036),
-  weight: straight(fx, 0, -.075, .1, 0xffd23f, .008, .114),
 };
 const ballSpin = turn(ballsG, RB * 1.25, 2.5, -1.2, 0xffd23f, .0024, RB + .004);
 
@@ -305,7 +348,6 @@ const dust = Array.from({ length: 26 }, (_, i) => { const m = add(S, new THREE.T
 const LB = [
   ['none', '축은 멈춰 있어요', () => V(WX - .02, R + .05, ZF + .05), -60, -70], ['none', '바퀴는 돌아요', () => V(WX - .24, R - .06, ZF), -60, 0], ['none', '여기가 문질러져요', () => V(WX + .03, R - AXR - .01, ZF + .04), 110, 62],
   ['parts', '바깥쪽 고리', () => wp(outer, 0, .215), 0, -34], ['parts', '볼', () => wp(ballsG, 0, -RM - RB), 0, 26], ['parts', '리테이너', () => wp(cage, 0, RM), 0, -58], ['parts', '안쪽 고리', () => wp(inner, 0, .127), 0, -40],
-  ['weight', '짐 무게', () => V(WX, R + .09, BZ + .11), 0, -14], ['weight', '쉬는 볼', () => V(WX + .13, R + .16, BZ), 50, -22], ['weight', '받치는 볼', () => V(WX + .13, R - .16, BZ), 62, 22],
   ['race', '볼베어링', () => V(A.position.x, 2.35, 0), 0, 0, () => gone(raceB)], ['race', '베어링 없음', () => V(B.position.x, 2.35, -2.9), 0, 0, () => gone(raceN)],
 ].map(([id, t, p, dx, dy, f]) => { const e = document.createElement('div'); e.className = 'lb'; e.textContent = t; e.hidden = true; $('#labels').append(e); return { id, t, p, dx, dy, f, e }; });
 const wp = (o, x, y) => V(x, y, 0).add(o.position).add(bear.position);
@@ -315,7 +357,8 @@ let cur = HOME, on = 0, playing = true, heavy = false, th = 0, dist = 0, orb = 0
 let cSlide = 0, cOpen = 0;
 const gone = d => ` ${d.toFixed(1)}칸`;
 const list = $('#list');
-list.innerHTML = STEPS.map((s, i) => `<li><button class="part" data-id="${s.id}" aria-pressed="false"><i>${i + 1}</i>${s.name}</button></li>`).join('');
+const item = (s, i) => `<li><button class="part" data-id="${s.id}" aria-pressed="false"><i>${i + 1}</i>${s.name}</button></li>`, items = STEPS.map(item);
+list.innerHTML = `<h2>베어링이란?</h2><ol>${items[0]}</ol><h2>베어링은 왜 필요할까?</h2><ol>${items.slice(1).join('')}</ol>`;
 function goal(s) {
   const a = cam.aspect, k = s.id === 'race' || !s.id ? Math.max(1, (s.id ? 2.2 : 1.75) / a) : 1.16 * Math.max(1, 1.15 / a);
   return s.at.clone().add(s.from.clone().multiplyScalar(k));
@@ -327,7 +370,7 @@ function focus(id) {
   if (id === 'race') { th = 0; }
   list.querySelectorAll('.part').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
   $('#info h3').textContent = s.name; $('#info .mv').textContent = s.mv; $('#info p').textContent = s.text;
-  $('#again').hidden = id !== 'race';
+  $('#again').hidden = id !== 'race'; $('#kinds').hidden = id !== 'kinds'; $('#info').hidden = $('#load').hidden = id === 'kinds';
   $('#gauge').hidden = !['', 'none', 'insert'].includes(id); gauge();
   for (const k in mats) for (const m of mats[k]) { m.color.copy(k === id ? hot : m.userData.base); m.metalness = k === id ? .35 : m.userData.met ??= m.metalness; }
 }
@@ -364,9 +407,24 @@ cv.addEventListener('pointerleave', () => { tip.hidden = true; });
 cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 cv.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { const p = pick(e); if (p) focus(p); } down = null; });
 
+/* ── 첫 단계: 미끄럼 베어링과 구름 베어링 도식 ── */
+const E = {}; document.querySelectorAll('#kinds [id]').forEach(e => { E[e.id] = e; });
+const KB = 8, kr1 = 34, kr2 = 58, krb = 12, krm = 46, lr = 11, gapL = 44;      // 볼 개수, 볼이 닿는 안쪽·바깥쪽 반지름, 볼 반지름, 볼 중심 반지름, 통나무 반지름과 간격
+E.kBalls.innerHTML = Array.from({ length: KB }, () => `<g><circle r="${krb}" fill="#e6ecf5" stroke="#5b6b86" stroke-width="1.5"/><path d="M${-krb + 2} 0H${krb - 2}" stroke="#2563eb" stroke-width="3"/></g>`).join('');
+E.kLogs.innerHTML = Array.from({ length: 5 }, () => `<g><circle r="${lr}" fill="#c99a63" stroke="#7a4f2c" stroke-width="2"/><path d="M${-lr + 3} 0H${lr - 3}" stroke="#7a4f2c" stroke-width="2.5"/></g>`).join('');
+const DEG = 180 / PI; let kt = 0;
+function kinds(dt) {
+  kt += playing ? dt * +$('#spd').value / 4 * 1.3 : 0;
+  E.kS1.setAttribute('transform', `rotate(${kt * DEG % 360})`); E.kS2.setAttribute('transform', `rotate(${kt * DEG % 360})`);
+  const c = kt * kr1 / (kr1 + kr2), b = -c * krm / krb;       // 축이 돌면 볼은 반대로 구르면서 축 둘레를 천천히 돎
+  [...E.kBalls.children].forEach((g, i) => { const a = c + i / KB * 2 * PI; g.setAttribute('transform', `translate(${(krm * Math.cos(a)).toFixed(2)} ${(krm * Math.sin(a)).toFixed(2)}) rotate(${(b * DEG % 360).toFixed(1)})`); });
+  const d = kt * 24;                                          // 상자를 따라가며 본 모습: 땅은 뒤로 d, 통나무는 절반만큼 뒤로
+  for (const e of [E.kG1, E.kG2]) e.setAttribute('transform', `translate(${-(d % 20)} 0)`);
+  [...E.kLogs.children].forEach((g, i) => { const w = gapL * 5, x = ((i * gapL - d / 2) % w + w) % w; g.setAttribute('transform', `translate(${(x + 12).toFixed(2)} 115) rotate(${(d / 2 / lr * DEG % 360).toFixed(1)})`); g.style.opacity = clamp(Math.min(x + 4, w - x) / 14); });
+}
+
 /* ── 움직임 ── */
 const V0 = 3.3, coast = (t, d) => { const te = 2 * d / V0; t = Math.min(t, te); return V0 * t - V0 * t * t / (2 * te); };   // 같은 빠르기로 출발해 d만큼 가서 멈춤
-const red = new THREE.Color(0xd4000f), base = new THREE.Color(0xe6ecf5);
 function step(dt) {
   const id = cur.id, race = id === 'race', noB = id === 'none', k = playing ? +$('#spd').value / 4 : 0;
   on += dt;
@@ -394,11 +452,10 @@ function step(dt) {
   outer.rotation.z = -th; const oc = th * RO / (RI + RO); cage.rotation.z = -oc; const bs = oc * RM / RB;
   balls.forEach((b, i) => {
     const a = i / NB * 2 * PI - oc; b.position.set(RM * Math.cos(a), RM * Math.sin(a), 0); b.rotation.z = -bs;
-    if (id === 'weight') { const f = Math.max(0, -Math.sin(a)); b.m.color.copy(base).lerp(red, clamp(Math.pow(f, 1.3) * (heavy ? 1.3 : .9))); b.m.metalness = .55 - .3 * f; }
   });
   ballSpin.visible = id === 'ball'; ballSpin.position.x = balls[0].position.x; ballSpin.position.y = balls[0].position.y; ballSpin.rotation.z = -bs;
   /* 화살표 */
-  arr.wheel.visible = noB || (id === 'insert' && !cSlide); arr.outer.visible = id === 'outer'; arr.cage.visible = id === 'cage' || id === 'ball'; arr.weight.visible = id === 'weight'; arr.weight.scale.y = heavy ? 1.35 : 1;
+  arr.wheel.visible = noB || (id === 'insert' && !cSlide); arr.outer.visible = id === 'outer'; arr.cage.visible = id === 'cage' || id === 'ball';
   /* 베어링이 없을 때: 점점 뜨거워지고 구멍이 닳음 */
   if (noB) { warm = clamp(warm + dt * k * (heavy ? .22 : .12)); if (fly >= 1) wear = clamp(wear + dt * k * (heavy ? .09 : .05)); }
   const gap = .008 + ease(wear) * .02, step2 = Math.round(gap * 1000);
@@ -429,10 +486,11 @@ function labels() {
 }
 let last = 0;
 function frame(dt) {
-  size(); step(dt);
+  size(); if (cur.id === 'kinds') { kinds(dt); return; }
+  step(dt);
   const near = cur.id && cur.id !== 'race', q = Math.min(1, dt * 5); sx = mix(sx, near && W > 700 ? .13 : 0, q); sy = mix(sy, near ? (W > 700 ? .06 : .13) : .1, q); view(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); labels(); ren.render(S, cam); }
 size(); focus(''); cam.position.copy(goal(HOME)); ctl.target.copy(HOME.at); fly = 1;
-window.__ok = true; window.__t = { focus, frame, run: n => { while (n--) step(.05); frame(.2); }, stop: () => ren.setAnimationLoop(null), get s() { return { th, wear, raceB, raceN }; } };
+focus('kinds'); window.__ok = true; window.__t = { focus, frame, run: n => { while (n--) step(.05); frame(.2); }, stop: () => ren.setAnimationLoop(null), get s() { return { th, wear, raceB, raceN }; } };
 ren.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; frame(dt); });
 </script>
 </body>
