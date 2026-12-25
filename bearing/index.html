@@ -83,7 +83,7 @@ main{position:relative;min-width:0;min-height:0}
 .kd.b{--k:#5aa9ff}article.b{grid-area:2/3/3/4;display:grid;align-content:center}
 .kd h3{margin:0;font-size:25px;color:var(--k)}
 .kd p{margin:2px 0 9px;font-size:18px}
-.kd header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:0;border:0}
+.kd header{grid-column:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:0;border:0}
 .kd header>span{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--mute);white-space:nowrap}
 .tri{display:grid;grid-template-columns:auto auto auto;gap:7px}
 .tri section{border-radius:10px;overflow:hidden;background:var(--b);border:1.5px solid var(--c)}
@@ -114,7 +114,12 @@ button.pic:hover,button.kd:hover{border-color:#ff3b3b}
 .pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pic i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;font-weight:700;padding:2px 8px;border-radius:7px;background:rgba(10,16,28,.85);border:1px solid #4a5d80;white-space:nowrap}
 .nt b{color:var(--hot)}.nt{grid-area:3/1/4/6;margin:0;text-align:center;font-size:14.5px;color:var(--mute)}
-nav ol+h2{margin-top:16px}
+nav ol+h2{margin-top:12px}
+@media(min-width:821px){body{grid-template-columns:auto minmax(0,1fr)}
+ nav{padding:8px 6px}nav h2{margin:0 4px 4px;font-size:12.5px;white-space:nowrap}
+ .part{gap:7px;min-height:38px;padding:0 8px 0 5px;font-size:14.5px;white-space:nowrap}.part[aria-pressed=true]{font-weight:600}
+ .part i{width:22px;height:22px}nav li:not(:last-child)::after{left:16px;top:31px;height:14px}
+ header{padding:5px 12px}header h1{font-size:18px}header .btn{min-height:36px;padding:0 12px;font-size:14.5px}}
 @media(max-width:820px){#wtop{padding:9px 12px}#wtop h2{font-size:24px}#wtop p{font-size:17px;text-align:center}#wbot{grid-template-columns:1fr;gap:7px}#wbot>div{padding:7px 12px;border-top-width:1px;border-left:4px solid var(--blue)}#wbot h3{font-size:17px}#wbot p{font-size:15px}nav{display:flex;gap:6px}#kf{position:static;width:auto!important;transform:none!important;display:block;padding:14px 16px}#kf>*{margin-bottom:12px}.fork{display:none}.kd.s{display:block}.kd.s .pic{height:190px;margin-top:10px}.two .pic{height:130px}button.pic{display:block;width:100%}#kbar .btn{min-height:38px;padding:0 9px;font-size:14px}#ktouch{bottom:auto;top:112px;width:130px;height:140px}#ktouch b{font-size:16px;margin-top:5px}#ktouch span{font-size:11px;bottom:4px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
