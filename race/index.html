@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#0f1624;--panel:#182236;--line:#30415f;--ink:#eef3fb;--mute:#a9b7ce;--hot:#ffb020;--blue:#5aa9ff;--red:#ff4b4b;--ok:#4fd08a;--gas:#ff8a3d;--die:#36c0a8}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-user-select:none;user-select:none}
+html,body{overscroll-behavior:none;margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -77,9 +77,14 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #help{left:50%;bottom:16px;transform:translateX(-50%);font-size:16px;white-space:nowrap}
 #hud .btn{pointer-events:auto;position:absolute;right:14px;top:60px;min-height:38px;font-size:14px;padding:0 13px}
 #hud #back{top:104px}#hud #view{top:148px}
-#pad{display:none}
-.p{position:fixed;bottom:22px;width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(13,20,34,.55);font-size:30px;font-weight:800;pointer-events:auto;touch-action:none}
-.p.d1{background:rgba(255,176,32,.88);color:#231600}
+#pad{display:none;--s:196px;--g:128px;--k:100px;--m:28px;-webkit-touch-callout:none}#pad *{touch-action:none}
+.p{position:fixed;width:var(--k);height:var(--k);border:3px solid rgba(255,255,255,.75);background:rgba(13,20,34,.62);font-size:calc(var(--k)*.2);font-weight:800;pointer-events:auto;padding:0}.p.on{filter:brightness(1.5);transform:translateY(3px)}
+#pgo{right:var(--m);bottom:var(--m);width:var(--g);height:var(--g);background:rgba(255,176,32,.92);color:#231600;font-size:calc(var(--g)*.24);border-color:#fff}#pgo.on{filter:brightness(1.15)}#pbk{right:calc(var(--m) + var(--g) + 14px);bottom:var(--m);background:rgba(190,35,42,.85)}
+.lr{bottom:var(--m);width:calc(var(--g)*.86);height:calc(var(--g)*.86);font-size:calc(var(--g)*.36)}#pl{left:var(--m)}#pr{left:calc(var(--m) + var(--g)*.86 + 14px)}
+#zone{position:fixed;left:0;bottom:0;width:44%;height:56%;pointer-events:auto}#stick{position:fixed;left:var(--m);bottom:var(--m);width:var(--s);height:var(--s);border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(13,20,34,.45);pointer-events:none}#stick.on{background:rgba(13,20,34,.6);border-color:#fff}
+#stick b{position:absolute;inset:7%;background:linear-gradient(#fff,#fff) 50% 0/3px 8% no-repeat,linear-gradient(#fff,#fff) 50% 100%/3px 8% no-repeat,linear-gradient(#fff,#fff) 0 50%/8% 3px no-repeat,linear-gradient(#fff,#fff) 100% 50%/8% 3px no-repeat;opacity:.8}#stick i{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:#ffb020;border:3px solid #fff}
+#hint{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:5px 11px;background:rgba(13,20,34,.85);font-size:15px;font-weight:700}#stick.on #hint{display:none}#pad.keys #zone,#pad.keys #stick,#pad.stick .lr{display:none}
+#uturn{position:absolute;left:50%;top:45%;width:min(230px,38vh);margin:calc(min(230px,38vh)*-.6) 0 0 calc(min(230px,38vh)*-.5);text-align:center;animation:ut .7s infinite alternate steps(2,jump-none)}#uturn svg{display:block;width:100%;filter:drop-shadow(0 6px 0 rgba(0,0,0,.4))}#uturn b{display:inline-block;margin-top:8px;padding:5px 16px;background:#e3202a;font-size:clamp(18px,3vh,26px);white-space:nowrap}@keyframes ut{from{opacity:1}to{opacity:.22}}
 
 #hud.see>:not(#here):not(.pt){visibility:hidden}#hud:not(.see) .pt{display:none}.pt{position:absolute;left:0;top:0;padding:6px 13px;border-radius:9px;font-size:17px;font-weight:800;white-space:nowrap;color:#0d1626}#pa{background:#6bb8ff}#pb{background:#ffd23f}#here{display:none;position:absolute;left:0;top:0;padding:7px 15px;border-radius:10px;background:var(--red);font-size:18px;font-weight:800;white-space:nowrap;animation:bob 1s infinite alternate ease-in-out}
 #here::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:var(--red);border-bottom:0}#hud.see #here{display:block}@keyframes bob{to{margin-top:-8px}}
@@ -106,7 +111,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #res td.w{background:#1d5a3d;font-weight:800}
 #res .bs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;font-size:18px;background:var(--bg);z-index:99}
-@media(pointer:coarse){#pad{display:block}#help{display:none}#dial{right:auto;left:50%;transform:translateX(-50%);bottom:6px;width:138px;height:138px}#heat{right:auto;left:50%;transform:translateX(-50%);bottom:150px}}
+#ctl{display:none}.touch #pad{display:block}.touch #help{display:none}.touch #dial{right:auto;left:50%;transform:translateX(-50%);bottom:6px;width:150px;height:150px}.touch #heat{right:auto;left:50%;transform:translateX(-50%);bottom:164px}
+.touch #hud .btn{min-height:44px;font-size:15px}.touch #hud #back{top:110px}.touch #hud #view{top:160px}.touch #hud #ctl{display:block;top:210px}
 @media(max-width:900px),(max-height:520px){
  #slots{width:320px;padding-top:54px}.slot{grid-template-columns:24px 1fr 104px;font-size:13px;gap:6px}.slot>i{width:22px;height:22px;font-size:12px}.slot.full .in,.slot .in{font-size:12.5px;height:28px}
  #tray{right:320px;padding:7px 9px;grid-template-columns:repeat(4,1fr);gap:6px}.card{font-size:12.5px;padding-bottom:4px}.card img{height:clamp(30px,8vh,60px)}#go{font-size:17px;min-height:44px}#bhead h1{font-size:18px}#bhead p{font-size:13px}#tag{font-size:13px}
@@ -114,13 +120,13 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
  #fb{gap:9px;padding:14px 18px}#fb h2{font-size:23px}#fb .why{font-size:16px;line-height:1.5}#fb .an{font-size:15px;padding:9px 12px}#fb .btn{min-height:46px;font-size:16px}
 }
 @media(max-height:520px) and (min-width:621px){#bhead p,#chain,#fb .put{display:none}#tray{grid-template-columns:repeat(6,1fr);gap:5px}.card{font-size:11.5px;padding:2px 1px 3px}.card img{height:38px}#menu{gap:8px;padding:10px 14px}#menu h1{font-size:26px}#menu>p{font-size:15px}.fuel{padding:10px 18px}.fuel h2{font-size:22px}.fuel b{margin-bottom:4px;font-size:16px}.bar{margin-top:4px;font-size:14px}.slot{min-height:36px}#fb{width:54%}}
-@media(pointer:coarse) and (max-height:520px) and (min-width:621px){#dial{left:auto;right:200px;transform:none;width:108px;height:108px;bottom:12px}#heat{bottom:14px}}
+@media(max-height:520px) and (min-width:621px){.touch #dial{left:50%;right:auto;transform:translateX(-50%);width:104px;height:104px;bottom:8px}.touch #heat{bottom:116px}#pad{--s:136px;--g:88px;--k:70px}.touch #hud .btn{min-height:36px;font-size:13.5px}.touch #hud #fix{top:56px}.touch #hud #back{top:96px}.touch #hud #view{top:136px}.touch #hud #ctl{top:176px}}
 @media(max-width:620px){
  .fuels{grid-template-columns:1fr}.fuel{padding:14px 18px}
  #slots{width:auto;left:0;top:27%;bottom:178px;padding:8px 10px;border-left:0;border-top:1px solid var(--line)}
  #tray{left:0;right:0;bottom:0;padding:8px 10px 60px;display:grid;grid-template-columns:repeat(12,92px);overflow-x:auto;background:rgba(15,22,36,.95)}.card{touch-action:pan-x}
  .card img{height:62px}#go{position:fixed;left:10px;right:10px;bottom:8px;z-index:3}
- #bhead p{display:none}#lap{left:14px;top:221px;transform:none;padding:4px 9px;font-size:16px;gap:8px}#dial{left:auto;right:12px;transform:none;top:212px;bottom:auto;width:112px;height:112px}#heat{bottom:112px}#hud .pt#pb{margin-top:26px}#fb{top:auto;max-height:66%;border-left:0;border-top:4px solid var(--red);justify-content:flex-start}
+ #bhead p{display:none}#lap{left:14px;top:221px;transform:none;padding:4px 9px;font-size:16px;gap:8px}#dial,.touch #dial{left:auto;right:12px;transform:none;top:262px;bottom:auto;width:112px;height:112px}#heat,.touch #heat{bottom:190px}#pad{--s:140px;--g:92px;--k:74px;--m:14px}#hud .pt#pb{margin-top:26px}#fb{top:auto;max-height:66%;border-left:0;border-top:4px solid var(--red);justify-content:flex-start}
  #trb{top:22%}#res th,#res td{padding:9px 6px;font-size:15px}
 }
 #snd{background:#1d5a3d;border-color:#4fd08a}#snd.off{background:#7a1f26;border-color:#ff8d8d}
@@ -161,7 +167,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <canvas id="dial" width="360" height="360"></canvas><div id="toast"></div>
   <div class="box" id="help">방향키 ↑ 가속 &nbsp; ↓ 브레이크 &nbsp; ← → 방향 &nbsp; C 시점</div>
   <button class="btn" id="fix">부품 바꾸러 가기</button><button class="btn" id="back">트랙으로 돌아오기</button><button class="btn" id="view">시점 바꾸기</button>
-  <div id="pad"><button class="p" data-k="left" style="left:18px" aria-label="왼쪽">◀</button><button class="p" data-k="right" style="left:108px" aria-label="오른쪽">▶</button><button class="p d1" data-k="up" style="right:18px" aria-label="가속">▲</button><button class="p" data-k="down" style="right:108px" aria-label="브레이크">▼</button></div>
+  <button class="btn" id="ctl">조작: 패드</button>
+  <div id="pad"><div id="zone"></div><div id="stick"><b></b><i></i><span id="hint"></span></div><button class="p lr" id="pl" data-k="left" aria-label="왼쪽">◀</button><button class="p lr" id="pr" data-k="right" aria-label="오른쪽">▶</button><button class="p" id="pbk" data-k="down">브레이크</button><button class="p d1" id="pgo" data-k="up">가속</button></div>
+  <div id="uturn" hidden role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#fff"/><circle cx="60" cy="60" r="50" fill="#e3202a"/><path d="M79 92V52a17.500 17.500 0 0 0-35 0v14" fill="none" stroke="#fff" stroke-width="13"/><path d="M22 62h44L44 90z" fill="#fff"/></svg><b>반대 방향이에요</b></div>
 </section>
 
 <section id="fb" hidden role="dialog" aria-label="무엇이 잘못됐을까"><h2></h2><div id="chain"></div><p class="why"></p><p class="an"></p><p class="put"></p><div class="bs"><button class="btn pri" id="fb1">부품 바꾸러 가기</button><button class="btn" id="fb2">이대로 계속 달리기 (어려워요)</button></div></section>
