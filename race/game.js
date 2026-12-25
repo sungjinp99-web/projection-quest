@@ -186,7 +186,7 @@ const G = new THREE.Scene(); G.background = new THREE.Color(0x3d5a80);
 /* ═════════ 상태 ═════════ */
 let mode = 'menu', fuel = 'gas', put = Array(10).fill(null), sel = null, hov = -1, order = Object.keys(PART);
 let level = 'n'; const LV = { e: { n: '쉬움', k: .87 }, n: { n: '보통', k: 1 }, h: { n: '어려움', k: 1.07 } };
-const key = {}, best = JSON.parse((() => { try { return localStorage.getItem('car-race-best') || '{}'; } catch { return '{}'; } })());
+const key = {}, best = JSON.parse((() => { try { return localStorage.getItem('car-race-best2') || '{}'; } catch { return '{}'; } })());
 const good = i => put[i] && SLOT[i].ok.includes(put[i]);
 /* 어디까지 힘이 전달되는지 */
 function judge() {
@@ -271,11 +271,11 @@ function drive(dt) {
   if (miss('dieMix')) { acc *= .5; top *= .62; acc *= .55 + .9 * Math.max(0, Math.sin(perfT * 17)); }
   if (miss('fly')) { acc *= Math.sin(perfT * 5.2) > .1 ? 1.35 : -.55; top *= .78; }
   if (miss('gear')) { acc *= .26 + .4 * clamp(S.u / 20); top *= .8; }
-  if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .062 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2.8; S.jam = Math.max(0, S.jam - dt); acc *= .8; top *= .56; extra += .6 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
+  if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .062 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2.8; S.jam = Math.max(0, S.jam - dt); acc *= .85; top *= .6; extra += .3 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
   const off = Math.abs(S.lat) > RW + .6; S.off = off; if (off) { top *= .45; extra += S.u > 10 ? 7 : 1; grip = 5; }
   /* 앞으로 가는 힘 */
   let a = st.drive ? thr * acc * Math.max(0, 1 - (S.u / top) ** 2) * (acc < 0 ? 1 : 1) : 0; if (S.u > top) a -= (S.u - top) * .7;
-  a -= slope * (st.drive ? miss('gear') ? F.hill + 9 : F.hill : 0) * 3.1; a -= .35 + S.u * .035 + extra; if (brk) a -= 17;
+  { const h = (st.drive ? miss('gear') ? F.hill + 9 : F.hill : 0) * 3.1; a -= slope * (slope < 0 ? Math.min(9.8, h) : h); } a -= .35 + S.u * .035 + extra + (thr || S.u < .5 || miss('bear') ? 0 : 1.9);   // 엑셀을 떼면 엔진 브레이크 if (brk) a -= 17;
   if (slope > .02 && thr && st.drive && !S.jam) { const lo = (fuel === 'gas' ? 15 : 25) * (miss('gear') ? .2 : 1) * (miss('bear') ? .5 : 1) * (miss('dieMix') ? .5 : 1); if (S.u < lo) a = Math.max(a, (lo - S.u) * .9); }          // 느려져도 멈추지는 않고 올라감
   S.u += a * dt; if (S.u < 0) S.u = brk && !thr && go && st.drive ? Math.max(S.u, -4) : 0; if (brk && !thr && go && st.drive && S.u <= .2) S.u = Math.max(-4, S.u - 5 * dt + a * 0);
   /* 방향 바꾸기 */
@@ -283,7 +283,8 @@ function drive(dt) {
   if (noDiff) { grip = .4; yawK = .6; S.u -= 7.5 * dt; if (S.u > 15) S.spin = damp(S.spin, Math.sign(S.steer) * Math.min(3.4, (S.u - 11) * .24), 3.2, dt); } else S.spin = damp(S.spin, 0, 3, dt);
   const yaw = S.steer * Math.min(1.75 * clamp(Math.abs(S.u) / 7), 17.5 / Math.max(6, S.u)) * Math.sign(S.u || 1) * yawK + S.spin * (.8 + .35 * Math.sin(perfT * 7));
   const wx = Math.sin(S.h) * S.u + Math.cos(S.h) * S.w, wz = Math.cos(S.h) * S.u - Math.sin(S.h) * S.w; S.h += yaw * dt;
-  const sn = Math.sin(S.h), cs = Math.cos(S.h); let u = wx * sn + wz * cs, w = wx * cs - wz * sn; const w0 = w; w *= Math.exp(-grip * dt); S.nb = Math.max(0, (S.nb || 0) - dt); if (!noDiff && S.u > 0 && !S.nb) u += Math.abs(w0 - w) * .55; S.u = S.u < 0 ? -Math.hypot(u, 0) : u; S.w = w;
+  const sn = Math.sin(S.h), cs = Math.cos(S.h); let u = wx * sn + wz * cs, w = wx * cs - wz * sn; const w0 = w; w *= Math.exp(-grip * dt); S.nb = Math.max(0, (S.nb || 0) - dt); if (!noDiff && S.u > 0 && !S.nb) u = Math.max(u, Math.min(u + Math.abs(w0 - w) * .55, Math.sqrt(Math.max(0, u * u + w0 * w0 - w * w))));   // 방향만 바뀔 뿐, 핸들을 돌린다고 빨라지지는 않음
+  S.u = S.u < 0 ? -Math.hypot(u, 0) : u; S.w = w;
   S.slip = Math.abs(S.w); const slide = S.slip > 2.3 && S.u > 7;
   S.x += (sn * S.u + cs * S.w) * dt; S.z += (cs * S.u - sn * S.w) * dt;
   /* 트랙 위 위치 */
@@ -379,7 +380,7 @@ $('#back').onclick = () => respawn();
 function respawn() { if (!S || S.end || S.t < 0) return; const p = P[S.i]; S.x = p.x; S.z = p.z; S.h = p.h; S.u = S.w = S.spin = 0; }
 /* 결과 */
 function finish() {
-  S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; if (!best[fuel] || S.t < best[fuel].t) best[fuel] = rec; try { localStorage.setItem('car-race-best', JSON.stringify(best)); } catch { }
+  S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; if (!best[fuel] || S.t < best[fuel].t) best[fuel] = rec; try { localStorage.setItem('car-race-best2', JSON.stringify(best)); } catch { }
   const my = S; setTimeout(() => {
     if (mode !== 'race' || S !== my) return; tone(0, 0, 0, 0, 0); show('result'); const o = fuel === 'gas' ? 'die' : 'gas', b = best, c = (k, f, low) => { const x = b.gas?.[k], y = b.die?.[k], w = x && y ? (low ? x < y : x > y) ? 0 : 1 : -1; return [x, y].map((v, i) => `<td class="${w === i ? 'w' : ''}">${v ? f(v) : '아직 없음'}</td>`).join(''); };
     $('#res').innerHTML = `<div class="rk r${rk}">${rk}<small>등</small></div><h1>완주했어요!</h1><p class="say">${ok ? '모든 부품이 제자리에서 일했어요.' : `빠진 부품: <b>${st.soft.map(k => k === 'dieMix' ? '알맞은 흡입 기체' : SLOT[FB[k].at].c).join(', ')}</b>. 이 부품까지 갖추면 훨씬 빨라져요.`}<br>${b[o] ? '초록색 칸이 더 뛰어난 쪽이에요. 가솔린은 <b>가속</b>, 디젤은 <b>오르막</b>에서 어떤가요?' : `이번에는 <b>${FUEL[o].n} 자동차</b>로 달려서 가속과 오르막을 비교해 보세요.`}</p>
