@@ -132,8 +132,13 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; 
 const link = n => n === '1' ? SOLO : BASE + '?room=' + room.code;
 $('#q1').innerHTML = qr(SOLO); $('#u1').innerHTML = esc(short(SOLO)).replace(/\//g, '/<wbr>').replace(/\/<wbr>\?/, '/?');
 
-/* 선생님 방: 이미 열려 있으면 새로 만들지 않고 그 화면으로 */
-function openHost() { const w = window.open('', 'car-host'); if (!w) { location.href = '/race/?host'; return; } let here = false; try { here = w.location.pathname.startsWith('/race') && w.location.search.includes('host'); } catch (e) {} if (!here) w.location.href = '/race/?host'; w.focus(); }
+/* 선생님 방: 열려 있으면 그 화면으로 가고, 화면이 넘어가지 않는 브라우저에서는 여기서 이어받음 */
+let win = null;
+function openHost() {
+  if (!room) { win = window.open('/race/?host', '_blank'); if (!win) location.href = '/race/?host'; return; }
+  const here = () => { if (room && room.sg === 'race' && !confirm('지금 경기 중이에요. 여기서 열면 이 경기는 처음부터 다시 해요. 열까요?')) return; location.href = '/race/?host'; };
+  if (!win || win.closed) return here(); win.focus(); setTimeout(() => { if (!document.hidden && document.hasFocus()) here(); }, 400);
+}
 document.addEventListener('click', async e => {
   const h = e.target.closest('#host,[data-host]'); if (h) { e.preventDefault(); return openHost(); }
   const f = e.target.closest('[data-full]'), c = e.target.closest('[data-copy]');
