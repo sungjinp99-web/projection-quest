@@ -61,7 +61,7 @@ h2 .no{display:inline-grid;place-items:center;width:30px;height:30px;border-radi
 .kp b{display:block;font-size:30px;font-weight:900;line-height:1.2}
 .kp span{font-size:14px;color:var(--mute)}
 .win{margin:12px 0 0;background:var(--bg);border-radius:12px;padding:12px 14px;font-weight:700}
-p{word-break:keep-all}
+p,.b,.b small{word-break:keep-all}.join .url{word-break:normal;font-size:17px}
 #stage{position:fixed;inset:0;z-index:50;background:#1d3a8a;color:#fff;display:grid;place-items:center;text-align:center;padding:3vh 3vw}
 #stage .box{display:grid;gap:2.4vh;justify-items:center}
 #stage h2{margin:0;font-size:clamp(28px,5vw,64px);font-weight:900}
@@ -70,7 +70,7 @@ p{word-break:keep-all}
 #stage p{margin:0;font-size:clamp(18px,2.6vw,34px);font-weight:700;word-break:break-all}
 #stage button{position:absolute;top:16px;right:16px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:12px;min-height:48px;padding:6px 18px;font-weight:700;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:70}
-@media(max-width:1080px){.qr{width:180px;height:180px}}
+@media(max-width:1180px){.qr{width:180px;height:180px}.join{gap:16px}.join .b{padding:8px 12px;font-size:15px}.card{padding:18px}}
 @media(max-width:900px){main,.tools{grid-template-columns:1fr}.join{grid-template-columns:1fr;justify-items:center;text-align:center}.kp{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -130,7 +130,7 @@ let room = null;
 function qr(t) { if (!window.qrcode) return '<span style="color:#111;font-size:14px">QR을 만들지 못했어요. 주소를 보여 주세요.</span>'; const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2400); }
 const link = n => n === '1' ? SOLO : BASE + '?room=' + room.code;
-$('#q1').innerHTML = qr(SOLO); $('#u1').textContent = short(SOLO);
+$('#q1').innerHTML = qr(SOLO); $('#u1').innerHTML = esc(short(SOLO)).replace(/\//g, '/<wbr>').replace(/\/<wbr>\?/, '/?');
 
 /* 선생님 방: 이미 열려 있으면 새로 만들지 않고 그 화면으로 */
 function openHost() { const w = window.open('', 'car-host'); if (!w) { location.href = '/race/?host'; return; } let here = false; try { here = w.location.pathname.startsWith('/race') && w.location.search.includes('host'); } catch (e) {} if (!here) w.location.href = '/race/?host'; w.focus(); }
