@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자동차 만들기 레이스 수업 시작</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.ico" sizes="any">
+<link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f9,#0e1420);--card:light-dark(#fff,#172033);--ink:light-dark(#111827,#e8edf6);--mute:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde3ec,#2a3550);--acc:#1d3a8a;--f:#2563eb;--t:#16a34a;--r:#ea580c;--bad:#dc2626}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,a{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+header{background:#1d3a8a;color:#fff;padding:22px 24px 70px}
+header .in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+header h1{margin:0;font-size:clamp(28px,4vw,44px);font-weight:900;line-height:1.1}
+header p{margin:6px 0 0;opacity:.9;font-size:16px}
+header .views{display:flex;gap:6px}
+header .views span{display:inline-block;padding:3px 12px;border-radius:99px;font-size:14px;font-weight:700}
+</style>
+<style>
+main{max-width:1180px;margin:-50px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+.card h2{margin:0 0 4px;font-size:20px;font-weight:900}
+.card .sub{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+#join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+#qr{width:230px;height:230px;background:#fff;border-radius:14px;padding:12px;display:grid;place-items:center;border:1px solid var(--line)}
+#qr svg{width:100%;height:100%}
+.url{font-size:clamp(15px,1.8vw,19px);font-weight:700;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 16px;min-height:48px;font-weight:700;text-decoration:none;cursor:pointer}
+.b.pri{background:#1d3a8a;border-color:#1d3a8a;color:#fff}
+.b.big{min-height:64px;font-size:17px;width:100%;justify-content:flex-start;padding:10px 18px}
+.b.big small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.b.big .ico{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900}
+.tools{display:grid;gap:10px}
+@media(max-width:900px){main{grid-template-columns:1fr}#join{grid-template-columns:1fr;justify-items:center;text-align:center}.btns{justify-content:center}}
+</style>
+<style>
+main{grid-template-columns:repeat(2,minmax(0,1fr))}
+h2 .no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#fff;font-size:16px;margin-right:9px;vertical-align:2px}
+.join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+.qr{width:220px;height:220px;background:#fff;border-radius:14px;padding:12px;display:grid;place-items:center;border:1px solid var(--line)}
+.qr svg{width:100%;height:100%}
+.qr.no{background:var(--bg);border:2px dashed var(--line);color:var(--mute);text-align:center;font-weight:700;font-size:15px;word-break:keep-all}
+.wide{grid-column:1/-1}
+.tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+.b.big{font-size:18px}
+.b.pri{background:#2563eb;border-color:#2563eb}
+.code{margin:0 0 12px;font-size:15px;color:var(--mute)}.code b{display:block;color:#ea580c;font-size:58px;line-height:1.05;font-weight:900;letter-spacing:.05em}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 0}
+.kp div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.kp b{display:block;font-size:30px;font-weight:900;line-height:1.2}
+.kp span{font-size:14px;color:var(--mute)}
+.win{margin:12px 0 0;background:var(--bg);border-radius:12px;padding:12px 14px;font-weight:700}
+p{word-break:keep-all}
+#stage{position:fixed;inset:0;z-index:50;background:#1d3a8a;color:#fff;display:grid;place-items:center;text-align:center;padding:3vh 3vw}
+#stage .box{display:grid;gap:2.4vh;justify-items:center}
+#stage h2{margin:0;font-size:clamp(28px,5vw,64px);font-weight:900}
+#stageQr{background:#fff;border-radius:24px;padding:2.5vh;width:min(56vh,80vw);height:min(56vh,80vw)}
+#stageQr svg{width:100%;height:100%}
+#stage p{margin:0;font-size:clamp(18px,2.6vw,34px);font-weight:700;word-break:break-all}
+#stage button{position:absolute;top:16px;right:16px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:12px;min-height:48px;padding:6px 18px;font-weight:700;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:70}
+@media(max-width:1080px){.qr{width:180px;height:180px}}
+@media(max-width:900px){main,.tools{grid-template-columns:1fr}.join{grid-template-columns:1fr;justify-items:center;text-align:center}.kp{grid-template-columns:1fr 1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>자동차 만들기 레이스 수업</h1><p>수업 시작할 때 이 페이지 하나만 여세요.</p></div>
+  <div class="views"><span style="background:#ea580c">가솔린</span><span style="background:#0f9f83">디젤</span></div>
+</div></header>
+
+<main>
+  <section class="card">
+    <h2><span class="no" style="background:#16a34a">1</span>혼자 하는 게임</h2>
+    <p class="sub">부품이 빠지면 달리다 문제가 생겨요. 까닭을 보고 다시 맞춰요.</p>
+    <div class="join">
+      <div class="qr" id="q1" role="img" aria-label="혼자 하는 게임 QR 코드"></div>
+      <div>
+        <p class="url" id="u1"></p>
+        <div class="btns"><button class="b pri" data-full="1">프로젝터에 크게 띄우기</button><button class="b" data-copy="1">링크 복사</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no" style="background:#ea580c">2</span>친구와 겨루는 반 대회</h2>
+    <p class="sub">6명씩 조별로 달리고, 각 조의 1등이 결승에서 만나요.</p>
+    <div class="join" id="two"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>수업 도구</h2>
+    <p class="sub">눌러서 바로 열어요.</p>
+    <div class="tools">
+      <a class="b big" id="host" href="/race/?host"><span class="ico" style="background:#ea580c">방</span><span><span id="hostT">선생님 방 만들기</span><small id="hostS">조 편성 · 경기 중계 · 순위 · 결승</small></span></a>
+      <a class="b big" href="/race/?solo" target="_blank" rel="noopener"><span class="ico" style="background:#16a34a">혼</span><span>혼자 하는 게임 열기<small>선생님 시연용 · 학생과 똑같은 화면</small></span></a>
+      <a class="b big" href="/engine/" target="_blank" rel="noopener"><span class="ico" style="background:#2563eb">3D</span><span>엔진에서 바퀴까지<small>게임 전에 부품이 하는 일 보기</small></span></a>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <h2>지금 대회 현황</h2>
+    <div id="now"></div>
+  </section>
+</main>
+
+<div id="stage" hidden>
+  <button id="close">닫기 (Esc)</button>
+  <div class="box"><h2 id="stageT"></h2><div id="stageQr"></div><p id="stageU"></p></div>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BASE = location.origin + '/race/', SOLO = BASE + '?solo', short = u => u.replace(/^https?:\/\//, '');
+let room = null;
+function qr(t) { if (!window.qrcode) return '<span style="color:#111;font-size:14px">QR을 만들지 못했어요. 주소를 보여 주세요.</span>'; const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2400); }
+const link = n => n === '1' ? SOLO : BASE + '?room=' + room.code;
+$('#q1').innerHTML = qr(SOLO); $('#u1').textContent = short(SOLO);
+
+/* 선생님 방: 이미 열려 있으면 새로 만들지 않고 그 화면으로 */
+function openHost() { const w = window.open('', 'car-host'); if (!w) { location.href = '/race/?host'; return; } let here = false; try { here = w.location.pathname.startsWith('/race') && w.location.search.includes('host'); } catch (e) {} if (!here) w.location.href = '/race/?host'; w.focus(); }
+document.addEventListener('click', async e => {
+  const h = e.target.closest('#host,[data-host]'); if (h) { e.preventDefault(); return openHost(); }
+  const f = e.target.closest('[data-full]'), c = e.target.closest('[data-copy]');
+  if (f) { const n = f.dataset.full; $('#stageT').textContent = n === '1' ? 'QR을 찍고 혼자 해 보세요' : 'QR을 찍고 대회에 들어오세요'; $('#stageQr').innerHTML = qr(link(n)); $('#stageU').innerHTML = n === '1' ? esc(short(SOLO)) : '대회 번호 ' + room.code; $('#stage').dataset.n = n; $('#stage').hidden = false; $('#close').focus(); try { await document.documentElement.requestFullscreen(); } catch (e) {} }
+  if (c) { try { await navigator.clipboard.writeText(link(c.dataset.copy)); toast('링크를 복사했어요.'); } catch (e) { toast('복사가 막혔어요. 주소를 직접 선택해 복사하세요.'); } }
+});
+const shut = () => { $('#stage').hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+$('#close').onclick = shut; addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+
+/* 선생님 방이 열려 있으면 번호와 현황을 받아서 보여 줌 (가려진 탭은 1분에 한 번만 알려 줄 수 있음) */
+function put(sel, h) { const e = $(sel); if (e.last !== h) { e.last = h; e.innerHTML = h; } }
+function look() {
+  let o = null; try { o = JSON.parse(localStorage.getItem('car-room')); } catch (e) {} room = o && Date.now() - o.at < 90000 ? o : null;
+  if (!room && !$('#stage').hidden && $('#stage').dataset.n === '2') shut();
+  put('#two', room ? `<div class="qr" role="img" aria-label="반 대회 참가 QR 코드">${qr(link('2'))}</div><div><p class="code">대회 번호<b>${esc(room.code)}</b></p><div class="btns"><button class="b pri" data-full="2">프로젝터에 크게 띄우기</button><button class="b" data-copy="2">링크 복사</button></div></div>`
+    : `<div class="qr no">선생님 방을 만들면<br>여기에 QR이 나와요</div><div><p class="sub">먼저 선생님 방을 만드세요. 학생들은 QR을 찍고 이름이나 닉네임을 쓰면 들어와요.</p><div class="btns"><button class="b pri" data-host>선생님 방 만들기</button></div></div>`);
+  $('#hostT').textContent = room ? '선생님 방으로 가기' : '선생님 방 만들기';
+  const S = !room ? '' : room.sg === 'champ' ? '대회 끝' : room.sg === 'race' ? room.tt + ' 경기 중' : room.sg === 'result' ? room.tt + ' 결과 발표' : room.sg === 'lobby' ? '학생 모으는 중' : room.tt + ' 준비 중';
+  put('#now', !room ? '<p class="sub" style="margin:0">아직 열린 대회가 없어요.</p>' : `<div class="kp"><div><b>${room.n}명</b><span>참가한 학생</span></div><div><b>${room.ok}명</b><span>자동차를 다 만든 학생</span></div><div><b>${esc(S)}</b><span>지금 상황</span></div></div>${room.ch ? `<p class="win">🏆 우승: ${esc(room.ch)}</p>` : room.win.length ? `<p class="win">결승에 나가는 학생: ${room.win.map(esc).join(', ')}</p>` : ''}`);
+}
+look(); setInterval(look, 1000); addEventListener('storage', look);
+}
+</script>
+</body>
+</html>
