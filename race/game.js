@@ -265,7 +265,7 @@ addEventListener('pointerup', e => {
 addEventListener('pointercancel', () => { if (drag?.g) drag.g.remove(); drag = null; });
 $('#tray').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sel = sel === c.dataset.id ? null : c.dataset.id; draw(); $('.slot').focus(); } });
 $('#slots').addEventListener('click', e => { const s = e.target.closest('.slot'); if (!s) return; const i = +s.dataset.i; if (sel) place(i, sel); else if (put[i]) take(i); else focusSlot(i); });
-$('#slots').addEventListener('pointerover', e => { const s = e.target.closest('.slot'); if (s && e.pointerType !== 'touch' && !drag && +s.dataset.i !== hov) focusSlot(+s.dataset.i); });
+$('#slots').addEventListener('pointermove', e => { if (!e.movementX && !e.movementY) return; const s = e.target.closest('.slot'); if (s && e.pointerType !== 'touch' && !drag && +s.dataset.i !== hov) focusSlot(+s.dataset.i); });
 $('#slots').addEventListener('pointerleave', () => { if (!drag) focusSlot(-1); });
 $$('.fuel').forEach(b => { b.onclick = () => { fuel = b.dataset.f; openPaint(() => openBuild(false), goMenu); }; b.onpointerenter = b.onfocus = () => { if (mode === 'menu') setFuel(b.dataset.f); }; });
 $$('.lv').forEach(b => { b.onclick = () => { level = b.dataset.l; $$('.lv').forEach(q => q.setAttribute('aria-pressed', q === b)); }; });
@@ -517,7 +517,7 @@ function tick(dt, drawIt = true, real = 0) {
   if (mode === 'build') {
     st = judge(); parts(dt, st, st.piston ? 5 : 0, st.drive ? 3 : 0);
     slotG.forEach(g => { if (g.t !== undefined && g.t < 1) { g.t = Math.min(1, g.t + dt * 2.6); g.position.y = (1 - ease(g.t)) * .7; } });
-    ctl.target.lerp(tgt, 1 - Math.exp(-4 * dt)); const d = (cam.aspect < .8 ? 8.8 : 5.9) * far, o = cam.position.clone().sub(ctl.target); if (!ctlUse) o.setLength(damp(o.length(), d, 4, dt)); cam.position.copy(ctl.target).add(o); ctl.update();
+    ctl.target.lerp(tgt, 1 - Math.exp(-4 * dt)); const fit = W > 620 ? clamp(5.4 / (.768 * (W - $('#slots').offsetWidth) / H), 5.9, 9) : 8.8, d = (far < 1 ? 5.9 : fit) * far, o = cam.position.clone().sub(ctl.target); if (!ctlUse) o.setLength(damp(o.length(), d, 4, dt)); cam.position.copy(ctl.target).add(o); ctl.update();
     if (W > 620) offset(W > 900 ? 196 : 160, H * (W > 900 ? .13 : .12)); else offset(0, H * .36); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     $$('.mk').forEach((e, i) => { pv.copy(MKP[i]).project(cam); e.style.transform = `translate(${((pv.x + 1) / 2 * W).toFixed(1)}px,${((1 - pv.y) / 2 * H).toFixed(1)}px)`; });
     if (drawIt) { draw3(G); if (pvm) { pvm.rotation.y = perfT * .9; pvm.rotation.x = .3; const r = $('#prev i').getBoundingClientRect(); if (r.width) { pvc.aspect = r.width / r.height; pvc.position.set(0, .35, 4.35); pvc.lookAt(0, 0, 0); pvc.updateProjectionMatrix(); ren.setScissorTest(true); ren.setViewport(r.left, H - r.bottom, r.width, r.height); ren.setScissor(r.left, H - r.bottom, r.width, r.height); ren.render(PV, pvc); ren.setScissorTest(false); ren.setViewport(0, 0, W, H); } } } return;
@@ -556,4 +556,9 @@ $('#lvj').onclick = () => live.enter(); $('#lvh').onclick = () => live.hostOpen(
 let warm = 0; (async () => { await new Promise(q => setTimeout(q, 300)); await Promise.all([pre(R, R), pre(car, R)]); if (mode === 'race') return; const c = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32); c.position.set(-40, 420, 420); c.lookAt(-40, 0, 90); ren.setRenderTarget(t); ren.render(R, c); ren.setRenderTarget(null); warm = 1; })();
 window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get level() { return level; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, cam, PT: P, hit, get RV() { return RV; }, live, N, H0, paint: openPaint, get my() { return my; }, get car() { return car; }, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
 live.boot();
+/* 새 버전이 올라오면 처음 화면에 있을 때 저절로 새로고침 (만들기, 경주, 대회 중에는 기다림) */
+{ const F = ['index.html', 'game.js', 'live.js', 'car.js', 'world.js', 'core.js', 'net.js'], sig = async () => { const t = await Promise.all(F.map(async f => { const r = await fetch('/race/' + f, { method: 'HEAD', cache: 'no-store' }); return r.ok ? r.headers.get('etag') : null; })); return t.every(Boolean) ? t.join() : null; };
+  let v0 = null, due = false, last = 0; const idle = () => mode === 'menu' && !live.on;
+  const check = async () => { if (Date.now() - last < 20000) return; last = Date.now(); try { const v = await sig(); if (!v) return; if (!v0) v0 = v; else if (v !== v0) due = true; } catch { } if (due && idle()) location.reload(); };
+  check(); setInterval(() => { if (due && idle()) location.reload(); }, 1500); setInterval(check, 240000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); addEventListener('focus', check); }
 ren.setAnimationLoop(t => { const r = (t - last) / 1000, dt = Math.min(.1, r); last = t; tick(dt, true, r); });
