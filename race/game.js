@@ -1,6 +1,6 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { THREE, PI, V, mix, clamp, ease, step, damp, mat, glow, add, box, cylX, cylY, cylZ, canvas, text, rng, weld, at, B, FONT } from './core.js';
-import { carShell, wheelG, wheelMats, WH, rival, PAL, KIND, PAT, okLook, lookOf, lookCol } from './car.js';
+import { carShell, wheelG, wheelMats, WH, rival, PAL, KIND, KINDS, PAT, okLook, fitLook, lookOf, lookCol } from './car.js';
 import * as W3 from './world.js';
 import { Live } from './live.js';
 const { R, P, N, H0, HU, HF, RW, EDGE, LAPS, START, near, sun, SUN, lights, gate, clouds } = W3;
@@ -205,9 +205,9 @@ let st = judge();
 
 /* ═════════ 만들기 화면 ═════════ */
 let live = null; const show = m => { mode = m; $('#menu').hidden = m !== 'menu'; $('#build').hidden = m !== 'build'; $('#hud').hidden = m !== 'race'; $('#res').hidden = m !== 'result'; $('#live').hidden = m !== 'live'; $('#paint').hidden = m !== 'paint'; $('#hud').classList.toggle('net', !!live?.on); $('#fb').hidden = $('#pause').hidden = true; if (m !== 'race' && S) S.hold = false; };
-/* 내 차 꾸미기: 모양, 색, 무늬는 세 글자(예: '010'), 번호판은 닉네임. 태블릿에 기억해 둠 */
-const DEFL = { gas: '011', die: '151' }; let my = {}, skinKey = ''; try { const o = JSON.parse(localStorage.getItem('car-look')); if (o) my = { l: okLook(o.l) ? o.l : '', n: String(o.n || '').slice(0, 8) }; } catch { }
-const myLook = (f = fuel) => my.l || DEFL[f] || DEFL.gas, keepLook = () => { try { localStorage.setItem('car-look', JSON.stringify(my)); } catch { } };
+/* 내 차 꾸미기: 모양, 색, 무늬는 세 글자(예: '011'). 모양은 엔진마다 따로, 색과 무늬는 같이 기억, 번호판은 닉네임. 태블릿에 기억해 둠 */
+const DEFL = { gas: '011', die: '151' }; let my = {}, skinKey = ''; try { const o = JSON.parse(localStorage.getItem('car-look')); if (o) my = { k: o.k || {}, c: '', p: '', n: String(o.n || '').slice(0, 8) }; if (okLook(o.l)) Object.assign(my, { c: o.l[1], p: o.l[2] }); if (/^[0-9ab]$/.test(o.c)) my.c = o.c; if (/^[0-3]$/.test(o.p)) my.p = o.p; } catch { }
+const myLook = (f = fuel) => { const d = DEFL[f] || DEFL.gas, k = my.k?.[f]; return (KINDS[f]?.includes(k) ? k : d[0]) + (my.c || d[1]) + (my.p || d[2]); }, keepLook = () => { try { localStorage.setItem('car-look', JSON.stringify(my)); } catch { } };
 function skin(f, plain) {                                          // plain: 처음 화면에서는 가솔린과 디젤의 기본 모습
   fuel = f; const l = plain ? DEFL[f] : myLook(f), n = plain ? FUEL[f].n : (live?.on ? live.plate() : my.n) || FUEL[f].n, key = l + n; if (shell && key === skinKey) return; skinKey = key;
   if (shell) { car.remove(shell); if (warm || perfT > 25) shell.free(); shellM.length = 0; } shell = carShell(l, shellM, n); car.add(shell); shell.traverse(o => { o.renderOrder = 5; });
@@ -227,11 +227,11 @@ function openPaint(done, back, label) {
 }
 function paintUI() {
   const l = lookOf(myLook()), row = (id, arr, k, f) => { $(id).innerHTML = arr.map((x, i) => `<button type="button" data-${k}="${i}" aria-pressed="${l[k] === i}"${f(x, i)}</button>`).join(''); };
-  if (!$('#pk').firstChild) row('#pk', KIND, 'k', x => `><canvas width="${TB.w}" height="${TB.h}"></canvas>${x}`); $$('#pk button').forEach((b, i) => b.setAttribute('aria-pressed', l.k === i));
+  const ks = KINDS[fuel]; if (!$('#pk').firstChild) $('#pk').innerHTML = ks.map(k => `<button type="button" data-k="${k}"><canvas width="${TB.w}" height="${TB.h}"></canvas>${KIND[k]}</button>`).join(''); $$('#pk button').forEach(b => b.setAttribute('aria-pressed', l.k === +b.dataset.k)); $('#pw').textContent = fuel === 'gas' ? '가솔린 엔진은 승용차와 스포츠카에 많이 써요.' : '디젤 엔진은 힘이 세서 크고 무거운 차에 많이 써요.';
   row('#pp', PAT, 'p', (x, i) => `><i class="pt${i}"></i>${x}`); row('#pc', PAL, 'c', x => ` style="--c:${hex(x[0])}" aria-label="${x[1]}" title="${x[1]}">`);
-  const t = l.c.toString(12) + l.p; if ($('#pk').dataset.t !== t || !openPaint.on) { $('#pk').dataset.t = t; openPaint.on = 1; pend = KIND.map((_, i) => [i, `${i}${t}`]); }
+  const t = l.c.toString(12) + l.p; if ($('#pk').dataset.t !== t || !openPaint.on) { $('#pk').dataset.t = t; openPaint.on = 1; pend = ks.map((k, i) => [i, `${k}${t}`]); }
 }
-$('#paint').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const k of ['k', 'c', 'p']) if (b.dataset[k] !== undefined) { const o = lookOf(myLook()); o[k] = +b.dataset[k]; my.l = `${o.k}${o.c.toString(12)}${o.p}`; keepLook(); skin(fuel); if (Math.cos(pang) < .2) pgo = FRONT; const f = b.dataset[k]; paintUI(); $(`#paint [data-${k}="${f}"]`)?.focus({ preventScroll: true }); beep(620, .05, .1, 'square'); return; } });
+$('#paint').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const k of ['k', 'c', 'p']) if (b.dataset[k] !== undefined) { const v = +b.dataset[k]; if (k === 'k') (my.k ||= {})[fuel] = v; else my[k] = v.toString(12); keepLook(); skin(fuel); if (Math.cos(pang) < .2) pgo = FRONT; const f = b.dataset[k]; paintUI(); $(`#paint [data-${k}="${f}"]`)?.focus({ preventScroll: true }); beep(620, .05, .1, 'square'); return; } });
 $('#pn').oninput = e => { my.n = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 8); keepLook(); skin(fuel); pgo = REAR; }; $('#pn').onfocus = () => { pgo = REAR; }; $('#pn').onblur = () => { if (pgo === REAR) setTimeout(() => { if (pgo === REAR && document.activeElement !== $('#pn')) pgo = null; }, 2200); }; $('#pn').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('#pfg').onclick = () => { $('#pn').blur(); pdone(); }; $('#pfb').onclick = () => { $('#pn').blur(); pback(); };
 function openBuild(keep) {
@@ -512,7 +512,7 @@ function tick(dt, drawIt = true, real = 0) {
     if (pend.length && drawIt) { const [i, l] = pend.shift(), c = $$('#pk canvas')[i]; if (c) thumb(c, l); }
     /* 남은 자리에 차가 꽉 차게: 옆모습은 길고 뒷모습은 좁음 */
     const tan = Math.tan(17 * PI / 180), ln = Math.abs(Math.sin(pang)) * 4.7 + Math.abs(Math.cos(pang)) * 2.3, d = clamp(Math.max(ln / 2 / (tan * fw / H) * 1.12 + 1.75, 1.7 / (tan * fh / H) + 1.2), 4.2, 17); pdist = damp(pdist, d, 5, dt);
-    cam.near = .12; cam.fov = 34; cam.position.set(Math.sin(pang) * pdist, .75 + pdist * .27, Math.cos(pang) * pdist); cam.lookAt(0, .78, 0); offset(wide ? (W - fw) / 2 : 0, wide ? 0 : (H - fh) / 2); cam.updateProjectionMatrix(); parts(dt, IDLE, 0, 0); if (drawIt) draw3(G); return;
+    cam.near = Math.max(.12, Math.min(pdist * .48, pdist - 2.9)); cam.fov = 34; cam.position.set(Math.sin(pang) * pdist, .75 + pdist * .27, Math.cos(pang) * pdist); cam.lookAt(0, .78, 0); offset(wide ? (W - fw) / 2 : 0, wide ? 0 : (H - fh) / 2); cam.updateProjectionMatrix(); parts(dt, IDLE, 0, 0); if (drawIt) draw3(G); return;
   }
   if (mode === 'build') {
     st = judge(); parts(dt, st, st.piston ? 5 : 0, st.drive ? 3 : 0);
@@ -544,7 +544,7 @@ await pre(G, G);
 const HV = V(0, 0, 0), FULL = f => [f === 'gas' ? 'mix' : 'air', f === 'gas' ? 'plug' : 'inj', 'piston', 'rod', 'crank', 'fly', 'gear', 'shaft', 'diff', 'bear'];
 const lampSet = t => { const n = t < -3 || t >= 0 ? 0 : t < -2 ? 1 : t < -1 ? 3 : 5; lights.forEach((m, i) => { const g = t >= 0 && t < 4; m.emissive.setHex(g ? 0x19ff5a : 0xff1a10); m.emissiveIntensity = g || i < n ? 5 : 0; }); if (n !== beepN) { if (n > 0) beep(440, .22, .25, 'square'); else if (t >= 0 && t < 1) beep(880, .7, .28, 'square'); beepN = n; } };
 live = Live({ $, $$, P, N, START, LAPS, R, CFG: window.PQ_CONFIG, FB, judge, rival, seat, pairs, focusSlot, openBuild, show, skin, fuel: () => fuel, mode: () => mode, S: () => S, home: () => { goMenu(); }, release: () => { }, goLabel: draw, lamps: lampSet,
-  undress: () => skin(fuel || 'gas', true), paint: openPaint, look: f => myLook(f), okLook, lookCol, setFuelName: f => { fuel = f; },
+  undress: () => skin(fuel || 'gas', true), paint: openPaint, look: f => myLook(f), okLook, fitLook, randLook: f => `${KINDS[f][Math.random() * 4 | 0]}${(Math.random() * 12 | 0).toString(12)}${Math.random() * 4 | 0}`, lookCol, setFuelName: f => { fuel = f; },
   startOnline(f, list, s0, l0) { skin(f); put = FULL(f); put.forEach((id, i) => mount(i, id)); setRV(list); startRace(); const i = (START + s0 + N) % N, p = P[i]; Object.assign(S, { x: p.x + p.tz * l0, z: p.z - p.tx * l0, h: p.h, i, prog: s0, lat: l0, t: -3.65, wait: true, rk: list.length + 1 }); $('#hud').classList.remove('intro'); },
   leaveOnline() { tone(0, 0, 0, 0, 0); cfM.visible = false; setRV(BOTS); G.add(car); car.position.set(0, .03, 0); car.rotation.set(0, 0, 0); shell.position.set(0, 0, 0); shell.rotation.set(0, 0, 0); inner.rotation.set(0, 0, 0); pin.visible = false; for (const q in key) key[q] = false; stickEnd(); xrTo = 1; ctl.enabled = false; },
   hostScene(v) { if (v) { setRV([]); G.add(car); pin.visible = false; } else { cfM.visible = false; setRV(BOTS); gate.forEach(m => { m.opacity = 1; m.depthWrite = true; }); } },

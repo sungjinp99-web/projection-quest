@@ -163,6 +163,8 @@ body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bo
 .hr i,#hr i,#rank i{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
 @media(min-width:621px){#build #bhead{right:404px}#bhead h1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;white-space:nowrap}#bhead h1 .home{vertical-align:0}#bhead p{width:fit-content;word-break:keep-all}}
 @media(min-width:621px) and (max-width:900px){#build #bhead{right:332px}}
+#pform #pk{grid-template-columns:1fr 1fr}#pform #pk canvas{max-width:132px}#pw{margin:-4px 0 2px;font-size:16px;color:#ffd27a;word-break:keep-all}
+@media(orientation:landscape) and (min-height:521px) and (max-height:830px){#pform #pk canvas{max-width:104px}#pw{font-size:15px;margin:-2px 0 0}}@media(orientation:portrait),(max-height:520px){#pform #pk{grid-template-columns:repeat(4,1fr)}#pform #pk canvas{max-width:min(100%,120px)}#pw{font-size:15px;margin:0}}@media(max-height:520px){#pform #pk canvas{max-width:72px}#pw{font-size:13px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -187,7 +189,7 @@ body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bo
 <section id="paint" hidden>
   <div id="pform">
     <h1>내 차 꾸미기</h1>
-    <h2>모양</h2><div id="pk"></div>
+    <h2>모양</h2><p id="pw"></p><div id="pk"></div>
     <h2>색깔</h2><div id="pc"></div>
     <h2>무늬</h2><div id="pp"></div>
     <h2><label for="pn" id="pnl">번호판에 넣을 닉네임</label></h2><input id="pn" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="예: 번개민수">
