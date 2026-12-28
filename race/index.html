@@ -131,6 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
  #trb{top:22%}#res th,#res td{padding:9px 6px;font-size:15px}
 }
 #hud.done>.btn,#hud.done #pad,#hud.done #help{display:none!important}
+#tkc{margin:-4px 0 2px;font-size:13px;opacity:.85}#tkc a{color:inherit}
 #pause{position:fixed;inset:0;z-index:25;display:grid;align-content:safe center;justify-items:center;gap:10px;padding:20px;overflow:auto;background:rgba(10,15,26,.78)}#pause h2{margin:0 0 8px;font-size:38px}#pause .btn{width:min(330px,88vw);min-height:54px;font-size:19px}#turn{display:none}.set .full{margin-left:14px;color:#a9b7ce}#bhead .home{pointer-events:auto;min-height:36px;padding:0 12px;margin-right:12px;font-size:15px;vertical-align:3px}
 @media(max-height:520px){#pause{grid-template-columns:auto auto;gap:9px 12px}#pause h2{grid-column:1/-1;font-size:26px;margin:0}#pause .btn{width:260px;min-height:44px;font-size:16px}}@media(orientation:portrait){.touch #turn{display:block;color:#ffd27a}}
 @media(max-height:520px){#res{gap:8px;padding:10px 16px;align-content:start}.rk{width:58px;height:58px;font-size:38px;line-height:54px;border-width:3px}.rk small{font-size:14px}#res h1{font-size:22px}#res .say{font-size:14px;line-height:1.4}#res table{font-size:14px}#res th,#res td{padding:5px 10px}#res thead th{font-size:15px}#res .now td{font-size:18px}#res .btn{min-height:40px;font-size:15px}#hint{left:calc(100% + 10px);bottom:42%;transform:none}}
@@ -179,6 +180,7 @@ body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bo
   <p>엔진을 고르고, 부품을 맞춰 자동차를 만든 다음 트랙을 달려요.</p>
   <div class="set"><span>상대 차 실력</span><button class="lv" data-l="e" aria-pressed="false">쉬움</button><button class="lv" data-l="n" aria-pressed="true">보통</button><button class="lv" data-l="h" aria-pressed="false">어려움</button><button id="ql">화질</button></div>
   <div class="set"><span>트랙</span><button class="tk" data-t="isl">섬 트랙</button><button class="tk" data-t="hwj">지도중 ↔ 화정역</button></div>
+  <p id="tkc" hidden>화정동을 실제 크기로 옮긴 2.4km 한 바퀴 · 지도 자료 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 기여자</a></p>
   <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">가상 스틱</button><button class="ct" data-c="keys">방향 버튼</button><button class="full">전체 화면</button></div>
   <p id="turn">태블릿을 가로로 돌리면 더 크게 보여요</p>
   <div class="set"><button id="lvj">반 대회 참가하기</button><button id="lvh">선생님: 대회 열기</button></div>
