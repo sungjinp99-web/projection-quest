@@ -26,10 +26,10 @@ export function Live(A) {                                         // A: 게임�
   function enter(c0 = '') {                                       // 이름 넣고 들어가기
     A.show('live'); box.className = 'st'; const m = store('car-live') || {};
     ui(`<div class="pan"><h1>반 대회 참가</h1><label>대회 번호<input id="lc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="선생님 화면의 숫자 4개" value="${esc(c0 || m.code || '')}"></label><label>이름 또는 닉네임<input id="ln" maxlength="8" autocomplete="off" placeholder="예: 번개민수" value="${esc(m.n || '')}"></label><p class="er" id="le"></p><button class="btn pri" id="lj">들어가기</button><button class="btn" id="lb">처음 화면으로</button></div>`);
-    click('#lb', quit); const go = () => { const c = $('#lc').value.trim(), n = clean($('#ln').value); if (!/^\d{4}$/.test(c)) return $('#le').textContent = '대회 번호는 숫자 4개예요.'; if (!n) return $('#le').textContent = '이름이나 닉네임을 써 주세요.'; if (/^\d+$/.test(n)) return $('#le').textContent = '학번 말고 이름이나 닉네임을 써 주세요.'; join(c, n); }; click('#lj', go); box.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') go(); }; ($('#lc').value ? $('#ln') : $('#lc')).focus();
+    click('#lb', () => { const m = store('car-live'); if (m) store('car-live', { ...m, out: 1 }); quit(); }); const go = () => { const c = $('#lc').value.trim(), n = clean($('#ln').value); if (!/^\d{4}$/.test(c)) return $('#le').textContent = '대회 번호는 숫자 4개예요.'; if (!n) return $('#le').textContent = '이름이나 닉네임을 써 주세요.'; if (/^\d+$/.test(n)) return $('#le').textContent = '학번 말고 이름이나 닉네임을 써 주세요.'; join(c, n); }; click('#lj', go); box.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') go(); }; ($('#lc').value ? $('#ln') : $('#lc')).focus();
   }
   function join(c, n) {
-    const m = store('car-live') || {}; L.me = { id: m.code === c && m.id ? m.id : rid(), n, f: m.code === c ? m.f || null : null }; store('car-live', { code: c, n, id: L.me.id, f: L.me.f }); L.on = true; L.host = false; L.st = null; code = c; net?.close(); net = Net(CFG.url, CFG.key, c); net.onstate = () => draw(); net.sub('down', got, hello); clearInterval(L.iv); L.tries = 0; L.iv = setInterval(() => { if (!mine() && !L.st?.x?.includes(L.me.id)) { L.tries++; hello(); draw(); } }, 3500); draw();
+    const m = store('car-live') || {}; L.me = { id: m.code === c && m.id ? m.id : rid(), n, f: m.code === c ? m.f || null : null }; store('car-live', { code: c, n, id: L.me.id, f: L.me.f, at: Date.now() }); L.on = true; L.host = false; L.st = null; code = c; net?.close(); net = Net(CFG.url, CFG.key, c); net.onstate = () => draw(); net.sub('down', got, hello); clearInterval(L.iv); L.tries = 0; L.iv = setInterval(() => { if (!mine() && !L.st?.x?.includes(L.me.id)) { L.tries++; hello(); draw(); } }, 3500); draw();
   }
   const look = () => A.look(L.me.f || A.fuel()), hello = () => net.post('up', { t: 'join', id: L.me.id, n: L.me.n, f: L.me.f, l: look() });
   function got(m) {
@@ -50,7 +50,7 @@ export function Live(A) {                                         // A: 게임�
   L.repaint = () => { A.setFuelName(L.me.f || mine()?.[3] || 'gas'); A.paint(() => { hello(); back(); }, () => { hello(); back(); }, '다 꾸몄어요'); };
   L.ready = () => {                                               // 조립 검사: 다 맞아야 출전
     const j = A.judge(), bad = j.stop || j.soft[0]; if (bad) { const f = A.FB[bad]; $('#lvm').innerHTML = `<b>${f.at + 1}번 자리를 다시 봐요</b><span>${f.h}</span>`; $('#lvm').hidden = false; clearTimeout(L.tm); L.tm = setTimeout(() => { $('#lvm').hidden = true; }, 5200); A.focusSlot(f.at); return; }
-    L.me.f = A.fuel(); store('car-live', { code, n: L.me.n, id: L.me.id, f: L.me.f }); hello(); A.leaveOnline(); A.show('live'); ui.h = ''; draw();
+    L.me.f = A.fuel(); store('car-live', { code, n: L.me.n, id: L.me.id, f: L.me.f, at: Date.now() }); hello(); A.leaveOnline(); A.show('live'); ui.h = ''; draw();
   };
   L.draw = () => { ui.h = ''; draw(); };
   function draw() {
@@ -154,6 +154,6 @@ export function Live(A) {                                         // A: 게임�
   /* 경주 중 내 위치 보내기 */
   L.tick = dt => { if (!L.racing) return; const s = A.S(); tick += dt; const n = rem.length + 1, w = s.wait ? 1 : Math.max(1 / 6, (3 * n + 1) / 76); if (tick < w) return; tick = 0; const q = P[s.i]; net.send('u' + L.uk, [L.uk, r2(s.prog + (s.x - q.x) * q.tx + (s.z - q.z) * q.tz), r2(s.lat), r2(s.u, 10), r2(wrap(s.h - P[s.i].h)), s.end ? r2(s.fin) : 0]); };
   L.enter = enter; L.hostOpen = hostOpen; L.info = () => ({ H, hs, clock, st: L.st, net: net?.state, rem, code, cl: cam.l, shot: cam.on?.duel ? cam.on.duel.rank + '위다툼' + (cam.on.duel.won ? '!' : '') : cam.on ? '상위' + cam.on.n : '', kick: () => net?.kick() });
-  L.boot = () => { const q = new URLSearchParams(location.search); if (q.has('solo')) { $('#lvj').parentElement.hidden = true; return false; } if (q.has('host')) return hostOpen(), true; const r = q.get('room'), m = store('car-live'); if (m && m.id && (!r || r === m.code)) return join(m.code, m.n), true; if (r) return enter(r.replace(/\D/g, '').slice(0, 4)), true; if (q.has('join')) return enter(), true; if (store('car-host')) return hostOpen(), true; return false; };
+  L.boot = () => { const q = new URLSearchParams(location.search); if (q.has('solo')) { $('#lvj').parentElement.hidden = true; return false; } if (q.has('host')) return hostOpen(), true; const r = q.get('room'), m = store('car-live'); if (m && m.id && !m.out && Date.now() - (m.at || 0) < 108e5 && (!r || r === m.code)) return join(m.code, m.n), true; if (r) return enter(r.replace(/\D/g, '').slice(0, 4)), true; if (q.has('join')) return enter(), true; if (store('car-host')) return hostOpen(), true; return false; };
   return L;
 }
