@@ -162,7 +162,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <h1>자동차 만들기 레이스</h1>
   <p>엔진을 고르고, 부품을 맞춰 자동차를 만든 다음 트랙을 달려요.</p>
   <div class="set"><span>상대 차 실력</span><button class="lv" data-l="e" aria-pressed="false">쉬움</button><button class="lv" data-l="n" aria-pressed="true">보통</button><button class="lv" data-l="h" aria-pressed="false">어려움</button><button id="ql">화질</button></div>
-  <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">태블릿 패드</button><button class="ct" data-c="keys">태블릿 단추</button><button class="full">전체 화면</button></div>
+  <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">가상 스틱</button><button class="ct" data-c="keys">방향 버튼</button><button class="full">전체 화면</button></div>
   <p id="turn">태블릿을 가로로 돌리면 더 크게 보여요</p>
   <div class="set"><button id="lvj">반 대회 참가하기</button><button id="lvh">선생님: 대회 열기</button></div>
   <div class="fuels">
@@ -190,7 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <div id="uturn" hidden role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#fff"/><circle cx="60" cy="60" r="50" fill="#e3202a"/><path d="M79 92V52a17.500 17.500 0 0 0-35 0v14" fill="none" stroke="#fff" stroke-width="13"/><path d="M22 62h44L44 90z" fill="#fff"/></svg><b>반대 방향이에요</b></div>
 </section>
 
-<section id="pause" hidden role="dialog" aria-label="잠깐 멈춤"><h2>잠깐 멈춤</h2><button class="btn pri" id="go2">계속 달리기</button><button class="btn" id="again">처음부터 다시 달리기</button><button class="btn" id="fix">부품 바꾸러 가기</button><button class="btn" id="ctl">조작: 패드</button><button class="btn full">전체 화면</button><button class="btn home">처음 화면으로</button></section>
+<section id="pause" hidden role="dialog" aria-label="잠깐 멈춤"><h2>잠깐 멈춤</h2><button class="btn pri" id="go2">계속 달리기</button><button class="btn" id="again">처음부터 다시 달리기</button><button class="btn" id="fix">부품 바꾸러 가기</button><button class="btn" id="ctl">조작: 가상 스틱</button><button class="btn full">전체 화면</button><button class="btn home">처음 화면으로</button></section>
 <section id="fb" hidden role="dialog" aria-label="무엇이 잘못됐을까"><h2></h2><div id="chain"></div><p class="why"></p><p class="an"></p><p class="put"></p><div class="bs"><button class="btn pri" id="fb1">부품 바꾸러 가기</button><button class="btn" id="fb2">이대로 계속 달리기 (어려워요)</button></div></section>
 <section id="res" hidden></section>
 <section id="live" hidden></section>

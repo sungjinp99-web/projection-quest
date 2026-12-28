@@ -251,7 +251,7 @@ function startRace() {
   if (!live?.on && RV !== BOTS) setRV(BOTS);
   $('#hud').classList.remove('see', 'done'); $('#hud').classList.add('intro'); fk = null;
   st = judge(); show('race'); R.add(car); ctl.enabled = false; xrTo = 1; focusClear(); const i = (START - 22 + N) % N, p = P[i];
-  S = { x: p.x + p.tz * 2.6, z: p.z - p.tx * 2.6, y: 0, h: p.h, vx: 0, vz: 0, u: 0, w: 0, steer: 0, i, prog: -22, t: -9.2, gear: 1, rk: 4, cam: S ? S.cam : 0, shake: 0, laps: [], lap: 1, slip: 0, spin: 0, heat: 0, jam: 0, said: {}, slipT: 0, slowT: 0, hillT: 0, hillN: 0, hillV: 0, t100: 0, lat: 0, off: false, end: false, pause: false, stuck: 0, pit: 0, roll: 0, rpm: 0, wrong: 0, trouble: {} };
+  S = { x: p.x + p.tz * 2.6, z: p.z - p.tx * 2.6, y: 0, h: p.h, vx: 0, vz: 0, u: 0, w: 0, steer: 0, i, prog: -22, t: -9.2, gear: 1, rk: 4, cam: touch ? +(padMode === 'keys') : S ? S.cam : 0, shake: 0, laps: [], lap: 1, slip: 0, spin: 0, heat: 0, jam: 0, said: {}, slipT: 0, slowT: 0, hillT: 0, hillN: 0, hillV: 0, t100: 0, lat: 0, off: false, end: false, pause: false, stuck: 0, pit: 0, roll: 0, rpm: 0, wrong: 0, trouble: {} };
   if (!live?.on) RV.forEach((r, k) => { r.s = [-6, -13, -22][k]; r.lat = [2.6, -2.6, -2.6][k]; r.u = 0; r.fin = 0; r.b = 0; r.pv = r.tw = r.hit = 0; seat(r); }); $('#heat').hidden = true; $('#trb').innerHTML = ''; $('#msg').textContent = ''; camSet = false; last100 = false; for (const q of puffs) q.t = 0; cfM.visible = flow.visible = arcs.visible = false; skG.count = 0; ski = 0; skG.count = SKN; { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < SKN; i++) skG.setMatrixAt(i, z); skG.instanceMatrix.needsUpdate = true; } raceStartT = perfT; applyPad(); padHint();
 }
 let last100 = false, camSet = false, raceStartT = 0; const focusClear = () => { hov = -1; };
@@ -431,15 +431,15 @@ const KM = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLe
 addEventListener('keydown', e => { if (mode !== 'race' || S.hold) return; if (KM[e.code]) { key[KM[e.code]] = true; e.preventDefault(); } if (e.code === 'KeyR') respawn(); });
 addEventListener('keyup', e => { if (KM[e.code]) key[KM[e.code]] = false; }); addEventListener('blur', () => { for (const k in key) key[k] = false; });
 /* 태블릿: 가상 패드(밀기) 또는 좌우 단추, 가속과 브레이크 */
-const CT = { kb: '키보드', stick: '패드', keys: '단추' }; let picked = false;          // picked: 직접 골랐으면 자동으로 바꾸지 않음
+const CT = { kb: '키보드', stick: '가상 스틱', keys: '방향 버튼' }; let picked = false;          // picked: 직접 골랐으면 자동으로 바꾸지 않음
 const setTouch = v => { touch = v; document.body.classList.toggle('touch', v); };
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch && !picked) setCtl(padMode); }, true); addEventListener('keydown', e => { if (KM[e.code] && touch && !picked) setCtl('kb'); }, true);
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch && !picked) setCtl(mode === 'race' && S ? S.cam === 1 ? 'keys' : 'stick' : padMode); }, true); addEventListener('keydown', e => { if (KM[e.code] && touch && !picked) setCtl('kb'); }, true);
 addEventListener('gesturestart', e => e.preventDefault()); $('#pad').addEventListener('contextmenu', e => e.preventDefault()); $('#pad').addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 const zone = $('#zone'), base = $('#stick'), knob = $('#stick i'); let padMode = 'stick', hinted = 0;
 function padHint() { $('#hint').textContent = S && S.cam ? '좌우로 밀기' : '가고 싶은 쪽으로 밀기'; $('#hint').hidden = hinted > 2; }
-/* 내려다보는 시점은 가상 패드, 뒤에서 보는 시점은 좌우 단추 */
-function applyPad() { const m = S && S.cam === 1 ? 'keys' : padMode; if ($('#pad').className === m) return; $('#pad').className = m; key.left = key.right = false; stickEnd(); }
-function setCtl(m) { setTouch(m !== 'kb'); if (m !== 'kb') padMode = m; applyPad(); $('#ctl').textContent = '조작: ' + CT[m]; $$('.ct').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === m)); for (const q in key) key[q] = false; stickEnd(); padHint(); }
+/* 가상 스틱은 내려다보는 시점, 방향 버튼은 차 뒤에서 보는 시점과 짝 */
+function applyPad() { const m = mode === 'race' && S ? S.cam === 1 ? 'keys' : 'stick' : padMode; if ($('#pad').className === m) return; $('#pad').className = m; key.left = key.right = false; stickEnd(); }
+function setCtl(m) { setTouch(m !== 'kb'); if (m !== 'kb') { padMode = m; const c = +(m === 'keys'); if (mode === 'race' && S && S.cam !== c) { S.cam = c; S.cb = 0; camSet = false; } } applyPad(); $('#ctl').textContent = '조작: ' + CT[m]; $$('.ct').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === m)); for (const q in key) key[q] = false; stickEnd(); padHint(); }
 const pick = m => { picked = true; try { localStorage.setItem('car-race-ctl', m); } catch { } setCtl(m); };
 function stickEnd() { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; base.style.transform = ''; base.classList.remove('on'); }
 function stickMove(e) { const r = base.offsetWidth * .36; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y); if (d > r) { x *= r / d; y *= r / d; } stick.x = x / r; stick.y = -y / r; knob.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
@@ -500,7 +500,7 @@ function tick(dt, drawIt = true, real = 0) {
   sun.target.position.set(S.x + Math.sin(S.h) * 14, S.y, S.z + Math.cos(S.h) * 14); sun.position.copy(sun.target.position).addScaledVector(SUN, 95); if (drawIt) draw3(R);
 }
 const IDLE = { fire: false, piston: false, crank: false, drive: false, spark: false }; let ctlUse = false; ctl.addEventListener('start', () => { ctlUse = true; }); ctl.addEventListener('end', () => { setTimeout(() => { ctlUse = false; }, 1500); }); cv.addEventListener('wheel', () => { ctlUse = true; });
-const nextCam = () => { if (!S || S.pause || S.end || S.hold) return; S.cam = (S.cam + 1) % 2; S.cb = 0; camSet = false; frT.length = 0; frSkip = 30; applyPad(); padHint(); }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return hold(!S.hold); if (S.hold) return; skip(); if (e.code === 'KeyC' && !e.repeat) nextCam(); }); addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) skip(); }); $('#view').onclick = e => { nextCam(); e.currentTarget.blur(); };
+const nextCam = () => { if (!S || S.pause || S.end || S.hold) return; S.cam = (S.cam + 1) % 2; S.cb = 0; camSet = false; frT.length = 0; frSkip = 30; if (touch) setCtl(S.cam === 1 ? 'keys' : 'stick'); else applyPad(); padHint(); }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return hold(!S.hold); if (S.hold) return; skip(); if (e.code === 'KeyC' && !e.repeat) nextCam(); }); addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) skip(); }); $('#view').onclick = e => { nextCam(); e.currentTarget.blur(); };
 setQ(2, touch ? 1 : 0); fuel = ''; setFuel('gas'); G.add(car); xrTo = xr = 1; show('menu'); let last = 0;
 /* 셰이더를 미리 준비: 차고는 지금, 트랙은 메뉴와 조립 화면이 떠 있는 동안 */
 ren.debug.checkShaderErrors = false;
