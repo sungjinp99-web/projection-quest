@@ -40,8 +40,14 @@ export default function hwajeong() {
   const signM = new THREE.MeshBasicMaterial({ map: signT, fog: true });
   /* 글자판 하나: (x, y, z)에 폭 w, 높이 h, 바라보는 방향 a */
   function plate(cell, x, y, z, a, w, h) { const v = cell >= 100, c = v ? cell - 100 : cell, u0 = v ? c / 16 : (c % 4) / 4, u1 = u0 + (v ? 1 / 16 : 1 / 4), v1 = v ? .25 : 1 - (c >> 2) / 16, v0 = v ? 0 : v1 - 1 / 16, cs = Math.cos(a) * w / 2, sn = -Math.sin(a) * w / 2; SG.p.push(x - cs, y - h / 2, z - sn, x + cs, y - h / 2, z + sn, x + cs, y + h / 2, z + sn, x - cs, y + h / 2, z - sn); SG.u.push(u0, v0, u1, v0, u1, v1, u0, v1); SG.i.push(SG.n, SG.n + 1, SG.n + 2, SG.n, SG.n + 2, SG.n + 3); SG.n += 4; }
-  /* 큰 글자판 하나 */
-  function big(t, x, y, z, a, w, h, bg, fg, both) { const m = new THREE.MeshBasicMaterial({ map: text(t, Math.min(1400, Math.round(160 * w / h)), 160, bg, fg, 108), fog: true }); for (const f of both ? [0, PI] : [0]) { const o = add(G, new THREE.PlaneGeometry(w, h), m, x + Math.sin(a + f) * .03, y, z + Math.cos(a + f) * .03); o.rotation.y = a + f; } }
+  /* 큰 글자판도 한 장(2048 x 2048)에 모아 한 번에 그리기. 같은 글자는 칸을 같이 씀 */
+  const bigC = document.createElement('canvas'), BG = { p: [], u: [], i: [], n: 0, x: 0, y: 0, m: new Map() }; bigC.width = bigC.height = 2048; const bigX = bigC.getContext('2d'); bigX.textAlign = 'center'; bigX.textBaseline = 'middle';
+  function big(t, x, y, z, a, w, h, bg, fg, both) {
+    const H0 = 118, W0 = Math.min(1100, Math.round(H0 * w / h)), key = [t, bg, fg, W0].join('|'); let c = BG.m.get(key);
+    if (!c) { if (BG.x + W0 + 4 > 2048) { BG.x = 0; BG.y += H0 + 4; } c = [BG.x, BG.y]; BG.x += W0 + 4; BG.m.set(key, c); bigX.fillStyle = bg; bigX.fillRect(c[0], c[1], W0 + 3, H0 + 3); bigX.fillStyle = fg; bigX.font = `900 80px ${FONT}`; bigX.fillText(t, c[0] + W0 / 2, c[1] + H0 / 2 + 3, W0 - 18); }
+    const u0 = (c[0] + 1) / 2048, u1 = (c[0] + W0 - 1) / 2048, v1 = 1 - (c[1] + 1) / 2048, v0 = 1 - (c[1] + H0 - 1) / 2048;
+    for (const f of both ? [0, PI] : [0]) { const cs = Math.cos(a + f) * w / 2, sn = -Math.sin(a + f) * w / 2, px = x + Math.sin(a + f) * (both ? .17 : .03), pz = z + Math.cos(a + f) * (both ? .17 : .03); BG.p.push(px - cs, y - h / 2, pz - sn, px + cs, y - h / 2, pz + sn, px + cs, y + h / 2, pz + sn, px - cs, y + h / 2, pz - sn); BG.u.push(u0, v0, u1, v0, u1, v1, u0, v1); BG.i.push(BG.n, BG.n + 1, BG.n + 2, BG.n, BG.n + 2, BG.n + 3); BG.n += 4; }
+  }
 
   /* ── 땅 ── */
   const CITY = [0xcccdd1, 0xc3c5ca], TILE = [0xe3d3c0, 0xd8c6b2], GRASS = [0x8fc266, 0x86ba5e], ASP = 0x565b66;
@@ -189,7 +195,7 @@ export default function hwajeong() {
   lots(110, 330, -240, -120, 36, 11, 10, 18, mkApt(42, 0x9aa7b8, 36, 11)); lots(-300, -110, -240, -120, 36, 11, 10, 18, mkApt(42, 0x9aa7b8, 36, 11));   // 은빛마을
   lots(110, 330, 590, 700, 36, 11, 10, 18, mkApt(43, 0x6fb0a0, 36, 11)); lots(-110, 20, 640, 700, 36, 11, 10, 18, mkApt(44, 0xc97b5f, 36, 11));
 
-  const plant = (g, list, m, sh = true) => { const C = new Map(); for (const l of list) { const k = Math.floor((l.x + 20) / 170) + ',' + Math.floor((l.z + 40) / 170); C.has(k) ? C.get(k).push(l) : C.set(k, [l]); } for (const q of C.values()) { const o = many(G, g, q, m); o.castShadow = sh; } };
+  const plant = (g, list, m, sh = true) => { const C = new Map(); for (const l of list) { const k = Math.floor((l.x + 20) / 230) + ',' + Math.floor((l.z + 40) / 230); C.has(k) ? C.get(k).push(l) : C.set(k, [l]); } for (const q of C.values()) { const o = many(G, g, q, m); o.castShadow = sh; } };
   /* ── 가로수(노란 은행나무와 초록 나무), 가로등, 공원 나무 ── */
   const GR = { round: weld([B(.5, 1.9, .5, 0x8b5e3c, 0, .95), B(2.5, 1.7, 2.5, 0x62b055, 0, 2.7), B(1.7, 1, 1.7, 0x74c064, 0, 4)]), gold: weld([B(.45, 2, .45, 0x7a5a3c, 0, 1), B(2.2, 1.9, 2.2, 0xf2bd35, 0, 2.9), B(1.5, 1.1, 1.5, 0xf8cf58, 0, 4.3)]), bush: weld([B(1.5, .8, 1.1, 0x5da552, 0, .4), B(.4, .3, .4, 0xff8fb4, .4, .85, .1), B(.4, .3, .4, 0xffe45e, -.4, .85, -.1)]) }, TR = { round: [], gold: [], bush: [] };
   const open = (x, z, q) => !used.some(([a, b, c]) => c && Math.hypot(x - a, z - b) < c + q);
@@ -218,8 +224,8 @@ export default function hwajeong() {
   { const M = []; for (let k = 0; k < 16; k++) { const x = 380 + (k % 4) * 60 + R2(-20, 20), z = -330 + k * 34 + R2(-20, 20), h = 60 + 62 * Math.exp(-(((k - 6) / 4) ** 2)) + R2(0, 18); M.push(B(90, h * .5, 80, 0x7f9a86, x, h * .25, z), B(62, h * .3, 56, 0x8aa38f, x + 4, h * .6, z), B(34, h * .26, 32, 0xb8b6b2, x + 2, h * .84, z)); } for (let k = 0; k < 40; k++) { const a = k / 40 * PI * 2, x = 20 + Math.cos(a) * 400, z = 230 + Math.sin(a) * 560; if (x > 330 && z < 260) continue; const h = R2(24, 54); M.push(B(R2(24, 40), h, 16, 0xe2ddd6, x, h / 2, z, r() * 3)); } add(G, weld(M), oneM); }
 
   /* ── 모은 것을 한 번에 그리기: 동네를 네모로 나눠 안 보이는 곳은 건너뜀 ── */
-  { const cut = (l, m, sh) => { const C = new Map(), p = V(0, 0, 0); for (const b of l) { p.setFromMatrixPosition(b[2]); const k = Math.floor(p.x / 120) + ',' + Math.floor(p.z / 120); C.has(k) ? C.get(k).push(b) : C.set(k, [b]); } for (const q of C.values()) { const o = add(G, weld(q), m); if (sh) o.castShadow = o.receiveShadow = true; } }; cut(L, oneM, 1); cut(GL, glowM, 0); Q0.mesh(twoM); Q1.mesh(oneM);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(SG.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(SG.u, 2)); g.setIndex(SG.i); g.computeBoundingSphere(); add(G, g, signM); }
+  { const cut = (l, m, sh) => { const C = new Map(), p = V(0, 0, 0); for (const b of l) { p.setFromMatrixPosition(b[2]); const k = Math.floor((p.x + 20) / 190) + ',' + Math.floor((p.z + 60) / 190); C.has(k) ? C.get(k).push(b) : C.set(k, [b]); } for (const q of C.values()) { const o = add(G, weld(q), m); if (sh) o.castShadow = o.receiveShadow = true; } }; cut(L, oneM, 1); cut(GL, glowM, 0); Q0.mesh(twoM); Q1.mesh(oneM);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(SG.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(SG.u, 2)); g.setIndex(SG.i); add(G, g, signM); if (BG.y > 1920) console.warn('간판 칸이 모자라요'); const t = new THREE.CanvasTexture(bigC); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(BG.p, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(BG.u, 2)); e.setIndex(BG.i); add(G, e, new THREE.MeshBasicMaterial({ map: t, fog: true })); }
   fences(G, T, [0xc9d6e4, 0xf4f6f8]); arrows(G, T); const { lights, gate } = startLine(G, T, '지도중 ↔ 화정역 그랑프리');
   boards(G, T, [[...T.f(0, 0), 44], [0, 0, 104], [T.cup[0], T.cup[1], 34], ...[[D0 - 14, 1], [near(147, 92)[0], -1], [near(-90, 400)[0], 1]].map(([i, q]) => { const p = side(i, q * 16); return [p[0], p[2], 24]; }), ...[PIT0 - 30, (PIT0 + PIT1) >> 1, PIT1 + 30].map(i => [P[i].x, P[i].z, 48])]);
   sign(G, T, D0 - 14, '3호선 승강장', 1); sign(G, T, near(147, 92)[0], '화정역 광장', -1); sign(G, T, near(-90, 400)[0], '지도중학교', 1);
