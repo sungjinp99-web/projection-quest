@@ -74,7 +74,7 @@ function autoQ(ms) {                                              // 최근 프�
   if (m < 21.5 || ladI >= LAD.length - 1) { frPrev = 0; frStuck = 0; return; } frPrev = m; frSkip = 20; setQ(LAD[ladI + 1][0], ladI + 1);
 }
 let W = 0, H = 0;
-function draw3(scene) { if (W0.cut) W0.cut.value = cam.position.y > 22 ? 1 : 0; ren.render(scene, cam); }
+function draw3(scene) { if (W0.cut) W0.cut.value = cam.position.y > 22 ? 1 : 0; W0.lod?.(cam.position); ren.render(scene, cam); }
 
 /* ═════════ 부품 모형 ═════════ (엔진: z축 방향으로 실린더 4개) */
 const CZ = [1.66, 1.46, 1.26, 1.06], CY = .34, TH = .06, RL = .175, BORE = .068, FIRE = [0, PI, PI, 0];
@@ -304,14 +304,16 @@ function drive(dt) {
   const F = FUEL[fuel], c = auto ? bot(auto) : stick.id !== null ? { ...key, st: stickSteer() } : key, miss = k => st.soft.includes(k), go = S.t >= 0 && !S.end;
   const p = P[S.i], dirS = Math.sign(Math.cos(S.h - p.h)) || 1, slope = p.s * Math.cos(S.h - p.h);
   let thr = go && c.up ? 1 : 0, brk = c.down ? 1 : 0; if (S.end) { thr = 0; brk = .5; }
-  let inp = c.st ?? ((c.left ? 1 : 0) - (c.right ? 1 : 0)); if (level === 'e' && !live?.on && !auto && go && !st.soft.length && S.u > 5 && Math.cos(S.h - p.h) > .5) { const q = P[(S.i + Math.round(7 + S.u * .5)) % N]; let d = Math.atan2(q.x - S.x, q.z - S.z) - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); inp = clamp(inp + clamp(d * 1.8, -.5, .5) * (1 - Math.abs(inp) * .55), -1, 1); }   // 쉬움: 길 쪽으로 핸들을 조금 도와줌
+  let inp = c.st ?? ((c.left ? 1 : 0) - (c.right ? 1 : 0)); const hk = auto || !go ? 0 : level === 'e' && !live?.on ? 1 : live?.on || level !== 'h' ? W0.help || 0 : 0; if (hk && go && !st.soft.length && S.u > 5 && Math.cos(S.h - p.h) > .5) { const q = P[(S.i + Math.round(7 + S.u * .5)) % N]; let d = Math.atan2(q.x - S.x, q.z - S.z) - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const out = clamp((Math.abs(S.lat) - 3) / 5) * -Math.sign(S.lat) * .35; inp = clamp(inp + (clamp(d * 1.8, -.5, .5) + out * (W0.help ? 1 : 0)) * hk * (1 - Math.abs(inp) * .55), -1, 1); }   // 쉬움과 모퉁이가 많은 트랙: 길 쪽으로 핸들을 조금 도와줌
   S.steer = damp(S.steer, inp, 7, dt);
   let acc = F.acc, top = F.top, grip = 9, yawK = 1, extra = 0;
   if (miss('dieMix')) { acc *= .5; top *= .62; acc *= .55 + .9 * Math.max(0, Math.sin(perfT * 17)); }
   if (miss('fly')) { acc *= Math.sin(perfT * 5.2) > .1 ? 1.35 : -.55; top *= .78; }
   if (miss('gear')) { acc *= .26 + .4 * clamp(S.u / 20); top *= .8; }
   if (miss('bear')) { const load = clamp(S.u / 17); S.heat = clamp(S.heat + (S.u > 3 ? .036 * load * load + .012 * thr : -.16) * dt - (thr ? 0 : .09 * dt)); if (S.heat >= 1) S.jam = 2; S.jam = Math.max(0, S.jam - dt); acc *= .85; top *= .7; extra += .3 + (S.jam ? 14 : 0); if (S.jam) thr = 0; }
-  const off = Math.abs(S.lat) > RW + 1.2; S.off = off; if (off) { top *= .45; extra += S.u > 10 ? 7 : 1; grip = 5; }
+  const off = Math.abs(S.lat) > RW + 1.2; S.off = off; if (off) { if (W0.pave && !P[S.i].sand) { top *= .74; extra += S.u > 14 ? 3 : .5; grip = 7; } else { top *= .45; extra += S.u > 10 ? 7 : 1; grip = 5; } }
+  /* 모퉁이 도우미: 너무 빠르게 들어가면 미리 살짝 늦춰 줌 (어려움에서는 없음) */
+  if (W0.help && go && !auto && S.u > 12 && (live?.on || level !== 'h') && Math.cos(S.h - p.h) > .5) { let lim = 99; for (let j = 3; j < 34; j += 4) lim = Math.min(lim, Math.sqrt(17 / (Math.abs(P[(S.i + j) % N].k) + 1e-4) + 19 * j)); if (S.u > lim) extra += Math.min(11, (S.u - lim) * 2.2); }
   /* 앞으로 가는 힘 */
   let a = st.drive ? thr * acc * Math.max(0, 1 - (S.u / top) ** 2) * (acc < 0 ? 1 : 1) : 0; if (S.u > top) a -= (S.u - top) * .7;
   { const h = (st.drive ? miss('gear') ? F.hill + 9 : F.hill : 0) * 3.1; a -= slope * (slope < 0 ? Math.min(9.8, h) : h); } a -= .35 + S.u * .035 + extra + (thr || S.u < .5 || miss('bear') ? 0 : 1.9); if (brk) a -= 17;
@@ -328,7 +330,7 @@ function drive(dt) {
   S.x += (sn * S.u + cs * S.w) * dt; S.z += (cs * S.u - sn * S.w) * dt;
   /* 트랙 위 위치 */
   const o = S.i; [S.i] = near(S.x, S.z, S.i); let di = S.i - o; if (di > N / 2) di -= N; if (di < -N / 2) di += N; S.prog += di; const q = P[S.i]; S.lat = (S.x - q.x) * q.tz - (S.z - q.z) * q.tx;
-  const eg = (q.e ?? EDGE) - .9; if (Math.abs(S.lat) > eg) { const e = Math.sign(S.lat) * eg; S.x += q.tz * (e - S.lat); S.z -= q.tx * (e - S.lat); S.lat = e; const into = S.u * Math.sin(S.h - q.h) * Math.sign(S.lat); if (into > 0) { if (into > 2) { S.shake = Math.min(1, into * .07); if (!S.hit || S.t - S.hit > .5) { S.hit = S.t; thud(into); } spark(S.x + q.tz * Math.sign(e) * .9, S.y + .5, S.z - q.tx * Math.sign(e) * .9, sn * S.u * .5, 2, cs * S.u * .5, 3); } S.u *= 1 - Math.min(.9, 3.2 * dt + into * .02); S.w *= .4; let d = q.h - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); S.h += clamp(d, -1, 1) * 2.2 * dt; } }
+  const eg = (q.e ?? EDGE) - .9; if (Math.abs(S.lat) > eg) { const e = Math.sign(S.lat) * eg; S.x += q.tz * (e - S.lat); S.z -= q.tx * (e - S.lat); S.lat = e; const into = S.u * Math.sin(S.h - q.h) * Math.sign(S.lat); if (into > 0) { if (into > 2) { S.shake = Math.min(1, into * .07); if (!S.hit || S.t - S.hit > .5) { S.hit = S.t; thud(into); } spark(S.x + q.tz * Math.sign(e) * .9, S.y + .5, S.z - q.tx * Math.sign(e) * .9, sn * S.u * .5, 2, cs * S.u * .5, 3); } S.u *= 1 - Math.min(.9, (W0.pave ? 1.9 : 3.2) * dt + into * (W0.pave ? .012 : .02)); S.w *= .4; let d = q.h - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); S.h += clamp(d, -1, 1) * (W0.pave ? 3.4 : 2.2) * dt; } }
   S.wrong = go && Math.cos(S.h - q.h) < -.3 ? S.wrong + dt : 0;
   /* 몸짓 */
   if (W0.jump) {                                                    // 고가도로 꼭대기를 빠르게 넘으면 잠깐 떠오름
@@ -361,7 +363,7 @@ function hit(ax, az, ah, bx, bz, bh) {                            // 겹치면 [
   const dx = ax - bx, dz = az - bz; if (dx * dx + dz * dz > 24) return null; const A = [Math.sin(ah), Math.cos(ah)], B2 = [Math.sin(bh), Math.cos(bh)]; let best = null;
   for (const [x, z] of [A, [A[1], -A[0]], B2, [B2[1], -B2[0]]]) { const d = dx * x + dz * z, e = [A, B2].reduce((q, f) => q + HL * Math.abs(f[0] * x + f[1] * z) + HWD * Math.abs(f[1] * x - f[0] * z), 0), o = e - Math.abs(d); if (o <= 0) return null; if (!best || o < best[0]) { const k = d < 0 ? -1 : 1; best = [o, x * k, z * k]; } } return best;
 }
-function bump(r, dx, dz, dvx, dvz) { const p = r.p; r.s += dx * p.tx + dz * p.tz; r.lat = clamp(r.lat + dx * p.tz - dz * p.tx, -15, 15); r.u = Math.max(0, r.u + dvx * p.tx + dvz * p.tz); r.pv = clamp(r.pv + dvx * p.tz - dvz * p.tx, -9, 9); seat(r); }
+function bump(r, dx, dz, dvx, dvz) { const p = r.p; r.s += dx * p.tx + dz * p.tz; r.lat = clamp(r.lat + dx * p.tz - dz * p.tx, 2 - (p.e ?? EDGE), (p.e ?? EDGE) - 2); r.u = Math.max(0, r.u + dvx * p.tx + dvz * p.tz); r.pv = clamp(r.pv + dvx * p.tz - dvz * p.tx, -9, 9); seat(r); }
 const crash = (x, z, v, vx, vz) => { thud(v); spark(x, S.y + .6, z, vx * .5, 2, vz * .5, Math.min(16, 4 + v | 0)); };
 function collide() {
   for (let it = 0; it < 3; it++) {
@@ -387,7 +389,7 @@ function rivals(dt) {
     const i = ((START + Math.round(r.s)) % N + N) % N; const gap = r.s - S.prog, K = LV[level].k * (W0.bot ?? 1) * (st.soft.length || S.end ? 1 : level === 'e' ? 1 - clamp((gap - 45) * .004, 0, .2) : level === 'n' ? 1 - clamp((gap - 70) * .002, 0, .14) : 1); let lim = r.v * K; for (let j = 2; j < 46; j += 4) lim = Math.min(lim, Math.sqrt(12.2 * K * K / (Math.abs(P[(i + j) % N].k) + 1e-4) + 2 * 9 * j * .7)); lim *= 1 - clamp(P[i].s * 1.1, 0, .22);
     if (S.t < 0) lim = 0; if (r.fin && r.fin < S.t - 4) lim *= .3; r.u += clamp(lim - r.u, -14 * dt, r.a * K * (1 - (r.u / (r.v * K * 1.18)) ** 2) * dt); r.g.body.brake(r.u > lim + .8 ? 1 : 0); r.s += r.u * dt; if (!r.fin && r.s >= LAPS * N) r.fin = S.t;
     if (S.t > 0) r.b = damp(r.b, 0, .5, dt); if (S.t > .8) for (const q of RV) if (q !== r && Math.abs(q.s - r.s) < 6 && Math.abs(q.lat - r.lat) < 2.4) r.b = clamp(r.b + (r.o >= q.o ? 1 : -1) * dt * 2, -3, 3); if (S.t > .8) { const line = clamp(P[(i + 6) % N].ks * 190, -4.2, 4.2); let dodge = 0; const dg = S.prog - r.s; if (dg > 1 && dg < 13 && r.u > S.u - 1 && Math.abs(S.lat - r.lat) < 2.5) dodge = S.lat > 0 ? -3 : 3; r.dg = damp(r.dg || 0, dodge, 2, dt); r.lat = damp(r.lat, clamp(line + r.o * (1 - Math.abs(line) / 6) + r.b + r.dg, -5.4, 5.4), 1.5, dt); }
-    r.pv *= Math.exp(-4 * dt); r.lat = clamp(r.lat + r.pv * dt, -15, 15); r.tw = damp(r.tw, 0, 5, dt); const a = seat(r); r.g.body.rotation.z = a.k * r.u * .06; r.g.w.forEach(w => { w.s.rotation.x += r.u / .33 * dt; });
+    r.pv *= Math.exp(-4 * dt); { const m = (P[i].e ?? EDGE) - 2; r.lat = clamp(r.lat + r.pv * dt, -m, m); } r.tw = damp(r.tw, 0, 5, dt); const a = seat(r); r.g.body.rotation.z = a.k * r.u * .06; r.g.w.forEach(w => { w.s.rotation.x += r.u / .33 * dt; });
   }
 }
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
@@ -423,10 +425,11 @@ function drawDial() {
 let toastT = 0; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); };
 function hud(dt) {
   if (S.t >= -3.75 && (dialT += dt) > .03) { dialT = 0; drawDial(); } hudT += dt; if (hudT < .07) return; hudT = 0; const intro = S.t < -3.7; $('#hud').classList.toggle('intro', intro); if (intro) return msg(touch ? '화면을 누르면 바로 출발선으로 가요' : '아무 키나 누르면 바로 출발선으로 가요', 1);
-  const all = [{ n: '나', c: lookCol(myLook()), s: S.prog, me: 1, f: S.end ? S.fin : 0 }, ...RV.map(r => ({ n: r.n, c: r.c, s: r.s, f: r.fin }))].sort((a, b) => (a.f && b.f ? a.f - b.f : a.f ? -1 : b.f ? 1 : b.s - a.s)), k = all.findIndex(a => a.me) + 1;
+  const all = [{ n: '나', c: lookCol(myLook()), s: S.prog, me: 1, f: S.end ? S.fin : 0 }, ...RV.map(r => ({ n: r.n, c: r.c, s: r.s, f: r.fin }))].sort((a, b) => (a.f && b.f ? a.f - b.f : a.f ? -1 : b.f ? 1 : b.s - a.s)); if (S.t > 3) { const o = S.ord || []; for (let i = 0; i + 1 < all.length; i++) { const a = all[i], b = all[i + 1]; if (!a.f && !b.f && a.s - b.s < 1.8 && o.indexOf(b.n) >= 0 && o.indexOf(b.n) < o.indexOf(a.n)) { all[i] = b; all[i + 1] = a; i++; } } } S.ord = all.map(a => a.n); const k = all.findIndex(a => a.me) + 1;   // 나란히 달릴 때 순위가 깜빡깜빡 바뀌지 않게 함
+ 
   $('#rank').innerHTML = all.map((a, i) => { const d = (S.prog - a.s) / Math.max(12, S.u); return `<div class="${a.me ? 'me' : ''}"><b>${i + 1}</b><i style="background:${hex(a.c)}"></i><q>${a.n.replace(/[<&]/g, '')}</q><span>${a.me || S.t < 1 ? '' : a.f ? '완주' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '초'}</span></div>`; }).join('');
   if (S.t < 3) S.rk = k; else if (k === S.rk) S.rkW = 0; else { S.rkW = S.rkN === k ? S.rkW + .07 : 0; S.rkN = k; if (S.rkW > .9 && !S.end) { toast(k < S.rk ? `${k}등으로 올라섰어요!` : `${k}등으로 밀렸어요`); S.rk = k; S.rkW = 0; } }
-  $('#lap').innerHTML = `<span><small>바퀴</small> ${clamp(S.lap, 1, LAPS)}/${LAPS}</span><span><small>시간</small> ${fmt(Math.max(0, S.t))}</span>`;
+  $('#lap').innerHTML = `<span>${LAPS > 1 ? `<small>바퀴</small> ${clamp(S.lap, 1, LAPS)}/${LAPS}` : `<small>남은 거리</small> ${(d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d / 10) * 10 + 'm')(clamp(LAPS * N - S.prog, 0, LAPS * N))}`}</span><span><small>시간</small> ${fmt(Math.max(0, S.t))}</span>${W0.spot ? `<span class="sp">${W0.spot(S.i)}</span>` : ''}`;
   const c = mapC; c.clearRect(0, 0, 380, 260); c.drawImage(mapBg, 0, 0); const dot = (x, z, r, col) => { c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(...mp(x, z), r, 0, 7); c.fill(); c.stroke(); }; RV.forEach(r => dot(r.g.position.x, r.g.position.z, 8, hex(r.c))); { const [x, y] = mp(S.x, S.z); c.save(); c.translate(x, y); c.rotate(mr ? PI / 2 - S.h : PI - S.h); c.fillStyle = hex(lookCol(myLook())); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -17); c.lineTo(12, 13); c.lineTo(0, 6); c.lineTo(-12, 13); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   S.trap = !S.end && S.t > 3 && st.drive && !S.jam && (S.u < 1 && (key.up || stick.id !== null) || S.off) ? (S.trap || 0) + .07 : 0; $('#back').classList.toggle('call', S.trap > 3);
   $('#heat').hidden = !st.soft.includes('bear') || !st.drive; $('#heat i').style.width = S.heat * 100 + '%';
@@ -552,7 +555,7 @@ function tick(dt, drawIt = true, real = 0) {
     $$('.mk').forEach((e, i) => { pv.copy(MKP[i]).project(cam); e.style.transform = `translate(${((pv.x + 1) / 2 * W).toFixed(1)}px,${((1 - pv.y) / 2 * H).toFixed(1)}px)`; });
     if (drawIt) { draw3(G); if (pvm) { pvm.rotation.y = perfT * .9; pvm.rotation.x = .3; const r = $('#prev i').getBoundingClientRect(); if (r.width) { pvc.aspect = r.width / r.height; pvc.position.set(0, .35, 4.35); pvc.lookAt(0, 0, 0); pvc.updateProjectionMatrix(); ren.setScissorTest(true); ren.setViewport(r.left, H - r.bottom, r.width, r.height); ren.setScissor(r.left, H - r.bottom, r.width, r.height); ren.render(PV, pvc); ren.setScissorTest(false); ren.setViewport(0, 0, W, H); } } } return;
   }
-  if (mode === 'live') { live.hostTick(dt); W3.worldTick(perfT, dt, live.cars()); sandy(live.cars(), dt); fxTick(dt); sun.target.position.copy(HV); sun.position.copy(HV).addScaledVector(SUN, 95); if (drawIt) draw3(R); return; }
+  if (mode === 'live') { live.hostTick(dt); W3.worldTick(perfT, dt, live.cars()); sandy(live.cars(), dt); fxTick(dt); W3.aimSun(HV.x, HV.y, HV.z); if (drawIt) draw3(R); return; }
   /* 경주 */
   if (S.hold) { if (drawIt) draw3(R); return; }
   if (!S.pause) {
@@ -561,7 +564,7 @@ function tick(dt, drawIt = true, real = 0) {
     if (!S.pause) hud(dt);
   } else parts(dt, st, st.piston || st.fire ? 5 : 0, st.drive ? 4 : 0);
   { const cs = S.pause ? [] : [{ g: car, h: S.h, u: S.u }, ...RV]; W3.worldTick(perfT, dt, cs); sandy(cs, dt); if (W0.coneHit && !S.pause) thud(1.6); } fxTick(dt); if (!S.pause) RV.forEach(r => { r.g.visible = true; }); raceCam(dt); if (S.cam !== 2 || S.pause || S.end) shell.visible = true;
-  sun.target.position.set(S.x + Math.sin(S.h) * 14, S.y, S.z + Math.cos(S.h) * 14); sun.position.copy(sun.target.position).addScaledVector(SUN, 95); if (drawIt) draw3(R);
+  W3.aimSun(S.x + Math.sin(S.h) * 14, S.y, S.z + Math.cos(S.h) * 14); if (drawIt) draw3(R);
 }
 const IDLE = { fire: false, piston: false, crank: false, drive: false, spark: false }; let ctlUse = false; ctl.addEventListener('start', () => { ctlUse = true; }); ctl.addEventListener('end', () => { setTimeout(() => { ctlUse = false; }, 1500); }); cv.addEventListener('wheel', () => { ctlUse = true; });
 const nextCam = () => { if (!S || S.pause || S.end || S.hold) return; S.cam = (S.cam + 1) % 2; S.cb = 0; camSet = false; frT.length = 0; frSkip = 30; if (touch) setCtl(S.cam === 1 ? 'keys' : 'stick'); else applyPad(); padHint(); }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return hold(!S.hold); if (S.hold) return; skip(); if (e.code === 'KeyC' && !e.repeat) nextCam(); }); addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) skip(); }); $('#view').onclick = e => { nextCam(); e.currentTarget.blur(); };
@@ -573,7 +576,7 @@ await pre(G, G);
 /* 반 대회 (live.js)에 내어 주는 기능 */
 const HV = V(0, 0, 0), FULL = f => [f === 'gas' ? 'mix' : 'air', f === 'gas' ? 'plug' : 'inj', 'piston', 'rod', 'crank', 'fly', 'gear', 'shaft', 'diff', 'bear'];
 const lampSet = t => { const n = t < -3 || t >= 0 ? 0 : t < -2 ? 1 : t < -1 ? 3 : 5; lights.forEach((m, i) => { const g = t >= 0 && t < 4; m.emissive.setHex(g ? 0x19ff5a : 0xff1a10); m.emissiveIntensity = g || i < n ? 5 : 0; }); if (n !== beepN) { if (n > 0) beep(440, .22, .25, 'square'); else if (t >= 0 && t < 1) beep(880, .7, .28, 'square'); beepN = n; } };
-live = Live({ reset: () => W0.reset?.(), $, $$, trackNow: () => ({ P, N, START, LAPS, EDGE }), trk: () => trk, TRACKS: W3.TRACKS, setTrack, pickTrack, R, CFG: window.PQ_CONFIG, FB, judge, rival, seat, pairs, focusSlot, openBuild, show, skin, fuel: () => fuel, mode: () => mode, S: () => S, home: () => { goMenu(); }, release: () => { }, goLabel: draw, lamps: lampSet,
+live = Live({ spot: t => t && W0.spot ? W0.spot(((START + Math.round(t.s)) % N + N) % N) : '', reset: () => W0.reset?.(), $, $$, trackNow: () => ({ P, N, START, LAPS, EDGE }), trk: () => trk, TRACKS: W3.TRACKS, setTrack, pickTrack, R, CFG: window.PQ_CONFIG, FB, judge, rival, seat, pairs, focusSlot, openBuild, show, skin, fuel: () => fuel, mode: () => mode, S: () => S, home: () => { goMenu(); }, release: () => { }, goLabel: draw, lamps: lampSet,
   undress: () => skin(fuel || 'gas', true), paint: openPaint, look: f => myLook(f), okLook, fitLook, randLook: f => `${KINDS[f][Math.random() * 4 | 0]}${(Math.random() * 12 | 0).toString(12)}${Math.random() * 4 | 0}`, lookCol, setFuelName: f => { fuel = f; },
   startOnline(f, list, s0, l0) { skin(f); put = FULL(f); put.forEach((id, i) => mount(i, id)); setRV(list); startRace(); const i = (START + s0 + N) % N, p = P[i]; Object.assign(S, { x: p.x + p.tz * l0, z: p.z - p.tx * l0, h: p.h, i, prog: s0, lat: l0, t: -3.65, wait: true, rk: list.length + 1 }); $('#hud').classList.remove('intro'); },
   leaveOnline() { tone(0, 0, 0, 0, 0); cfM.visible = false; setRV(BOTS); G.add(car); car.position.set(0, .03, 0); car.rotation.set(0, 0, 0); shell.position.set(0, 0, 0); shell.rotation.set(0, 0, 0); inner.rotation.set(0, 0, 0); pin.visible = false; for (const q in key) key[q] = false; stickEnd(); xrTo = 1; ctl.enabled = false; },
@@ -584,7 +587,7 @@ live = Live({ reset: () => W0.reset?.(), $, $$, trackNow: () => ({ P, N, START, 
 });
 $('#lvj').onclick = () => live.enter(); $('#lvh').onclick = () => live.hostOpen();
 let warm = 0; (async () => { await new Promise(q => setTimeout(q, 300)); await Promise.all([pre(R, R), pre(car, R)]); if (mode === 'race') return; const c = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32); c.position.set(-40, 420, 420); c.lookAt(-40, 0, 90); ren.setRenderTarget(t); ren.render(R, c); ren.setRenderTarget(null); warm = 1; })();
-window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get level() { return level; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, cam, get PT() { return P; }, get trk() { return trk; }, setTrack, ren, get W() { return W0; }, scene: R, sunAt(l) { sun.target.position.set(...l); sun.position.set(...l).addScaledVector(SUN, 95); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); }, hit, get RV() { return RV; }, live, get N() { return N; }, get H0() { return H0; }, paint: openPaint, get my() { return my; }, get car() { return car; }, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
+window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get level() { return level; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, cam, get PT() { return P; }, get trk() { return trk; }, setTrack, ren, get W() { return W0; }, scene: R, sunAt(l) { W3.aimSun(...l); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); }, hit, get RV() { return RV; }, live, get N() { return N; }, get H0() { return H0; }, paint: openPaint, get my() { return my; }, get car() { return car; }, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
 live.boot();
 /* 새 버전이 올라오면 처음 화면에 있을 때 저절로 새로고침 (만들기, 경주, 대회 중에는 기다림) */
 { const F = ['index.html', 'game.js', 'live.js', 'car.js', 'world.js', 'base.js', 'island.js', 'hwajeong.js', 'hjmap.js', 'core.js', 'net.js'], sig = async () => { const t = await Promise.all(F.map(async f => { const r = await fetch('/race/' + f, { method: 'HEAD', cache: 'no-store' }); return r.ok ? r.headers.get('etag') : null; })); return t.every(Boolean) ? t.join() : null; };

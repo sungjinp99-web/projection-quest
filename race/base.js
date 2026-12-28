@@ -3,9 +3,14 @@ import { THREE, PI, V, step, mat, add, text, canvas, rng, weld, B } from './core
 
 export const RW = 7;
 export const S0 = new THREE.Scene(); S0.fog = new THREE.Fog(0x9bd9f2, 190, 520); S0.background = new THREE.Color(0x9bd9f2);
+/* 그림자가 끝나는 곳을 부드럽게: 멀리서 그림자가 갑자기 생기거나 사라지지 않게 함 */
+{ const c = THREE.ShaderChunk, k = c.shadowmap_pars_fragment, i = k.indexOf('return shadow;'); if (i > 0) c.shadowmap_pars_fragment = k.slice(0, i) + 'vec2 sfE = abs(shadowCoord.xy - .5) * 2.; return mix(shadow, 1., smoothstep(.78, .98, max(sfE.x, sfE.y)));' + k.slice(i + 14); }
 export const SUN = V(-.6, .78, -.34).normalize();
 export const sun = new THREE.DirectionalLight(0xfff3dc, 2.35); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 190 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
 export const hemi = new THREE.HemisphereLight(0xe4f2ff, 0xb9b0c4, 1.75); S0.add(sun, sun.target, hemi);
+/* 해를 따라 옮기되 그림자 칸 단위로만 움직여, 달릴 때 그림자 가장자리가 자글거리지 않게 함 */
+const LX = V(0, 1, 0).cross(SUN).normalize(), LY = V(0, 0, 0).copy(SUN).cross(LX).normalize(), LP = V(0, 0, 0);
+export function aimSun(x, y, z) { const q = sun.shadow.camera.right, t = 2 * q / sun.shadow.mapSize.x, a = Math.round((x * LX.x + y * LX.y + z * LX.z) / t) * t, b = Math.round((x * LY.x + y * LY.y + z * LY.z) / t) * t, c = Math.round((x * SUN.x + y * SUN.y + z * SUN.z) / t) * t; LP.set(0, 0, 0).addScaledVector(LX, a).addScaledVector(LY, b).addScaledVector(SUN, c); sun.shadow.normalBias = Math.max(.03, t * 1.3); sun.target.position.copy(LP); sun.position.copy(LP).addScaledVector(SUN, 95); }
 export const twoM = mat(0xffffff, 0, 1, { vertexColors: true, side: THREE.DoubleSide }), oneM = mat(0xffffff, 0, 1, { vertexColors: true });
 /* 가운데 선: 1m마다 점 하나. height(점들, near)가 높이를 정함 */
 export function track(pts, height, edge = 17) {
@@ -20,9 +25,9 @@ export function track(pts, height, edge = 17) {
 export function Quads(G) { const p = [], c = [], e = new THREE.Color(); return { q(a, b, d, f, col) { p.push(...a, ...b, ...d, ...a, ...d, ...f); e.set(col); for (let i = 0; i < 6; i++) c.push(e.r, e.g, e.b); }, mesh(m) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const o = add(G, g, m); o.receiveShadow = true; return o; } }; }
 /* 같은 물건 여러 개 */
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), _d = new THREE.Color();
-export function many(G, g, list, m = oneM) { const o = new THREE.InstancedMesh(g, m, list.length); list.forEach((l, i) => { const s = l.s ?? 1; o.setMatrixAt(i, M4.compose(V(l.x, l.y, l.z), Q.setFromEuler(E.set(l.p || 0, l.h || 0, 0, 'YXZ')), V(s, s, s))); o.setColorAt(i, _d.set(l.c ?? 0xffffff)); }); o.castShadow = o.receiveShadow = true; G.add(o); return o; }
+export function many(G, g, list, m = oneM) { const o = new THREE.InstancedMesh(g, m, list.length); list.forEach((l, i) => { const s = l.s ?? 1; o.setMatrixAt(i, M4.compose(V(l.x, l.y, l.z), Q.setFromEuler(E.set(l.p || 0, l.h || 0, 0, 'YXZ')), V(s, s, s * (l.sz ?? 1)))); o.setColorAt(i, _d.set(l.c ?? 0xffffff)); }); o.castShadow = o.receiveShadow = true; G.add(o); return o; }
 /* 울타리: 커브 바깥은 빨강과 하양 */
-export function fences(G, T, cols = [0xd9e0e8, 0xf4f6f8]) { const L = []; for (let i = 0; i < T.N - 2; i += 4) if (!T.skip?.(i)) for (const s of [-1, 1]) { const [x, y, z, h] = T.side(i, s * (T.edge + .8), .42), k = T.corner(T.P[i], s) > .4; L.push({ x, y, z, h, p: -Math.atan(T.P[i].s), c: k ? (i >> 2) & 1 ? 0xf0483e : 0xfafaf4 : T.fcol?.(i) || cols[(i >> 2) & 1] }); } many(G, new THREE.BoxGeometry(.62, .86, 3.7), L, mat(0xffffff)); }
+export function fences(G, T, cols = [0xd9e0e8, 0xf4f6f8]) { const L = []; for (let i = 0; i < T.N - 2; i += 4) if (!T.skip?.(i)) for (const s of [-1, 1]) { const [x, y, z, h] = T.side(i, s * (T.edge + .8), .42), k = T.corner(T.P[i], s) > .4; const n = T.side(i + 2, s * (T.edge + .8)), m = T.side(i - 2, s * (T.edge + .8)); L.push({ x, y, z, h, sz: Math.min(1, Math.hypot(n[0] - m[0], n[2] - m[2]) / 4 * 1.02), p: -Math.atan(T.P[i].s), c: k ? (i >> 2) & 1 ? 0xf0483e : 0xfafaf4 : T.fcol?.(i) || cols[(i >> 2) & 1] }); } many(G, new THREE.BoxGeometry(.62, .86, 3.7), L, mat(0xffffff)); }
 /* 뛰는 관중 */
 export const crowdT = { value: 0 }, crowdM = mat(0xffffff, 0, 1, { vertexColors: true }); crowdM.onBeforeCompile = q => { q.uniforms.cT = crowdT; q.vertexShader = 'uniform float cT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{float a=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.23)))*43758.5);transformed.y+=max(0.,sin(cT*(5.+a*4.)+a*30.))*.3*step(.35,a);}'); }; crowdM.customProgramCacheKey = () => 'crowd';
 export const crowdG = weld([B(.5, .7, .4, 0xffffff, 0, .35), B(.36, .36, .36, 0xf0c096, 0, .9), B(.4, .14, .4, 0x3a2c25, 0, 1.12)]), CLOTH = [0xf0483e, 0x3f8fe8, 0xffc933, 0xffffff, 0x3fbf78, 0x9b68dd, 0xff934a];
