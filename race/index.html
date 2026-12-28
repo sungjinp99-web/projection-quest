@@ -165,6 +165,7 @@ body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bo
 @media(min-width:621px) and (max-width:900px){#build #bhead{right:332px}}
 #pform #pk{grid-template-columns:1fr 1fr}#pform #pk canvas{max-width:132px}#pw{margin:-4px 0 2px;font-size:16px;color:#ffd27a;word-break:keep-all}
 @media(orientation:landscape) and (min-height:521px) and (max-height:830px){#pform #pk canvas{max-width:104px}#pw{font-size:15px;margin:-2px 0 0}}@media(orientation:portrait),(max-height:520px){#pform #pk{grid-template-columns:repeat(4,1fr)}#pform #pk canvas{max-width:min(100%,120px)}#pw{font-size:15px;margin:0}}@media(max-height:520px){#pform #pk canvas{max-width:72px}#pw{font-size:13px}}
+#tkw{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,15,26,.72);font-size:30px}#tkw[hidden]{display:none}.tks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:18px;font-weight:700}.tks .btn[aria-pressed=true]{background:#5aa9ff;border-color:#5aa9ff;color:#0b1729}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -177,6 +178,7 @@ body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bo
   <h1>자동차 만들기 레이스</h1>
   <p>엔진을 고르고, 부품을 맞춰 자동차를 만든 다음 트랙을 달려요.</p>
   <div class="set"><span>상대 차 실력</span><button class="lv" data-l="e" aria-pressed="false">쉬움</button><button class="lv" data-l="n" aria-pressed="true">보통</button><button class="lv" data-l="h" aria-pressed="false">어려움</button><button id="ql">화질</button></div>
+  <div class="set"><span>트랙</span><button class="tk" data-t="isl">섬 트랙</button><button class="tk" data-t="hwj">지도중 ↔ 화정역</button></div>
   <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">가상 스틱</button><button class="ct" data-c="keys">방향 버튼</button><button class="full">전체 화면</button></div>
   <p id="turn">태블릿을 가로로 돌리면 더 크게 보여요</p>
   <div class="set"><button id="lvj">반 대회 참가하기</button><button id="lvh">선생님: 대회 열기</button></div>
@@ -185,6 +187,8 @@ body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bo
     <button class="fuel d" data-f="die"><h2>디젤 자동차</h2><b>힘이 센 차</b><span class="bar">가속<i style="--v:66%"></i></span><span class="bar">최고 속도<i style="--v:82%"></i></span><span class="bar">오르막 힘<i style="--v:95%"></i></span></button>
   </div>
 </section>
+
+<div id="tkw" hidden><b>트랙을 짓고 있어요</b></div>
 
 <section id="paint" hidden>
   <div id="pform">

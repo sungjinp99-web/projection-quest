@@ -3,7 +3,10 @@ import { THREE, PI, V, mix, clamp, ease, step, damp, mat, glow, add, box, cylX, 
 import { carShell, wheelG, wheelMats, WH, rival, PAL, KIND, KINDS, PAT, okLook, fitLook, lookOf, lookCol } from './car.js';
 import * as W3 from './world.js';
 import { Live } from './live.js';
-const { R, P, N, H0, HU, HF, RW, EDGE, LAPS, START, near, sun, SUN, lights, gate, clouds } = W3;
+const { R, RW, EDGE, LAPS, sun, SUN } = W3;
+/* 지금 트랙: 고른 것을 기억해 둠. 반 대회에서는 선생님이 고른 트랙을 씀 */
+let trk = 'isl'; try { trk = W3.okTrack(localStorage.getItem('car-track')); } catch { }
+let W0 = W3.useTrack(trk), { P, N, H0, HU, START, near, lights, gate, clouds } = W0;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 
 /* ═════════ 수업 내용: 부품, 자리, 피드백 ═════════ */
@@ -187,7 +190,7 @@ const G = new THREE.Scene(); G.background = new THREE.Color(0x3d5a80);
 /* ═════════ 상태 ═════════ */
 let mode = 'menu', fuel = 'gas', put = Array(10).fill(null), sel = null, hov = -1, order = Object.keys(PART);
 let level = 'n'; const LV = { e: { n: '쉬움', k: .91 }, n: { n: '보통', k: 1 }, h: { n: '어려움', k: 1.07 } };
-const key = {}, best = JSON.parse((() => { try { return localStorage.getItem('car-race-best3') || '{}'; } catch { return '{}'; } })());
+const bests = () => trk === 'isl' ? best : (best[trk] ||= {}), key = {}, best = JSON.parse((() => { try { return localStorage.getItem('car-race-best3') || '{}'; } catch { return '{}'; } })());
 const good = i => put[i] && SLOT[i].ok.includes(put[i]);
 /* 어디까지 힘이 전달되는지 */
 function judge() {
@@ -268,6 +271,9 @@ $('#slots').addEventListener('click', e => { const s = e.target.closest('.slot')
 $('#slots').addEventListener('pointermove', e => { if (!e.movementX && !e.movementY) return; const s = e.target.closest('.slot'); if (s && e.pointerType !== 'touch' && !drag && +s.dataset.i !== hov) focusSlot(+s.dataset.i); });
 $('#slots').addEventListener('pointerleave', () => { if (!drag) focusSlot(-1); });
 $$('.fuel').forEach(b => { b.onclick = () => { fuel = b.dataset.f; openPaint(() => openBuild(false), goMenu); }; b.onpointerenter = b.onfocus = () => { if (mode === 'menu') setFuel(b.dataset.f); }; });
+/* 트랙 단추: 처음 고르면 만드는 데 잠깐 걸려서 안내를 먼저 띄움 */
+const pickTrack = (id, keep, done) => { if (id === trk) { if (keep) setTrack(id, keep); return done?.(); } const w = !W3.hasTrack(id); if (w) $('#tkw').hidden = false; setTimeout(() => { setTrack(id, keep); $('#tkw').hidden = true; done?.(); }, w ? 60 : 0); };
+$$('.tk').forEach(b => { b.onclick = () => pickTrack(b.dataset.t, true); });
 $$('.lv').forEach(b => { b.onclick = () => { level = b.dataset.l; $$('.lv').forEach(q => q.setAttribute('aria-pressed', q === b)); }; });
 $('#ql').onclick = e => { if (qAuto) { qAuto = false; setQ(2); } else if (qual > 0) setQ(qual - 1); else { qAuto = true; setQ(2); } e.currentTarget.blur(); };
 
@@ -328,7 +334,7 @@ function drive(dt) {
   car.position.set(S.x, S.y + .03, S.z); car.rotation.set(0, S.h, 0, 'YXZ'); car.rotation.x = S.pit; const shake = (miss('dieMix') && st.drive ? .012 : 0) + (st.stop && thr && st.stop !== 'shaft' ? .008 : .0015); shell.position.set(0, Math.sin(perfT * 47) * shake, 0); shell.brake(brk && S.t > -4 ? 1 : 0); S.pv = damp(S.pv || 0, clamp(a, -17, 10), 7, dt); const rum = Math.abs(S.lat) > 6.9 && Math.abs(S.lat) < 8.2 && Math.abs(p.ks) > .0075 && S.u > 5; S.rum = rum; const jt = (Math.sin(perfT * 31) + Math.sin(perfT * 23.3)) * .0016 * clamp(S.u / 30) * (rum ? 5 : off ? 4 : 1); shell.position.y += jt; shell.rotation.set(-(S.pv / 17) * .034, 0, S.roll + jt * .6, 'YXZ'); inner.rotation.copy(shell.rotation);
   wheels[0].rotation.y = wheels[1].rotation.y = S.steer * .42; if (S.u > .3 || st.drive) parts(dt, st, S.rpm, S.u / .33, S.steer); else parts(dt, st, S.rpm, 0);
   /* 연기와 자국 */
-  S.pf = (S.pf || 0) + dt; if (S.pf > .045) { S.pf = 0; if ((slide || noDiff) && S.u > 7) for (const e of [-.75, .75]) { const x = S.x - sn * 1.35 + cs * e, z = S.z - cs * 1.35 - sn * e; puff(x, S.y + .3, z, off ? 0xb08a5c : 0xffffff, .75, 1.1); skid(x, S.y, z, Math.atan2(sn * S.u + cs * S.w, cs * S.u - sn * S.w), S.pit, clamp(S.u * .056, .6, 3)); } else if (off && S.u > 4) for (const e of [-.75, .75]) { const x = S.x - sn * 1.4 + cs * e, z = S.z - cs * 1.4 - sn * e; skid(x, S.y, z, S.h, S.pit, 1); if (Math.random() < .6) puff(x, S.y + .25, z, 0xb08a5c, .55, .8); } if (miss('bear') && S.heat > .35) for (const [x, z] of WH) if (Math.random() < S.heat * .5) puff(S.x + cs * x * 1.2 + sn * z, S.y + .4, S.z - sn * x * 1.2 + cs * z, S.heat > .8 ? 0x55504c : 0xcfcac4, .32, .8); if (miss('dieMix') && thr && st.drive) puff(S.x - sn * 2.2 + cs * .4, S.y + .35, S.z - cs * 2.2 - sn * .4, 0x3b3b3d, .4, .9); }
+  S.pf = (S.pf || 0) + dt; if (S.pf > .045) { S.pf = 0; if ((slide || noDiff) && S.u > 7) for (const e of [-.75, .75]) { const x = S.x - sn * 1.35 + cs * e, z = S.z - cs * 1.35 - sn * e; puff(x, S.y + .3, z, off ? W0.dust : 0xffffff, .75, 1.1); skid(x, S.y, z, Math.atan2(sn * S.u + cs * S.w, cs * S.u - sn * S.w), S.pit, clamp(S.u * .056, .6, 3)); } else if (off && S.u > 4) for (const e of [-.75, .75]) { const x = S.x - sn * 1.4 + cs * e, z = S.z - cs * 1.4 - sn * e; skid(x, S.y, z, S.h, S.pit, 1); if (Math.random() < .6) puff(x, S.y + .25, z, W0.dust, .55, .8); } if (miss('bear') && S.heat > .35) for (const [x, z] of WH) if (Math.random() < S.heat * .5) puff(S.x + cs * x * 1.2 + sn * z, S.y + .4, S.z - sn * x * 1.2 + cs * z, S.heat > .8 ? 0x55504c : 0xcfcac4, .32, .8); if (miss('dieMix') && thr && st.drive) puff(S.x - sn * 2.2 + cs * .4, S.y + .35, S.z - cs * 2.2 - sn * .4, 0x3b3b3d, .4, .9); }
   tone(S.rev, S.t < 0 ? (c.up ? 1 : 0) : S.sh ? 0 : thr, slide || noDiff, S.u, off || S.rum);
   /* 기록 */
   if (go) { if (!S.t100 && S.u * 3.6 >= 100) S.t100 = S.t; const d = ((S.i - H0) % N + N) % N; if (d > 12 && d < HU - 5 && S.u > .5) { S.hillV += S.u * dt; S.hillT += dt; } }
@@ -380,8 +386,22 @@ function rivals(dt) {
   }
 }
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-const mapC = $('#map').getContext('2d'), mb = P.reduce((b, p) => [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)], [1e9, -1e9, 1e9, -1e9]), mk = Math.min(330 / (mb[1] - mb[0]), 220 / (mb[3] - mb[2])), mp = (x, z) => [190 + (x - (mb[0] + mb[1]) / 2) * mk, 130 + (z - (mb[2] + mb[3]) / 2) * mk], hex = c => '#' + c.toString(16).padStart(6, '0');
-const mapBg = document.createElement('canvas'); mapBg.width = 380; mapBg.height = 260; { const c = mapBg.getContext('2d'); c.lineJoin = 'round'; for (const [w, s] of [[16, 'rgba(255,255,255,.95)'], [10, '#39414f']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); for (let i = 0; i < N; i += 5) c.lineTo(...mp(P[i].x, P[i].z)); c.closePath(); c.stroke(); } c.lineWidth = 10; c.strokeStyle = '#ffb020'; c.beginPath(); for (let i = H0; i <= H0 + HU; i += 5) c.lineTo(...mp(P[i % N].x, P[i % N].z)); c.stroke(); const p = P[START], q = mp(p.x, p.z); c.fillStyle = '#fff'; c.fillRect(q[0] - 3, q[1] - 12, 6, 24); }
+const mapC = $('#map').getContext('2d'), hex = c => '#' + c.toString(16).padStart(6, '0'), mapBg = document.createElement('canvas'); mapBg.width = 380; mapBg.height = 260; let mb, mk, mr, mp;
+/* 작은 지도: 세로로 긴 트랙은 눕혀서 크게 (왼쪽이 북쪽) */
+function mapMake() {
+  mb = P.reduce((b, p) => [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)], [1e9, -1e9, 1e9, -1e9]); const w = mb[1] - mb[0], h = mb[3] - mb[2], cx = (mb[0] + mb[1]) / 2, cz = (mb[2] + mb[3]) / 2; mr = h > w * 1.25; mk = mr ? Math.min(330 / h, 220 / w) : Math.min(330 / w, 220 / h); mp = mr ? (x, z) => [190 + (z - cz) * mk, 130 - (x - cx) * mk] : (x, z) => [190 + (x - cx) * mk, 130 + (z - cz) * mk];
+  const c = mapBg.getContext('2d'); c.clearRect(0, 0, 380, 260); c.lineJoin = 'round'; for (const [w, s] of [[16, 'rgba(255,255,255,.95)'], [10, '#39414f']]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); for (let i = 0; i < N; i += 5) c.lineTo(...mp(P[i].x, P[i].z)); c.closePath(); c.stroke(); } c.lineWidth = 10; c.strokeStyle = '#ffb020'; let up = false; for (let i = 0; i <= N; i += 3) { const p = P[i % N], q = mp(p.x, p.z), on = p.s > .03; if (on && !up) { c.beginPath(); c.moveTo(...q); } else if (on) c.lineTo(...q); else if (up) c.stroke(); up = on; } if (up) c.stroke();
+  const p = P[START], q = mp(p.x, p.z), [ex, ey] = mp(p.x + p.tz * 12 / mk, p.z - p.tx * 12 / mk), [fx, fy] = mp(p.x - p.tz * 12 / mk, p.z + p.tx * 12 / mk); c.lineWidth = 6; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(ex, ey); c.lineTo(fx, fy); c.stroke();
+}
+/* 트랙마다 디젤 힘을 조금 달리해서 가솔린과 비슷하게 들어오게 함 */
+const DIE0 = { ...FUEL.die }, tune = () => Object.assign(FUEL.die, DIE0, W0.die); tune();
+mapMake();
+/* 트랙 바꾸기 */
+function setTrack(id, keep) {
+  id = W3.okTrack(id); if (keep) { mine0 = id; try { localStorage.setItem('car-track', id); } catch { } } if (id === trk) return; trk = id; W0 = W3.useTrack(id); ({ P, N, H0, HU, START, near, lights, gate, clouds } = W0); mapMake(); tune(); gateO = 1; camSet = false; live?.retrack(); trackUI(); if (warm) { const q = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32), c = P[START]; q.position.set(c.x - 60, 420, c.z + 300); q.lookAt(c.x, 0, c.z - 160); ren.setRenderTarget(t); ren.render(R, q); ren.setRenderTarget(null); t.dispose(); }
+}
+let mine0 = trk;                                                  // 혼자 하기에서 고른 트랙
+const trackUI = () => $$('.tk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === trk)); trackUI();
 const dial = $('#dial').getContext('2d'); let hudT = 0;
 let dialT = 1;
 function drawDial() {
@@ -397,7 +417,7 @@ function hud(dt) {
   $('#rank').innerHTML = all.map((a, i) => { const d = (S.prog - a.s) / Math.max(12, S.u); return `<div class="${a.me ? 'me' : ''}"><b>${i + 1}</b><i style="background:${hex(a.c)}"></i><q>${a.n.replace(/[<&]/g, '')}</q><span>${a.me || S.t < 1 ? '' : a.f ? '완주' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '초'}</span></div>`; }).join('');
   if (S.t < 3) S.rk = k; else if (k === S.rk) S.rkW = 0; else { S.rkW = S.rkN === k ? S.rkW + .07 : 0; S.rkN = k; if (S.rkW > .9 && !S.end) { toast(k < S.rk ? `${k}등으로 올라섰어요!` : `${k}등으로 밀렸어요`); S.rk = k; S.rkW = 0; } }
   $('#lap').innerHTML = `<span><small>바퀴</small> ${clamp(S.lap, 1, LAPS)}/${LAPS}</span><span><small>시간</small> ${fmt(Math.max(0, S.t))}</span>`;
-  const c = mapC; c.clearRect(0, 0, 380, 260); c.drawImage(mapBg, 0, 0); const dot = (x, z, r, col) => { c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(...mp(x, z), r, 0, 7); c.fill(); c.stroke(); }; RV.forEach(r => dot(r.g.position.x, r.g.position.z, 8, hex(r.c))); { const [x, y] = mp(S.x, S.z); c.save(); c.translate(x, y); c.rotate(PI - S.h); c.fillStyle = hex(lookCol(myLook())); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -17); c.lineTo(12, 13); c.lineTo(0, 6); c.lineTo(-12, 13); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+  const c = mapC; c.clearRect(0, 0, 380, 260); c.drawImage(mapBg, 0, 0); const dot = (x, z, r, col) => { c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(...mp(x, z), r, 0, 7); c.fill(); c.stroke(); }; RV.forEach(r => dot(r.g.position.x, r.g.position.z, 8, hex(r.c))); { const [x, y] = mp(S.x, S.z); c.save(); c.translate(x, y); c.rotate(mr ? PI / 2 - S.h : PI - S.h); c.fillStyle = hex(lookCol(myLook())); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -17); c.lineTo(12, 13); c.lineTo(0, 6); c.lineTo(-12, 13); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   S.trap = !S.end && S.t > 3 && st.drive && !S.jam && (S.u < 1 && (key.up || stick.id !== null) || S.off) ? (S.trap || 0) + .07 : 0; $('#back').classList.toggle('call', S.trap > 3);
   $('#heat').hidden = !st.soft.includes('bear') || !st.drive; $('#heat i').style.width = S.heat * 100 + '%';
   const t = Object.keys(S.said).filter(k => FB[k].tip).map(k => `<div>${FB[k].tip}</div>`).join(''); if ($('#trb').innerHTML !== t) $('#trb').innerHTML = t;
@@ -416,7 +436,7 @@ $('#fb1').onclick = $('#fix').onclick = () => { tone(0, 0, 0, 0, 0); openBuild(t
 $('#fb2').onclick = () => { $('#fb').hidden = true; $('#hud').classList.remove('see'); S.pause = false; flow.visible = arcs.visible = false; S.cb = 1.2; xrTo = 1; fk = null; };
 $('#back').onclick = e => { respawn(); e.currentTarget.blur(); };
 function hold(v) { if (live?.on || mode !== 'race' || !S || S.pause || S.end || !!S.hold === v) return; S.hold = v; $('#pause').hidden = !v; if (v) { tone(0, 0, 0, 0, 0); for (const q in key) key[q] = false; stickEnd(); $('#go2').focus({ preventScroll: true }); } }
-function goMenu() { if (live?.on && !live.host) { openBuild(true); ctl.enabled = false; xrTo = 1; show('live'); live.draw(); return; } tone(0, 0, 0, 0, 0); openBuild(true); show('menu'); setFuel(fuel); ctl.enabled = false; xrTo = 1; focusSlot(-1); }
+function goMenu() { if (live?.on && !live.host) { openBuild(true); ctl.enabled = false; xrTo = 1; show('live'); live.draw(); return; } if (trk !== mine0) setTrack(mine0); tone(0, 0, 0, 0, 0); openBuild(true); show('menu'); setFuel(fuel); ctl.enabled = false; xrTo = 1; focusSlot(-1); }
 $('#halt').onclick = e => { e.currentTarget.blur(); hold(true); }; $('#go2').onclick = () => hold(false); $('#again').onclick = () => startRace(); $$('.home').forEach(b => { b.onclick = goMenu; });
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (e.requestFullscreen || e.webkitRequestFullscreen).call(e)?.catch?.(() => { }); }, canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); $$('.full').forEach(b => { b.hidden = !canFull; b.onclick = e => { full(); e.currentTarget.blur(); }; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hold(true); AC?.suspend(); } else if (on && AC) AC.resume(); });
@@ -424,9 +444,9 @@ function respawn() { if (!S || S.end || S.t < 0 || S.pause || S.hold) return; co
 /* 결과 */
 function finish() {
   if (live?.on) { S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; msg('완주!'); live.finish(S.t); return; }
-  S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; if (!best[fuel] || S.t < best[fuel].t) best[fuel] = rec; try { localStorage.setItem('car-race-best3', JSON.stringify(best)); } catch { }
+  S.end = true; S.fin = S.t; S.endT = perfT; confetti(); fanfare(); $('#toast').className = ''; const rk = 1 + RV.filter(r => r.fin && r.fin <= S.t).length, ok = !st.soft.length, rec = { t: S.t, a: S.t100 || null, h: S.hillT ? S.hillV / S.hillT * 3.6 : null, ok }; { const b = bests(); if (!b[fuel] || S.t < b[fuel].t) b[fuel] = rec; } try { localStorage.setItem('car-race-best3', JSON.stringify(best)); } catch { }
   const my = S; setTimeout(() => {
-    if (mode !== 'race' || S !== my) return; tone(0, 0, 0, 0, 0); show('result'); const o = fuel === 'gas' ? 'die' : 'gas', b = best, c = (k, f, low) => { const x = b.gas?.[k], y = b.die?.[k], w = x && y ? (low ? x < y : x > y) ? 0 : 1 : -1; return [x, y].map((v, i) => `<td class="${w === i ? 'w' : ''}">${v ? f(v) : '아직 없음'}</td>`).join(''); };
+    if (mode !== 'race' || S !== my) return; tone(0, 0, 0, 0, 0); show('result'); const o = fuel === 'gas' ? 'die' : 'gas', b = bests(), c = (k, f, low) => { const x = b.gas?.[k], y = b.die?.[k], w = x && y ? (low ? x < y : x > y) ? 0 : 1 : -1; return [x, y].map((v, i) => `<td class="${w === i ? 'w' : ''}">${v ? f(v) : '아직 없음'}</td>`).join(''); };
     $('#res').innerHTML = `<div class="rk r${rk}">${rk}<small>등</small></div><h1>완주했어요!</h1><p class="say">${ok ? '모든 부품이 제자리에서 일했어요.' : `빠진 부품: <b>${st.soft.map(k => k === 'dieMix' ? '알맞은 흡입 기체' : SLOT[FB[k].at].c).join(', ')}</b>. 이 부품까지 갖추면 훨씬 빨라져요.`}<br>${b[o] ? '두 차는 완주 시간이 비슷해요. 대신 잘하는 곳이 달라요. 가솔린은 <b>가속</b>, 디젤은 <b>오르막</b>을 비교해 보세요.' : `이번에는 <b>${FUEL[o].n} 자동차</b>로 달려서 가속과 오르막을 비교해 보세요.`}</p>
     <table><thead><tr><th>가장 좋은 기록</th><th style="color:var(--gas)">가솔린</th><th style="color:var(--die)">디젤</th></tr></thead><tbody><tr class="now"><th>이번 기록 (${LV[level].n})</th><td colspan="2">${fmt(S.fin)}</td></tr><tr><th>완주 시간</th>${c('t', fmt, 1)}</tr><tr><th>출발해서 시속 100km까지</th>${c('a', v => v.toFixed(1) + '초', 1)}</tr><tr><th>오르막 평균 속도</th>${c('h', v => Math.round(v) + ' km/h', 0)}</tr></tbody></table>
     <div class="bs"><button class="btn pri" id="r1">${FUEL[o].n}로 해 보기</button><button class="btn" id="r2">같은 차로 다시 달리기</button><button class="btn" id="r3">부품 바꾸러 가기</button>${ok && rk > 2 && level !== 'e' ? '<button class="btn" id="r4">상대를 쉬움으로 바꿔 달리기</button>' : ''}</div>`; if ($('#r4')) $('#r4').onclick = () => { $('.lv[data-l=e]').click(); startRace(); };
@@ -543,7 +563,7 @@ await pre(G, G);
 /* 반 대회 (live.js)에 내어 주는 기능 */
 const HV = V(0, 0, 0), FULL = f => [f === 'gas' ? 'mix' : 'air', f === 'gas' ? 'plug' : 'inj', 'piston', 'rod', 'crank', 'fly', 'gear', 'shaft', 'diff', 'bear'];
 const lampSet = t => { const n = t < -3 || t >= 0 ? 0 : t < -2 ? 1 : t < -1 ? 3 : 5; lights.forEach((m, i) => { const g = t >= 0 && t < 4; m.emissive.setHex(g ? 0x19ff5a : 0xff1a10); m.emissiveIntensity = g || i < n ? 5 : 0; }); if (n !== beepN) { if (n > 0) beep(440, .22, .25, 'square'); else if (t >= 0 && t < 1) beep(880, .7, .28, 'square'); beepN = n; } };
-live = Live({ $, $$, P, N, START, LAPS, R, CFG: window.PQ_CONFIG, FB, judge, rival, seat, pairs, focusSlot, openBuild, show, skin, fuel: () => fuel, mode: () => mode, S: () => S, home: () => { goMenu(); }, release: () => { }, goLabel: draw, lamps: lampSet,
+live = Live({ $, $$, trackNow: () => ({ P, N, START }), trk: () => trk, TRACKS: W3.TRACKS, setTrack, pickTrack, LAPS, R, CFG: window.PQ_CONFIG, FB, judge, rival, seat, pairs, focusSlot, openBuild, show, skin, fuel: () => fuel, mode: () => mode, S: () => S, home: () => { goMenu(); }, release: () => { }, goLabel: draw, lamps: lampSet,
   undress: () => skin(fuel || 'gas', true), paint: openPaint, look: f => myLook(f), okLook, fitLook, randLook: f => `${KINDS[f][Math.random() * 4 | 0]}${(Math.random() * 12 | 0).toString(12)}${Math.random() * 4 | 0}`, lookCol, setFuelName: f => { fuel = f; },
   startOnline(f, list, s0, l0) { skin(f); put = FULL(f); put.forEach((id, i) => mount(i, id)); setRV(list); startRace(); const i = (START + s0 + N) % N, p = P[i]; Object.assign(S, { x: p.x + p.tz * l0, z: p.z - p.tx * l0, h: p.h, i, prog: s0, lat: l0, t: -3.65, wait: true, rk: list.length + 1 }); $('#hud').classList.remove('intro'); },
   leaveOnline() { tone(0, 0, 0, 0, 0); cfM.visible = false; setRV(BOTS); G.add(car); car.position.set(0, .03, 0); car.rotation.set(0, 0, 0); shell.position.set(0, 0, 0); shell.rotation.set(0, 0, 0); inner.rotation.set(0, 0, 0); pin.visible = false; for (const q in key) key[q] = false; stickEnd(); xrTo = 1; ctl.enabled = false; },
@@ -554,10 +574,10 @@ live = Live({ $, $$, P, N, START, LAPS, R, CFG: window.PQ_CONFIG, FB, judge, riv
 });
 $('#lvj').onclick = () => live.enter(); $('#lvh').onclick = () => live.hostOpen();
 let warm = 0; (async () => { await new Promise(q => setTimeout(q, 300)); await Promise.all([pre(R, R), pre(car, R)]); if (mode === 'race') return; const c = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32); c.position.set(-40, 420, 420); c.lookAt(-40, 0, 90); ren.setRenderTarget(t); ren.render(R, c); ren.setRenderTarget(null); warm = 1; })();
-window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get level() { return level; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, cam, PT: P, hit, get RV() { return RV; }, live, N, H0, paint: openPaint, get my() { return my; }, get car() { return car; }, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
+window.__ok = true; $('#load').remove(); window.__g = { FUEL, tick, startRace, openBuild, setFuel, place, feedback, setQ(q) { qAuto = false; setQ(q); }, set put(v) { put = v; put.forEach((id, i) => mount(i, id)); draw(); }, get S() { return S; }, get st() { return st; }, set auto(v) { auto = v; }, set level(v) { level = v; }, get mode() { return mode; }, get level() { return level; }, hold, get qual() { return qual; }, get lad() { return ladI; }, stick, key, BEST: best, get warm() { return warm; }, info: ren.info, cam, get PT() { return P; }, get trk() { return trk; }, setTrack, ren, get W() { return W0; }, scene: R, sunAt(l) { sun.target.position.set(...l); sun.position.set(...l).addScaledVector(SUN, 95); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); }, hit, get RV() { return RV; }, live, get N() { return N; }, get H0() { return H0; }, paint: openPaint, get my() { return my; }, get car() { return car; }, stop: () => ren.setAnimationLoop(null), run(sec, f = 60) { for (let i = 0; i < sec * f; i++) tick(1 / f, false); tick(1 / f); } };
 live.boot();
 /* 새 버전이 올라오면 처음 화면에 있을 때 저절로 새로고침 (만들기, 경주, 대회 중에는 기다림) */
-{ const F = ['index.html', 'game.js', 'live.js', 'car.js', 'world.js', 'core.js', 'net.js'], sig = async () => { const t = await Promise.all(F.map(async f => { const r = await fetch('/race/' + f, { method: 'HEAD', cache: 'no-store' }); return r.ok ? r.headers.get('etag') : null; })); return t.every(Boolean) ? t.join() : null; };
+{ const F = ['index.html', 'game.js', 'live.js', 'car.js', 'world.js', 'base.js', 'island.js', 'hwajeong.js', 'core.js', 'net.js'], sig = async () => { const t = await Promise.all(F.map(async f => { const r = await fetch('/race/' + f, { method: 'HEAD', cache: 'no-store' }); return r.ok ? r.headers.get('etag') : null; })); return t.every(Boolean) ? t.join() : null; };
   let v0 = null, due = false, last = 0; const idle = () => mode === 'menu' && !live.on;
   const check = async () => { if (Date.now() - last < 20000) return; last = Date.now(); try { const v = await sig(); if (!v) return; if (!v0) v0 = v; else if (v !== v0) due = true; } catch { } if (due && idle()) location.reload(); };
   check(); setInterval(() => { if (due && idle()) location.reload(); }, 1500); setInterval(check, 240000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); addEventListener('focus', check); }
