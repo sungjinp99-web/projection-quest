@@ -396,9 +396,14 @@ function mapMake() {
 /* 트랙마다 디젤 힘을 조금 달리해서 가솔린과 비슷하게 들어오게 함 */
 const DIE0 = { ...FUEL.die }, tune = () => Object.assign(FUEL.die, DIE0, W0.die); tune();
 mapMake();
+/* 그림과 색칠 방법을 미리 그래픽 장치에 올려 두기: 달리다 멈칫하지 않게 */
+function warmTrack() {
+  const q = new THREE.PerspectiveCamera(80, 1, 1, 4000), t = new THREE.WebGLRenderTarget(32, 32), cx = (mb[0] + mb[1]) / 2, cz = (mb[2] + mb[3]) / 2, hid = []; W0.g.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.material?.map) ren.initTexture(o.material.map); });
+  ren.setRenderTarget(t); for (const [y, dz] of [[900, 1], [260, 200]]) { q.position.set(cx, y, cz + dz); q.lookAt(cx, 0, cz); ren.render(R, q); } ren.setRenderTarget(null); t.dispose(); hid.forEach(o => { o.visible = false; });
+}
 /* 트랙 바꾸기 */
 function setTrack(id, keep) {
-  id = W3.okTrack(id); if (keep) { mine0 = id; try { localStorage.setItem('car-track', id); } catch { } } if (id === trk) return; trk = id; W0 = W3.useTrack(id); ({ P, N, H0, HU, START, near, lights, gate, clouds } = W0); mapMake(); tune(); gateO = 1; camSet = false; live?.retrack(); trackUI(); if (warm) { const q = new THREE.PerspectiveCamera(75, 1, 1, 3200), t = new THREE.WebGLRenderTarget(32, 32), c = P[START]; q.position.set(c.x - 60, 420, c.z + 300); q.lookAt(c.x, 0, c.z - 160); ren.setRenderTarget(t); ren.render(R, q); ren.setRenderTarget(null); t.dispose(); }
+  id = W3.okTrack(id); if (keep) { mine0 = id; try { localStorage.setItem('car-track', id); } catch { } } if (id === trk) return; trk = id; W0 = W3.useTrack(id); ({ P, N, H0, HU, START, near, lights, gate, clouds } = W0); mapMake(); tune(); gateO = 1; camSet = false; live?.retrack(); trackUI(); warmTrack();
 }
 let mine0 = trk;                                                  // 혼자 하기에서 고른 트랙
 const trackUI = () => $$('.tk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === trk)); trackUI();
