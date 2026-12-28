@@ -150,6 +150,17 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .btn,.fuel,.box,.slot,.slot .in,.card,.p,.set button,#prev,#map,#heat,#toast,#trb div,#msg.s,#fb .an,#chain span,#res table,#tag,.pt,#here,#rank div,.bar i,#heat i,.slot>i{border-radius:4px}
 .btn.pri{border:0;box-shadow:inset 0 -5px 0 #d98a00}.btn.pri:active{box-shadow:none}.card{border-width:3px}.fuel{border-width:4px;box-shadow:0 7px 0 rgba(0,0,0,.35)}.rk{border-radius:10px}
 .mk{border-radius:5px}#menu h1{text-shadow:0 4px 0 #1b2740,0 0 14px #0f1624}#msg:not(.s){text-shadow:0 6px 0 rgba(15,22,36,.85),0 0 2px #0f1624}
+#paint{position:fixed;inset:0;pointer-events:none}#pform{position:absolute;right:0;top:0;bottom:0;width:min(420px,46vw);display:grid;align-content:safe center;gap:8px;padding:60px 24px 18px;overflow:auto;background:rgba(15,22,36,.93);border-left:3px solid #2b3a5a;pointer-events:auto}
+body:has(#paint:not([hidden])) #snd{right:auto;left:14px}.pbt{position:sticky;bottom:-18px;margin:4px -24px -18px;padding:10px 24px 18px;background:#0f1624}#pform h1{margin:0 0 2px;font-size:32px;letter-spacing:-.02em}#pform h2{margin:8px 0 0;font-size:17px;color:#a9b7ce;font-weight:700}
+#pk,#pp{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#pp{grid-template-columns:repeat(4,1fr)}#pk button{display:grid;justify-items:center;padding:2px 0 7px!important;line-height:1.1}#pk canvas{width:100%;max-width:118px;height:auto;aspect-ratio:1.7}#pk button,#pp button{min-height:48px;padding:0 4px;border:2px solid #40547c;border-radius:4px;background:#182236;font-size:18px;font-weight:700}#pp button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:66px;font-size:15.5px}
+#pform button[aria-pressed=true]{border-color:#ffb020;background:#3a2f16;color:#fff}#pp i{width:38px;height:20px;background-color:#5b6c8e;border-radius:2px}#pp .pt1{background-image:linear-gradient(#fff,#fff);background-size:100% 34%;background-position:50% 50%;background-repeat:no-repeat}#pp .pt2{background-image:linear-gradient(transparent 22%,#fff 22% 40%,transparent 40% 60%,#fff 60% 78%,transparent 78%)}#pp .pt3{background-image:conic-gradient(#fff 25%,transparent 0 50%,#fff 0 75%,transparent 0);background-size:10px 10px}
+#pc{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#pc button{height:44px;border-radius:4px;border:2px solid rgba(255,255,255,.28);background:var(--c)}#pform #pc button[aria-pressed=true]{background:var(--c);border-color:#fff;box-shadow:0 0 0 3px #ffb020}
+#pn{width:100%;height:52px;padding:0 14px;border:2px solid #40547c;border-radius:4px;background:#f7f8fa;color:#1a2333;font:inherit;font-size:22px;font-weight:800;text-align:center}#pn:focus{outline:3px solid #ffb020}#pn:disabled{opacity:.75}.pbt{display:grid;grid-template-columns:auto 1fr;gap:8px}.pbt .btn{min-height:56px;font-size:19px}
+@media(max-height:520px){#pform{width:min(470px,56vw);gap:5px;padding:8px 14px;align-content:start}#pform h1,#pform h2{font-size:0;margin:0;height:0}#pform h2:has(label){display:none}#pk{grid-template-columns:repeat(6,auto)}#pk button{min-height:36px;font-size:12.5px}#pk canvas{max-width:64px}#pp button{min-height:44px;font-size:13px;gap:3px}#pp i{height:13px}#pc button{height:32px}#pn{height:38px;font-size:18px}.pbt{margin:0;padding:0;position:static}.pbt .btn{min-height:42px;font-size:16px}}
+@media(orientation:portrait){#pform{top:auto;left:0;width:auto;max-height:64%;padding:14px 16px;gap:6px;border-left:0;border-top:3px solid #2b3a5a;align-content:start}#pform h1{font-size:24px}#pform h2{margin:4px 0 0;font-size:15px}#pk button{min-height:42px;font-size:14px;padding-bottom:4px!important}#pk{grid-template-columns:repeat(6,1fr);gap:4px}#pp button{min-height:54px;font-size:14px}#pc button{height:36px}#pn{height:46px;font-size:20px}#paint .pbt{margin:0 -16px -14px;padding:8px 16px 14px;bottom:-14px}.pbt .btn{min-height:50px;font-size:17px}}
+@media(orientation:portrait) and (min-width:700px){#pform{padding:20px 60px;max-height:60%;gap:9px}#pform h1{font-size:30px}#pk button{font-size:17px}#pc{grid-template-columns:repeat(12,1fr)}#pc button{height:46px}#paint .pbt{margin:0 -60px -20px;padding:10px 60px 20px;bottom:-20px}}
+@media(orientation:landscape) and (min-height:521px) and (max-height:830px){#pform{padding-top:14px;gap:6px}#pform h1{font-size:26px}#pform h2{margin-top:4px;font-size:15.5px}#pk canvas{max-width:92px}#pk button{font-size:16px;padding-bottom:5px!important}#pc button{height:36px}#pp button{min-height:54px}#pn{height:46px}.pbt .btn{min-height:50px}}
+.hr i,#hr i,#rank i{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -168,6 +179,17 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <div class="fuels">
     <button class="fuel g" data-f="gas"><h2>가솔린 자동차</h2><b>쭉쭉 빨라지는 차</b><span class="bar">가속<i style="--v:92%"></i></span><span class="bar">최고 속도<i style="--v:85%"></i></span><span class="bar">오르막 힘<i style="--v:52%"></i></span></button>
     <button class="fuel d" data-f="die"><h2>디젤 자동차</h2><b>힘이 센 차</b><span class="bar">가속<i style="--v:66%"></i></span><span class="bar">최고 속도<i style="--v:82%"></i></span><span class="bar">오르막 힘<i style="--v:95%"></i></span></button>
+  </div>
+</section>
+
+<section id="paint" hidden>
+  <div id="pform">
+    <h1>내 차 꾸미기</h1>
+    <h2>모양</h2><div id="pk"></div>
+    <h2>색깔</h2><div id="pc"></div>
+    <h2>무늬</h2><div id="pp"></div>
+    <h2><label for="pn" id="pnl">번호판에 넣을 닉네임</label></h2><input id="pn" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="예: 번개민수">
+    <div class="pbt"><button class="btn" id="pfb">뒤로</button><button class="btn pri" id="pfg">다음: 부품 맞추기</button></div>
   </div>
 </section>
 

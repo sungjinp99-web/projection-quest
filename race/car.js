@@ -1,41 +1,77 @@
 /* 블록 자동차: 상자만 쌓아서 만든 스포츠카(가솔린)와 트럭(디젤) */
-import { THREE, PI, mat, add, text, weld, at, B } from './core.js';
+import { THREE, PI, mat, add, canvas, FONT, weld, at, B } from './core.js';
 
 const dim = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 const DK = 0x23272f, GL = 0x2c4258, W = 0xf6f7f2, LT = 0xfff0a8, GY = 0xaab4c0;
 const both = f => [-1, 1].flatMap(s => { const r = f(s); return Array.isArray(r[0]) ? r : [r]; });
-function sport(c) {
-  const d = dim(c, .74), h = dim(c, .88); return [
-    B(1.3, .36, 4.1, d, 0, .4), ...both(s => [B(.24, .36, 1.84, d, s * .78, .42), B(.24, .3, .32, d, s * .78, .5, 1.94), B(.24, .3, .32, d, s * .78, .5, -1.94)]),
-    B(1.8, .2, 4.2, c, 0, .8), B(1.66, .06, 1.1, h, 0, .93, 1.36), B(1.66, .06, .62, h, 0, .93, -1.76),
+/* 고를 수 있는 색, 모양, 무늬 */
+export const PAL = [[0xe0282e, '빨강'], [0xf0480a, '주황'], [0xf5b800, '노랑'], [0x93cc1f, '연두'], [0x1a9a55, '초록'], [0x0a8f7a, '청록'], [0x34a8f2, '하늘'], [0x1b52d6, '파랑'], [0x8240dc, '보라'], [0xf268a8, '분홍'], [0xf1f4f7, '하양'], [0x2f3541, '검정']];
+export const KIND = ['스포츠카', '트럭', 'SUV', '승합차', '경주차', '클래식카'], PAT = ['없음', '한 줄', '두 줄', '체크'];
+export const okLook = l => typeof l === 'string' && /^[0-5][0-9ab][0-3]$/.test(l), lookOf = l => ({ k: +l[0], c: parseInt(l[1], 12), p: +l[2] }), lookCol = l => PAL[parseInt(l[1], 12)][0];
+const low = (d, w, y, h) => [B(1.3, h, 4.1, d, 0, y), ...both(s => [B(w, h, 1.84, d, s * .785, y + .02), B(w, h - .06, .32, d, s * .785, y + .11, 1.94), B(w, h - .06, .32, d, s * .785, y + .11, -1.94)])];
+/* 모양마다: 블록, 무늬를 얹을 윗면 [높이, 가운데, 길이], 미등 [폭, 높이, x, y, z], 번호판 [뒤 y, 뒤 z, 앞 y, 앞 z, 앞 크기] */
+const BODY = [
+  (c, d, h) => ({ list: [                                            // 스포츠카
+    ...low(d, .24, .4, .36), B(1.8, .2, 4.2, c, 0, .8), B(1.66, .06, 1.1, h, 0, .93, 1.36), B(1.66, .06, .62, h, 0, .93, -1.76),
     B(1.46, .36, 1.9, GL, 0, 1.08, -.3), B(1.46, .18, .24, GL, 0, .99, .77), B(1.46, .18, .24, GL, 0, .99, -1.37), B(1.5, .12, 1.62, c, 0, 1.31, -.36),
     ...both(s => [.6, -.3, -1.2].map(z => B(.09, .36, .13, c, s * .71, 1.08, z))),
-    B(.4, .03, 1.12, W, 0, .97, 1.36), B(.4, .03, 1.64, W, 0, 1.38, -.36), B(.4, .03, .3, W, 0, .97, -1.62),
-    ...both(s => [B(.12, .24, .14, DK, s * .6, 1.06, -1.95), B(.36, .14, .08, LT, s * .64, .78, 2.1), B(.2, .1, .14, GY, s * .42, .3, -2.08), B(.16, .12, .16, c, s * .98, 1.0, .62)]), B(1.86, .1, .36, DK, 0, 1.22, -1.97),
-    B(1.84, .14, .3, DK, 0, .29, 2.0), B(1.84, .14, .26, DK, 0, .29, -1.99), B(.84, .12, .06, DK, 0, .74, 2.11), B(.5, .1, .5, DK, 0, 1.0, 1.1),
-  ];
-}
-function truck(c) {
-  const d = dim(c, .74), h = dim(c, .88); return [
-    B(1.3, .4, 4.1, d, 0, .44), ...both(s => [B(.26, .4, 1.84, d, s * .79, .46), B(.26, .34, .32, d, s * .79, .56, 1.94), B(.26, .34, .32, d, s * .79, .56, -1.94)]),
-    B(1.86, .3, 2.75, c, 0, .87, .73), B(1.7, .1, 1.05, h, 0, 1.07, 1.5), B(1.86, .16, 1.5, c, 0, .8, -1.38), B(1.5, .04, 1.4, DK, 0, .9, -1.38),
+    ...both(s => [B(.12, .24, .14, DK, s * .6, 1.06, -1.95), B(.36, .14, .08, LT, s * .64, .78, 2.1), B(.2, .1, .14, GY, s * .6, .3, -2.1), B(.16, .12, .16, c, s * .98, 1.0, .62)]), B(1.86, .1, .36, DK, 0, 1.22, -1.97),
+    B(1.84, .14, .3, DK, 0, .29, 2.0), B(1.84, .14, .26, DK, 0, .29, -1.99), B(.84, .12, .06, DK, 0, .78, 2.11)],
+    top: [[.96, 1.36, 1.12], [1.37, -.36, 1.64], [.96, -1.7, .5]], tl: [.4, .13, .66, .8, -2.1], pl: [.56, -2.12, .55, 2.12, .8] }),
+  (c, d, h) => ({ list: [                                            // 트럭
+    ...low(d, .26, .44, .4), B(1.86, .3, 2.75, c, 0, .87, .73), B(1.7, .1, 1.05, h, 0, 1.07, 1.5), B(1.86, .16, 1.5, c, 0, .8, -1.38), B(1.5, .04, 1.4, DK, 0, .9, -1.38),
     ...both(s => B(.16, .36, 1.5, c, s * .85, 1.05, -1.38)), B(1.86, .36, .14, c, 0, 1.05, -2.06),
     B(1.56, .5, 1.42, GL, 0, 1.27, .1), B(1.6, .14, 1.5, c, 0, 1.58, .08), ...both(s => [.74, .08, -.54].map(z => B(.11, .5, .14, c, s * .75, 1.27, z))),
-    B(1.2, .1, .16, DK, 0, 1.7, .5), ...both(s => [B(.22, .12, .1, LT, s * .4, 1.71, .58), B(.34, .2, .08, LT, s * .68, .88, 2.1), B(.14, .7, .14, GY, s * .72, 1.45, -.78), B(.16, .16, .2, DK, s * 1.02, 1.12, .66)]),
-    B(1.94, .22, .26, DK, 0, .38, 2.06), B(1.94, .18, .24, DK, 0, .36, -2.06), ...[-.3, 0, .3].map(x => B(.12, .22, .06, DK, x, .88, 2.12)), B(1.0, .07, .1, GY, 0, .66, 2.16),
-    B(.5, .34, .5, 0xc98f4e, -.35, 1.08, -1.6), B(.42, .26, .42, 0xe0aa62, .38, 1.04, -1.1),
-  ];
+    B(1.2, .1, .16, DK, 0, 1.72, .5), ...both(s => [B(.22, .12, .1, LT, s * .4, 1.73, .58), B(.34, .2, .08, LT, s * .68, .88, 2.1), B(.14, .7, .14, GY, s * .72, 1.45, -.78), B(.16, .16, .2, DK, s * 1.02, 1.12, .66)]),
+    B(1.94, .22, .26, DK, 0, .34, 2.06), B(1.94, .18, .24, DK, 0, .34, -2.04), ...[-.3, 0, .3].map(x => B(.12, .22, .06, DK, x, .88, 2.12)),
+    B(.5, .34, .5, 0xc98f4e, -.35, 1.08, -1.6), B(.42, .26, .42, 0xe0aa62, .38, 1.04, -1.1)],
+    top: [[1.12, 1.5, 1.05], [1.65, .08, 1.5]], tl: [.22, .26, .76, .98, -2.13], pl: [.62, -2.12, .6, 2.14, .85] }),
+  (c, d, h) => ({ list: [                                            // SUV
+    ...low(DK, .27, .45, .4), B(1.88, .34, 4.18, c, 0, .9), B(1.72, .1, 1.14, h, 0, 1.12, 1.48), B(1.58, .16, .16, GL, 0, 1.2, .96),
+    B(1.6, .5, 2.8, GL, 0, 1.31, -.6), B(1.66, .13, 2.96, c, 0, 1.6, -.6), ...both(s => [.72, -.18, -1.12, -1.93].map(z => B(.11, .5, .15, c, s * .77, 1.31, z))),
+    ...both(s => [B(.08, .1, 2.4, GY, s * .68, 1.74, -.62), B(.36, .2, .08, LT, s * .68, .93, 2.1), B(.17, .17, .2, c, s * 1.03, 1.16, .66), B(.1, .07, 1.7, GY, s * .97, .36, 0)]), B(1.42, .07, .1, GY, 0, 1.77, .3), B(1.42, .07, .1, GY, 0, 1.77, -1.5),
+    ...[-.3, -.1, .1, .3].map(x => B(.11, .22, .06, GY, x, .92, 2.1)), B(1.92, .2, .26, DK, 0, .37, 2.06), B(1.92, .18, .24, DK, 0, .36, -2.05), B(.62, .62, .2, DK, 0, 1.18, -2.16), B(.26, .26, .24, GY, 0, 1.18, -2.17)],
+    top: [[1.17, 1.48, 1.14], [1.665, -.6, 2.96]], tl: [.18, .34, .84, 1.02, -2.08], pl: [.68, -2.13, .62, 2.14, .85] }),
+  (c, d, h) => ({ list: [                                            // 승합차
+    ...low(d, .27, .43, .38), B(1.88, .42, 4.14, c, 0, .84), B(1.74, .16, .56, h, 0, 1.1, 1.74), B(1.66, .3, .3, GL, 0, 1.2, 1.38), B(1.66, .44, .2, GL, 0, 1.5, 1.24), B(1.8, .9, 3.2, c, 0, 1.46, -.46), B(1.68, .08, 3.0, h, 0, 1.93, -.46),
+    ...both(s => [B(.05, .4, .72, GL, s * .9, 1.52, .66), B(.05, .4, .86, GL, s * .9, 1.52, -.36), B(.05, .4, .72, GL, s * .9, 1.52, -1.4), B(.03, .06, 1.5, DK, s * .945, 1.0, -.7), B(.03, .06, .22, GY, s * .95, 1.12, .2), B(.34, .24, .08, LT, s * .7, .86, 2.08), B(.17, .24, .14, DK, s * 1.02, 1.3, 1.16)]),
+    B(1.36, .4, .05, GL, 0, 1.54, -2.06), B(.8, .16, .06, DK, 0, .86, 2.09), B(1.92, .18, .24, DK, 0, .34, 2.05), B(1.92, .18, .24, DK, 0, .34, -2.03)],
+    top: [[1.97, -.46, 3.0], [1.18, 1.76, .54]], tl: [.16, .46, .84, 1.18, -2.07], pl: [.68, -2.1, .58, 2.12, .85] }),
+  (c, d, h) => ({ list: [                                            // 경주차 (바퀴가 밖으로 나온 차)
+    B(1.06, .14, 3.5, DK, 0, .27, -.1), B(.8, .36, 2.5, c, 0, .54, -.6), B(.6, .3, .8, c, 0, .52, .95), B(.44, .22, .9, h, 0, .47, 1.65), ...both(s => [B(.42, .32, 1.36, c, s * .6, .5, -.12), B(.36, .2, .08, DK, s * .6, .52, .57)]),
+    B(1.92, .07, .42, DK, 0, .25, 2.02), ...both(s => [B(.08, .26, .5, c, s * .94, .34, 2.02), B(.14, .1, .08, LT, s * .15, .5, 2.11), B(.08, .62, .46, c, s * .8, 1.02, -1.98), B(.07, .5, .1, DK, s * .2, .92, -1.86)]),
+    B(.6, .1, .86, DK, 0, .74, .34), B(.4, .16, .06, GL, 0, .84, .74), B(.32, .3, .34, W, 0, .9, .14), B(.26, .1, .06, DK, 0, .92, .32), B(.36, .44, .5, c, 0, .92, -.38), B(.24, .2, .06, DK, 0, 1.0, -.12), B(.3, .26, .9, h, 0, .82, -1.05),
+    B(1.52, .08, .44, DK, 0, 1.26, -1.98), B(1.52, .07, .3, c, 0, 1.08, -2.0), ...[1.35, -1.35].flatMap(z => [B(1.5, .06, .08, GY, 0, .4, z), B(1.4, .05, .06, GY, 0, .3, z + .16)]), B(1.04, .34, .3, DK, 0, .5, -1.94)],
+    top: [[.585, 1.65, .86], [1.145, -.38, .5], [.955, -1.05, .9]], k: .5, tl: [.12, .14, .6, .52, -2.08], pl: [.52, -2.1, .34, 2.24, .52] }),
+  (c, d, h) => ({ list: [                                            // 클래식카
+    B(1.3, .34, 4.0, d, 0, .4), B(1.36, .44, 3.9, c, 0, .78), B(1.24, .14, 1.2, h, 0, 1.06, 1.25), B(1.04, .08, 1.0, h, 0, 1.16, 1.2), B(1.24, .14, .9, h, 0, 1.06, -1.5), ...both(s => [1.35, -1.35].flatMap(z => [B(.38, .16, 1.06, c, s * .8, .78, z), B(.34, .1, .74, c, s * .8, .9, z), B(.34, .24, .16, d, s * .8, .62, z + .54), B(.34, .24, .16, d, s * .8, .62, z - .54)])),
+    B(1.4, .44, 1.74, GL, 0, 1.2, -.24), B(1.46, .1, 1.56, W, 0, 1.45, -.26), B(1.2, .08, 1.2, W, 0, 1.54, -.26), ...both(s => [.56, -.28, -1.04].map(z => B(.09, .44, .1, W, s * .69, 1.2, z))),
+    ...both(s => [B(.26, .08, 1.62, GY, s * .82, .38, 0), B(.05, .05, 1.7, GY, s * .7, .94, -.2), B(.3, .3, .12, GY, s * .56, .86, 1.98), B(.22, .22, .1, LT, s * .56, .86, 2.05), B(.13, .13, .13, GY, s * .92, 1.06, .72)]),
+    B(.5, .4, .1, GY, 0, .82, 1.98), ...[-.14, 0, .14].map(x => B(.05, .32, .06, DK, x, .82, 2.03)), B(1.76, .1, .14, GY, 0, .44, 2.1), B(1.76, .1, .14, GY, 0, .44, -2.06), B(1.04, .3, .06, d, 0, .74, -1.98)],
+    top: [[1.2, 1.2, 1.02], [1.58, -.26, 1.22], [1.13, -1.5, .92]], k: .8, tl: [.18, .24, .62, .84, -2.0], pl: [.74, -2.05, .56, 2.12, .72] }),
+];
+/* 윗면 무늬: 밝은 차에는 짙은 색, 짙은 차에는 흰색 */
+function deco(top, p, c, k = 1) {
+  if (!p) return []; const w = c === PAL[10][0] || c === PAL[2][0] ? 0x263043 : W, o = [];
+  for (const [y, z, l] of top) {
+    if (p === 1) o.push(B(.4 * k, .03, l, w, 0, y, z)); else if (p === 2) for (const s of [-1, 1]) o.push(B(.17 * k, .03, l, w, s * .24 * k, y, z));
+    else { const q = .22 * k, n = Math.max(1, Math.round(l / q)), e = l / n; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) o.push(B(q, .03, e, w, (j - 1.5) * q, y, z - l / 2 + (i + .5) * e)); }
+  } return o;
 }
-export function carShell(color, mats, plate = '기술 1', kind = plate === '디젤' ? 1 : 0) {
-  const g = new THREE.Group(), pm = mat(0xffffff, 0, 1, { vertexColors: true }), tm = mat(0x9d1b16, 0, 1, { emissive: 0xff2a1a, emissiveIntensity: 0 }), pl = new THREE.MeshLambertMaterial({ map: text(plate, 256, 72, '#f7f8fa', '#1a2333', 50) });
-  mats && mats.push(pm, tm, pl); add(g, weld((kind ? truck : sport)(color)), pm);
-  add(g, weld(both(s => B(kind ? .22 : .44, kind ? .26 : .13, .08, 0xffffff, s * (kind ? .76 : .62), kind ? .98 : .79, kind ? -2.13 : -2.1))), tm);
-  const a = add(g, new THREE.BoxGeometry(.62, .18, .03), pl, 0, kind ? .62 : .58, -2.12); a.rotation.y = PI; add(g, new THREE.BoxGeometry(.56, .16, .03), pl, 0, kind ? .5 : .52, 2.18);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.brake = v => { tm.emissiveIntensity = v ? 1 : .12; }; return g;
+/* 번호판: 글자가 길면 저절로 작아짐 */
+const plateTex = t => canvas(384, 104, (x, w, h) => { x.fillStyle = '#f7f8fa'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a2333'; x.lineWidth = 6; x.strokeRect(7, 7, w - 14, h - 14); let z = 70; do x.font = `900 ${z}px ${FONT}`; while (x.measureText(t).width > w - 44 && (z -= 2) > 20); x.fillStyle = '#1a2333'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + z * .05); });
+export function carShell(look, mats, plate = '기술 1') {
+  const { k, c: ci, p } = lookOf(look), color = PAL[ci][0], q = BODY[k](color, dim(color, .74), dim(color, .88)), [tw, th, tx, ty, tz] = q.tl, [ry, rz, fy, fz, fs] = q.pl;
+  const g = new THREE.Group(), pm = mat(0xffffff, 0, 1, { vertexColors: true }), tm = mat(0x9d1b16, 0, 1, { emissive: 0xff2a1a, emissiveIntensity: 0 }), tx0 = plateTex(plate), pl = new THREE.MeshLambertMaterial({ map: tx0, emissive: 0xffffff, emissiveMap: tx0, emissiveIntensity: .38 });
+  mats && mats.push(pm, tm, pl); add(g, weld([...q.list, ...deco(q.top, p, color, q.k)]), pm);
+  add(g, weld(both(s => B(tw, th, .08, 0xffffff, s * tx, ty, tz))), tm);
+  const a = add(g, new THREE.BoxGeometry(.9, .244, .03), pl, 0, ry, rz); a.rotation.y = PI; add(g, new THREE.BoxGeometry(.9 * fs, .244 * fs, .03), pl, 0, fy, fz);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.brake = v => { tm.emissiveIntensity = v ? 1 : .12; };
+  g.free = () => { g.traverse(o => o.geometry?.dispose()); pl.map.dispose(); [pm, tm, pl].forEach(m => m.dispose()); }; return g;
 }
 /* 바퀴: 각진 타이어와 십자 휠 (돌아가는 게 보이게) */
 const wg = weld([[new THREE.CylinderGeometry(.33, .33, .24, 12), 0x24262c, at(0, 0, 0, 1, 1, 1, 0, 0, PI / 2)], [new THREE.CylinderGeometry(.2, .2, .26, 8), 0xe3e8ee, at(0, 0, 0, 1, 1, 1, 0, 0, PI / 2)], B(.28, .34, .07, 0x59616d), B(.28, .07, .34, 0x59616d), B(.3, .11, .11, 0xffb020)]);
 export const wheelMats = () => ({ tyre: mat(0xffffff, 0, 1, { vertexColors: true, flatShading: true }) });
 export function wheelG(side, m = wheelMats()) { const g = new THREE.Group(), s = g.s = new THREE.Group(); g.add(s); g.m = m; add(s, wg, m.tyre).castShadow = true; return g; }
 export const WH = [[.765, 1.35], [-.765, 1.35], [.765, -1.35], [-.765, -1.35]];
-export function rival(color, plate, kind) { const g = new THREE.Group(), m = wheelMats(); g.body = carShell(color, null, plate, kind); g.add(g.body); g.w = WH.map(([x, z]) => { const w = wheelG(Math.sign(x), m); w.position.set(x, .33, z); g.add(w); return w; }); return g; }
+export function rival(look, plate) { const g = new THREE.Group(), m = wheelMats(); g.body = carShell(look, null, plate); g.add(g.body); g.w = WH.map(([x, z]) => { const w = wheelG(Math.sign(x), m); w.position.set(x, .33, z); g.add(w); return w; }); return g; }
