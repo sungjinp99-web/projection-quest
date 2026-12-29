@@ -297,6 +297,7 @@ $('#ql').onclick = e => { if (qAuto) { qAuto = false; setQ(2); } else if (qual >
 let RV = [{ n: '번개', c: 0x1c5fe0, v: 34.6, a: 9.6, o: -1.6 }, { n: '태풍', c: 0xf0b400, v: 32.8, a: 8.6, o: 1.6 }, { n: '로켓', c: 0x7a38d0, v: 30.9, a: 8.2, o: 0 }].map(r => ({ ...r, g: rival({ 번개: '071', 태풍: '121', 로켓: '481' }[r.n], r.n) })); RV.forEach(r => R.add(r.g)); const BOTS = RV; const setRV = l => { RV.forEach(r => R.remove(r.g)); RV = l; l.forEach(r => R.add(r.g)); };
 let S = null, fk = null;                                                     // 경주 상태
 function startRace() {
+  if (GP && !$('#tkw').hidden) return;                                     // 트랙을 짓는 동안에는 기다림
   if (GP) { gqRest(); put = FULL(fuel); put.forEach((id, i) => mount(i, id)); }
   if (!live?.on && RV !== BOTS) setRV(BOTS);
   $('#hud').classList.remove('see', 'done'); $('#hud').classList.add('intro'); fk = null;
@@ -589,6 +590,8 @@ function tick(dt, drawIt = true, real = 0) {
     if (!S.pause) hud(dt);
   } else parts(dt, st, st.piston || st.fire ? 5 : 0, st.drive ? 4 : 0);
   { const cs = S.pause ? [] : [{ g: car, h: S.h, u: S.u }, ...RV]; W3.worldTick(perfT, dt, cs); sandy(cs, dt); if (W0.coneHit && !S.pause) thud(1.6); } fxTick(dt); if (!S.pause) RV.forEach(r => { r.g.visible = true; }); raceCam(dt); if (S.cam !== 2 || S.pause || S.end) shell.visible = true;
+  /* 뒤에 바짝 붙어 내 차를 가리는 상대는 그동안만 감춤 */
+  if (GP && S.cam === 1 && !S.end && !S.pause && S.t > -3.7) { const sn = Math.sin(S.h), cs = Math.cos(S.h); RV.forEach(r => { const dx = r.g.position.x - S.x, dz = r.g.position.z - S.z, b = -(dx * sn + dz * cs), a = Math.abs(dx * cs - dz * sn), w = r.hid ? .35 : 0; r.hid = b > 3 - w && b < 10.6 + w && a < 1.75 + w; r.g.visible = !r.hid; }); }
   if (GX) { GX.drive(S.pause ? [] : [{ g: car, h: S.h, u: S.u, i: S.i }, ...RV], dt, spray); GX.head(car, S.h, 3.6, S.pit); }
   (GX?.sunAt || W3.aimSun)(S.x + Math.sin(S.h) * (GP ? 30 : 14), S.y, S.z + Math.cos(S.h) * (GP ? 30 : 14)); if (drawIt) draw3(R);
 }
