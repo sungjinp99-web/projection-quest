@@ -2,7 +2,7 @@
    운동장 → 성신로 → 백양로 → 화정로 → 화정역 광장 → 화정로 → 화중로 → 화신로 → 백양로 → 운동장
    길과 건물 자리: © OpenStreetMap 기여자 (ODbL). 건물 높이와 겉모습은 어림으로 꾸밈 */
 import { THREE, PI, V, clamp, add, rng, canvas, weld, at, B, FONT } from './core.js';
-import { track, Quads, many, fences, startLine, boards, sign, arrows, cloudy, crowdG, crowdM, CLOTH, twoM, oneM } from './base.js';
+import { track, Quads, many, fences, startLine, boards, sign, arrows, cloudy, crowdG, crowdM, CLOTH, twoM, oneM, WR } from './base.js';
 import { SHOPS, APTS, CHURCH, COURTS, GREENS, STREETS } from './hjmap.js';
 
 const EDGE = 13, OUT = EDGE + 1.8, TILT = Math.atan(.152), CT = Math.cos(TILT), ST = Math.sin(TILT);      // OUT: 길 옆 보도 끝
@@ -203,8 +203,8 @@ export default function hwajeong() {
       const ok = (u, v, l, a, g2 = 11.4) => { if (near(...F(u, v))[1] > g2) { Pt(u, v, l, a); return true; } };
       ok(47.5, -29, [B(4.6, .3, 4, 0xb9bec4, 0, .15), B(4.2, 1.1, 3.6, 0xe9e6da, 0, .8), B(4.1, 1.5, 3.5, 0x6fa9b8, 0, 2.1), ...[-2, 0, 2].flatMap(k => [-1.75, 1.75].map(e => B(.16, 2.8, .16, 0xc9cfd4, k, 1.6, e))), B(5.6, .3, 5, 0x4f86ab, 0, 3.1), B(4.6, .3, 3.6, 0x6da3c4, 0, 3.35)]);
       if (ok(46.5, -34, [B(6.4, 2.2, .7, 0xf0ecb4, 0, 1.1), B(6.6, .2, .9, 0xe2dc9c, 0, 2.25), ...[-1, 1].flatMap(e => [B(1.1, 1.1, .1, 0x2f74d8, .2, .95, e * .38), B(.6, .5, .12, 0x57b86a, 0, 1.1, e * .39), B(.3, .4, .12, 0x57b86a, .5, .75, e * .39)]), ...[-1, 1].flatMap(e => [-2.8, -2.3, 2.4, 2.9].map(k => B(.1, 1.2, .1, 0x6b4a34, k, 1.4, e * .4)))])) { const [a, c] = F(46.5, -34); for (const e of [0, PI]) big('탄소중립', a + Math.sin(e - TILT) * .4, 1.85, c + Math.cos(e - TILT) * .4, e - TILT, 2.6, .55, '#f0ecb4', '#3a4a2c'); }
-      for (let k = 0; k < 6; k++) ok(51 + k * 2.6, -36, [B(2.7, 1.3, 1.8, 0x4f7a3c, 0, .8), B(2.2, .5, 1.3, 0x5f8f45, 0, 1.6), B(2.7, .4, 2, 0x8f8a80, 0, .2)]); ok(53, -32.5, [B(3, .7, .7, 0xd8262c, 0, 3.6), B(.7, 2.4, .7, 0xd8262c, -1.4, 2.2), B(3, .7, .7, 0xd8262c, 0, .9), B(.7, .9, .7, 0xd8262c, 1.4, 3.1), B(.7, .9, .7, 0xd8262c, 1.4, 1.4)], .4);
-      ok(49.5, -39, [B(.7, 3, .7, 0x6b4a34, 0, 1.5), B(5, 3.4, 5, 0x5f8a3a, 0, 4.6), B(4, 3, 4, 0x6f9c44, 0, 7.4), B(2.4, 2, 2.4, 0x7fae50, 0, 9.6)]); ok(62, -37, [B(.6, 2.4, .6, 0x6b4a34, 0, 1.2), B(3.4, .9, 3.4, 0x44683a, 0, 2.6), B(2.4, .8, 2.4, 0x507a42, .4, 3.7), B(1.4, .7, 1.4, 0x5c8a4a, -.2, 4.6)]);
+      for (let k = 0; k < 6; k++) ok(51 + k * 2.6, -36, [...(WR ? [B(2.7, .9, 1.8, 0x3b4a34, 0, .6)] : [B(2.7, 1.3, 1.8, 0x4f7a3c, 0, .8), B(2.2, .5, 1.3, 0x5f8f45, 0, 1.6)]), B(2.7, .4, 2, 0x8f8a80, 0, .2)]); ok(53, -32.5, [B(3, .7, .7, 0xd8262c, 0, 3.6), B(.7, 2.4, .7, 0xd8262c, -1.4, 2.2), B(3, .7, .7, 0xd8262c, 0, .9), B(.7, .9, .7, 0xd8262c, 1.4, 3.1), B(.7, .9, .7, 0xd8262c, 1.4, 1.4)], .4);
+      if (WR) { const t = (u, v, s) => { const [x, z] = F(u, v); return { x, y: 0, z, s }; }; WR.plant(G, 'cactus', [t(49.5, -39, 1.6), t(62, -37, .8)]); } else { ok(49.5, -39, [B(.7, 3, .7, 0x6b4a34, 0, 1.5), B(5, 3.4, 5, 0x5f8a3a, 0, 4.6), B(4, 3, 4, 0x6f9c44, 0, 7.4), B(2.4, 2, 2.4, 0x7fae50, 0, 9.6)]); ok(62, -37, [B(.6, 2.4, .6, 0x6b4a34, 0, 1.2), B(3.4, .9, 3.4, 0x44683a, 0, 2.6), B(2.4, .8, 2.4, 0x507a42, .4, 3.7), B(1.4, .7, 1.4, 0x5c8a4a, -.2, 4.6)]); }
 }
     for (let k = 0; k < 4; k++) { const [x, z] = F(51, -26 + k * 3); T.pk.push([x, z, 1]); }
     /* 담장: 아래는 벽화, 위는 붉은 벽돌과 흰 철망 */

@@ -70,10 +70,12 @@ function setQ(q, k = LADQ[q]) {
 }
 const frT = []; let frSkip = 40, frPrev = 0, frStuck = 0;
 /* 경주 전용 게임: 느리면 내리고, 넉넉하면 한 단계씩 다시 올림. 올렸다가 다시 느려진 단계는 그만 넘봄 */
+/* 트랙마다 알맞던 단계를 기억해 다음에는 그 단계에서 시작 */
+let gqL = {}; try { gqL = JSON.parse(localStorage.getItem('gp-lad')) || {}; } catch { } const gqKeep = () => { if (mode !== 'race') return; gqL[trk] = ladI; try { localStorage.setItem('gp-lad', JSON.stringify(gqL)); } catch { } }, gqStart = () => { const k = clamp(+gqL[trk] || 0, 0, LAD.length - 1); if (qAuto && k !== ladI) setQ(LAD[k][0], k); };
 let gqBad = 0, gqGood = 0, gqCap = 0; const gqRest = () => { frT.length = 0; frSkip = 70; gqBad = gqGood = 0; };
 function autoG(ms) {
   if (ms > 250 || document.hidden) return gqRest(); if (frSkip-- > 0) return; frT.push(ms); if (frT.length < 45) return; const a = [...frT].sort((x, y) => x - y), m = a[22], p = a[40]; frT.length = 0;
-  if (m > 21.5 && ladI < LAD.length - 1) { gqGood = 0; if (++gqBad > 1 || m > 36) { gqBad = 0; gqCap = Math.max(gqCap, ladI + 1); setQ(LAD[ladI + 1][0], ladI + 1); frSkip = 25; } } else { gqBad = 0; if (p < 17.4 && ladI > gqCap) { if (++gqGood > 3) { gqGood = 0; setQ(LAD[ladI - 1][0], ladI - 1); frSkip = 25; } } else gqGood = 0; }
+  if (m > 21.5 && ladI < LAD.length - 1) { gqGood = 0; if (++gqBad > 1 || m > 36) { gqBad = 0; gqCap = Math.max(gqCap, ladI + 1); setQ(LAD[ladI + 1][0], ladI + 1); gqKeep(); frSkip = 25; } } else { gqBad = 0; if (p < 17.4 && ladI > gqCap) { if (++gqGood > 3) { gqGood = 0; setQ(LAD[ladI - 1][0], ladI - 1); gqKeep(); frSkip = 25; } } else gqGood = 0; }
 }
 function autoQ(ms) { if (GP) return autoG(ms);                                              // 최근 프레임의 가운데 값이 느리면 한 단계 내림
   if (ms > 250 || document.hidden) { frT.length = 0; frSkip = 20; return; } if (frSkip-- > 0) return; frT.push(ms); if (frT.length < 45) return;
@@ -295,7 +297,7 @@ $('#ql').onclick = e => { if (qAuto) { qAuto = false; setQ(2); } else if (qual >
 let RV = [{ n: '번개', c: 0x1c5fe0, v: 34.6, a: 9.6, o: -1.6 }, { n: '태풍', c: 0xf0b400, v: 32.8, a: 8.6, o: 1.6 }, { n: '로켓', c: 0x7a38d0, v: 30.9, a: 8.2, o: 0 }].map(r => ({ ...r, g: rival({ 번개: '071', 태풍: '121', 로켓: '481' }[r.n], r.n) })); RV.forEach(r => R.add(r.g)); const BOTS = RV; const setRV = l => { RV.forEach(r => R.remove(r.g)); RV = l; l.forEach(r => R.add(r.g)); };
 let S = null, fk = null;                                                     // 경주 상태
 function startRace() {
-  if (GP) { gqRest(); gqCap = 0; put = FULL(fuel); put.forEach((id, i) => mount(i, id)); }
+  if (GP) { gqRest(); put = FULL(fuel); put.forEach((id, i) => mount(i, id)); }
   if (!live?.on && RV !== BOTS) setRV(BOTS);
   $('#hud').classList.remove('see', 'done'); $('#hud').classList.add('intro'); fk = null;
   W0.reset?.(); st = judge(); show('race'); R.add(car); ctl.enabled = false; xrTo = 1; focusClear(); const i = (START - 22 + N) % N, p = P[i];
@@ -423,7 +425,7 @@ function warmTrack() {
 }
 /* 트랙 바꾸기 */
 function setTrack(id, keep) {
-  id = W3.okTrack(id); if (keep) { mine0 = id; try { localStorage.setItem(GK('car-track'), id); } catch { } } if (id === trk) return; trk = id; W0 = W3.useTrack(id); GX?.track(W0); if (GP) { gqRest(); gqCap = 0; } ({ P, N, H0, HU, START, near, lights, gate, clouds, edge: EDGE, laps: LAPS } = W0); mapMake(); tune(); gateO = 1; camSet = false; live?.retrack(); trackUI(); warmTrack();
+  id = W3.okTrack(id); if (keep) { mine0 = id; try { localStorage.setItem(GK('car-track'), id); } catch { } } if (id === trk) return; trk = id; W0 = W3.useTrack(id); GX?.track(W0); if (GP) { gqRest(); gqCap = 0; gqStart(); } ({ P, N, H0, HU, START, near, lights, gate, clouds, edge: EDGE, laps: LAPS } = W0); mapMake(); tune(); gateO = 1; camSet = false; live?.retrack(); trackUI(); warmTrack();
 }
 let mine0 = trk;                                                  // 혼자 하기에서 고른 트랙
 const trackUI = () => { if (GP) $$('.tk').forEach(b => { const o = b.dataset.t === 'isl' ? best : best[b.dataset.t] || {}, t = Math.min(o.gas?.t || 1e9, o.die?.t || 1e9); b.querySelector('u').textContent = t < 1e8 ? '최고 ' + fmt(t) : '기록 없음'; }); $$('.tk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === trk)); $('#tkc').hidden = trk !== 'hwj'; }; trackUI();
@@ -592,7 +594,7 @@ function tick(dt, drawIt = true, real = 0) {
 }
 const IDLE = { fire: false, piston: false, crank: false, drive: false, spark: false }; let ctlUse = false; ctl.addEventListener('start', () => { ctlUse = true; }); ctl.addEventListener('end', () => { setTimeout(() => { ctlUse = false; }, 1500); }); cv.addEventListener('wheel', () => { ctlUse = true; });
 const nextCam = () => { if (!S || S.pause || S.end || S.hold) return; S.cam = (S.cam + 1) % 2; S.cb = 0; camSet = false; frT.length = 0; frSkip = 30; if (touch) setCtl(S.cam === 1 ? 'keys' : 'stick'); else applyPad(); padHint(); }; const skip = () => { if (mode === 'race' && S && S.t > -8.7 && S.t < -3.7) S.t = -3.69; }; addEventListener('keydown', e => { if (mode !== 'race') return; if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return hold(!S.hold); if (S.hold) return; skip(); if (e.code === 'KeyC' && !e.repeat) nextCam(); }); addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) skip(); }); $('#view').onclick = e => { nextCam(); e.currentTarget.blur(); };
-setQ(2, touch ? 1 : 0); skin(GP ? my.f || 'gas' : 'gas', true); G.add(car); xrTo = xr = 1; show('menu'); let last = 0;
+setQ(2, touch ? 1 : 0); if (GP) gqStart(); skin(GP ? my.f || 'gas' : 'gas', true); G.add(car); xrTo = xr = 1; show('menu'); let last = 0;
 /* 셰이더를 미리 준비: 차고는 지금, 트랙은 메뉴와 조립 화면이 떠 있는 동안 */
 ren.debug.checkShaderErrors = false;
 const see2 = on => [...shellM, ...wheelM].forEach(m => seeThrough(m, on)); const pre = (o, scene) => { const p = [true, false].map(t => { see2(t); return ren.compileAsync(o, cam, scene); }); see2(xr < .98); return Promise.all(p); };
