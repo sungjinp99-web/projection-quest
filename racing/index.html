@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>블록 레이싱</title>
+<title>스노우 레이싱</title>
 <link rel="stylesheet" href="/race/style.css">
 <style>
 .trks{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(840px,100%)}
@@ -14,21 +14,21 @@
 .gos{display:grid;grid-template-columns:1fr 2fr;gap:12px;width:min(520px,100%)}.gos .btn{min-height:64px;font-size:21px}.gos .btn{white-space:nowrap;padding:0 10px}#gogo{font-size:29px}
 @media(orientation:landscape){#menu h1{position:absolute;left:26px;top:18px}}@media(orientation:landscape) and (min-height:521px){#menu h1{font-size:58px}}
 @media(max-width:620px){.gos .btn{font-size:18px}#gogo{font-size:26px}}
-#menu #tkc{font-size:14px;color:#a9b7ce}#build{display:none!important}
+#menu #tkc,#menu #crd{font-size:13px;color:#8fa0bd}#menu #crd a{color:inherit}#build{display:none!important}
 #pform #pk{grid-template-columns:repeat(4,1fr)}#pform #pk canvas{max-width:100%}#pk button{font-size:15.5px}#pw{display:grid;gap:3px;--c:#ffb020}#pw .bar{margin:0;font-size:15px}
 #res table{width:min(440px,100%)}#res td:nth-child(2){text-align:left;width:60%;font-weight:700}#res td i{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-2px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}#res td{font-variant-numeric:tabular-nums}#res .mine>*{background:#3a2f16;color:#fff}.nw{color:var(--hot)}#live .two:has(#b4){grid-template-columns:1fr}
-@media(max-width:620px){.trks{gap:8px}.tk{grid-template-columns:1fr;padding:9px 10px}.tk svg{grid-row:auto;height:64px}.tk h2{font-size:17px}.tk b{display:none}.tk u{font-size:14px}#menu #tkc:not([hidden]){display:block}}
-@media(max-height:520px){.trks{width:min(560px,100%);gap:10px}.tk{grid-template-columns:78px 1fr;padding:6px 10px;border-width:3px}.tk h2{font-size:17px}.tk b{display:none}.tk u{margin:0;font-size:14px}.gos{width:min(420px,100%)}.gos .btn{min-height:44px;font-size:17px}#gogo{font-size:21px}#menu>p:not(#tkc){display:none}#pform #pk canvas{max-width:62px}#pform #pk button{font-size:12.5px;padding-bottom:3px!important}#pp button{min-height:38px}#pc{grid-template-columns:repeat(12,1fr);gap:5px}#paint .pbt{position:sticky;bottom:-8px;padding:5px 0 8px}#pw{display:flex;gap:10px}#pw .bar{flex:1;display:block;font-size:12px}#pw .bar i{display:block;height:7px}}
+@media(max-width:620px){.trks{gap:8px}.tk{grid-template-columns:1fr;padding:9px 10px}.tk svg{grid-row:auto;height:64px}.tk h2{font-size:17px}.tk b{display:none}.tk u{font-size:14px}#menu #tkc:not([hidden]),#menu #crd{display:block}}
+@media(max-height:520px){.trks{width:min(560px,100%);gap:10px}.tk{grid-template-columns:78px 1fr;padding:6px 10px;border-width:3px}.tk h2{font-size:17px}.tk b{display:none}.tk u{margin:0;font-size:14px}.gos{width:min(420px,100%)}.gos .btn{min-height:44px;font-size:17px}#gogo{font-size:21px}#menu>p:not(#tkc):not(#crd){display:none}#pform #pk canvas{max-width:62px}#pform #pk button{font-size:12.5px;padding-bottom:3px!important}#pp button{min-height:38px}#pc{grid-template-columns:repeat(12,1fr);gap:5px}#paint .pbt{position:sticky;bottom:-8px;padding:5px 0 8px}#pw{display:flex;gap:10px}#pw .bar{flex:1;display:block;font-size:12px}#pw .bar i{display:block;height:7px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="cv" role="img" aria-label="블록 레이싱 3D 화면"></canvas>
-<div id="load"><b>블록 레이싱</b><span>트랙과 자동차를 준비하고 있어요</span></div>
+<canvas id="cv" role="img" aria-label="스노우 레이싱 3D 화면"></canvas>
+<div id="load"><b>스노우 레이싱</b><span>트랙과 자동차를 준비하고 있어요</span></div>
 <button class="btn" id="snd">🔊 소리 켜짐</button>
 
 <section id="menu">
-  <h1>블록 레이싱</h1>
+  <h1>스노우 레이싱</h1>
   <p>트랙을 고르고 바로 달려요!</p>
   <div class="trks">
     <button class="tk" data-t="isl"><svg viewBox="0 0 180 100" aria-hidden="true"><path class="o" d="M81 19L88 18L95 18L102 19L110 19L117 19L124 18L132 18L139 19L146 19L154 19L161 21L167 25L172 30L174 37L173 44L170 51L164 55L157 57L150 57L145 52L139 48L132 46L124 48L119 52L114 58L110 64L107 70L101 75L94 78L87 80L80 81L73 82L66 82L58 81L51 81L44 81L36 81L29 80L22 77L15 75L10 70L7 64L6 56L8 49L13 44L19 40L26 40L33 42L40 42L47 39L52 34L55 27L60 22L67 20L74 19z"/><path class="r" d="M81 19L88 18L95 18L102 19L110 19L117 19L124 18L132 18L139 19L146 19L154 19L161 21L167 25L172 30L174 37L173 44L170 51L164 55L157 57L150 57L145 52L139 48L132 46L124 48L119 52L114 58L110 64L107 70L101 75L94 78L87 80L80 81L73 82L66 82L58 81L51 81L44 81L36 81L29 80L22 77L15 75L10 70L7 64L6 56L8 49L13 44L19 40L26 40L33 42L40 42L47 39L52 34L55 27L60 22L67 20L74 19z"/></svg><h2>섬 트랙</h2><b>바닷가 두 바퀴</b><u></u></button>
@@ -40,6 +40,7 @@
   <p id="turn">태블릿을 가로로 돌리면 더 크게 보여요</p>
   <div class="set"><span>친구와 함께</span><button id="lvh">방 만들기</button><button id="lvj">번호로 들어가기</button></div>
   <p id="tkc" hidden>지도 자료 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 기여자</a></p>
+  <p id="crd">스포츠카 모양의 바탕: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Car Concept</a> © 2024 DGG, Eric Chadwick (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)</p>
 </section>
 
 <div id="tkw" hidden><b>트랙을 짓고 있어요</b></div>

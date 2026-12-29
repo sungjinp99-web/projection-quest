@@ -21,7 +21,7 @@ vec3 aces(vec3 c){const mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.0
 void main(){vec2 q=vU-.5;float r2=dot(q*vec2(1.,.8),q*vec2(1.,.8));vec2 ca=q*r2*(.004+.010*uSp);vec3 c0=texture2D(tC,vU).rgb;vec3 c=vec3(texture2D(tC,vU+ca).r,c0.g,texture2D(tC,vU-ca).b);if(uA>0.){vec2 p=1./vec2(textureSize(tC,0));vec3 a=texture2D(tC,vU+vec2(p.x,0.)).rgb,b=texture2D(tC,vU-vec2(p.x,0.)).rgb,d=texture2D(tC,vU+vec2(0.,p.y)).rgb,e=texture2D(tC,vU-vec2(0.,p.y)).rgb;vec3 mn=min(c0,min(min(a,b),min(d,e))),mx=max(c0,max(max(a,b),max(d,e)));c+=clamp((c0*4.-a-b-d-e)*uA,(mn-c0)*.7,(mx-c0)*.7);}
 c+=texture2D(tB,vU).rgb*.085;c+=texture2D(tR,vU).rgb*uRay;c*=.98;
 /* 색 보정: 그늘은 푸른 보라, 밝은 곳은 따뜻한 살구빛 */
-float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.10);c*=mix(vec3(.90,.95,1.17),vec3(1.06,1.,.93),smoothstep(.02,.65,l));c=max(c,0.);c=aces(c*1.32);
+float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.04);c*=mix(vec3(.90,.95,1.17),vec3(1.06,1.,.93),smoothstep(.02,.65,l));c=max(c,0.);c=aces(c*1.32);
 c=pow(c,vec3(1.045,1.03,.985));c=mix(c,c*c*(3.-2.*c),.42);c*=1.-smoothstep(.10,.62,r2)*.52;
 c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.018*clamp(1.-l*.5,.3,1.);gl_FragColor=vec4(c,1.);}`, { tC: v(null), tB: v(null), tR: v(null), uT: U.uT, uA: v(1), uSp: v(0), uRay: v(0) });
 const black = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;

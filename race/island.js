@@ -49,7 +49,7 @@ for (const k in G0) G0[k].userData.k = k;
 const crowd = []; stand(R, T, crowd, START + 6, 1, 48, 5); stand(R, T, crowd, START + 72, 1, 38, 4); stand(R, T, crowd, near(-306, 140)[0], -1, 34, 4); many(R, crowdG, crowd, crowdM).castShadow = false;
 /* 차고 건물 */
 { const [x, y, z, h] = side(START + 4, -31), L = [B(52, 3.4, 8, 0xf4f6f8, 0, 1.7), B(53, .6, 9, 0xe8433a, 0, 3.7)]; for (let i = 0; i < 8; i++) L.push(B(4.6, 2.4, .2, [0x4b8fe0, 0xffc933][i & 1], -22.4 + i * 6.4, 1.2, 4.05), B(4.6, .25, .24, 0x33415c, -22.4 + i * 6.4, 1.4, 4.06)); const o = add(R, weld(L), oneM, x, y - .3, z); o.rotation.y = h - PI / 2 + PI; o.castShadow = o.receiveShadow = true; }
-const { lights, gate } = startLine(R, T, GP ? '블록 레이싱' : '자동차 만들기 레이스'); boards(R, T, keep);
+const { lights, gate } = startLine(R, T, GP ? '스노우 레이싱' : '자동차 만들기 레이스'); boards(R, T, keep);
 sign(R, T, H0 - 22, '급한 오르막', 1); for (const [x, z] of [[158, 1], [-262, 201], [40, 128]]) { const i = near(x, z)[0]; let k = 0; for (let j = 10; j < 70; j++) k += P[(i + j) % N].ks; sign(R, T, i, '급커브', k > 0 ? -1 : 1); }
 arrows(R, T);
 /* ── 풍차와 구름 ── */

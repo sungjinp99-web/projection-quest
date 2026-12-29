@@ -48,7 +48,7 @@ radiance=mix(radiance,c,uReflOn*smoothstep(.02,.45,rFilm)*smoothstep(1.1,.25,off
   .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 {vec3 V=normalize(cameraPosition-vWP);float k=smoothstep(.1,.6,rSnow),lum=clamp(dot(reflectedLight.directDiffuse,vec3(.5)),0.,1.);if(k>.01)reflectedLight.indirectDiffuse+=k*(snowSSS(rN,V,lum)+uSunC*glint(vWP.xz,V)*lum*1.6);
 if(uLamp.x>1.){float ds=mod(vR.y-uLamp.y+uLamp.x*.5,uLamp.x)-uLamp.x*.5,dl=abs(vR.x)-uLamp.z;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.60,.29)*(exp(-(ds*ds)/46.-dl*dl/34.)*.95);}
-vec3 l=vWP-uHead.xyz;float d=length(l);l/=d;float c=smoothstep(.80,.985,dot(l,uHeadD.xyz));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.93,.80)*(uHead.w*c/(1.+d*d*.012)*smoothstep(95.,30.,d)*(.35+.65*max(dot(rN,-l),0.)*3.));}`);
+vec3 l=vWP-uHead.xyz;float d=length(l);l/=d;float c=smoothstep(.885,.992,dot(l,uHeadD.xyz));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.93,.80)*(uHead.w*c*smoothstep(1.,7.,d)/(1.+d*d*.006)*smoothstep(95.,30.,d)*(.35+.65*max(dot(rN,-l),0.)*3.));}`);
 function road(G, W, id) {
   const { N, P, edge } = W, hw = id === 'hwj', E1 = hw ? 14.7 : 18.6, cols = [0, 2.2, 4.4, 6.4, 7.05, 8.1, 8.8, 9.8, 11, 12.4, E1 - .9, E1], L = [...cols.slice(1).reverse().map(v => -v), ...cols], n = L.length, p = [], r = [], ix = [];
   const zone = q => !hw ? 0 : q.x > -108 && q.x < -4 && q.z > 290 && q.z < 404 ? 2 : q.x > -56 && q.x < 52 && q.z > 12 && q.z < 82 ? 1 : 0;

@@ -9,7 +9,7 @@ export const SUNC = new T.Color(1, .47, .24), SUNI = 4.1;
 export const SKY = `
 const vec3 SUND=${v3(SUNV)};const vec3 SUNH=${v3(SH)};
 vec3 skyBase(vec3 d){float y=max(d.y,0.),m=clamp(dot(normalize(vec3(d.x,0.,d.z)+1e-4),SUNH)*.5+.5,0.,1.);
-vec3 zen=mix(vec3(.050,.062,.185),vec3(.115,.085,.235),m),mid=mix(vec3(.230,.165,.390),vec3(.640,.235,.420),m*m),hor=mix(vec3(.400,.270,.480),vec3(1.18,.430,.290),pow(m,2.2));
+vec3 zen=mix(vec3(.036,.066,.190),vec3(.115,.085,.235),m),mid=mix(vec3(.190,.165,.390),vec3(.640,.235,.420),m*m),hor=mix(vec3(.400,.270,.480),vec3(1.18,.430,.290),pow(m,2.2));
 vec3 c=mix(hor,mid,smoothstep(.0,.20,y));c=mix(c,zen,smoothstep(.10,.68,y));float s=max(dot(d,SUND),0.);
 return c+vec3(1.5,.52,.20)*pow(s,18.)*.27+vec3(2.6,1.15,.46)*pow(s,260.)*1.1;}
 `;
@@ -33,6 +33,8 @@ if(n<.5)return 1.;float p=clamp((c.z-b/n)*26.,.22,1.)*W*6.,s=0.;
 for(int i=0;i<10;i++)s+=step(c.z,unpackRGBAToDepth(texture2D(shadowMap,c.xy+vogel(i,10,a)*p)));s/=10.;
 vec2 e=abs(c.xy-.5)*2.;return mix(s,1.,smoothstep(.80,.98,max(e.x,e.y)));}
 ` + k.slice(j < 0 ? k.lastIndexOf('#endif') : k.lastIndexOf('\n', j)); }
+/* 해를 등진 면은 그림자를 셈하지 않음 */
+C.lights_fragment_begin = C.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap', 'directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap'); if (!C.lights_fragment_begin.includes('directLight.direction ) > 0. ) ? getShadow( directionalShadowMap')) console.warn('그림자 줄 못 찾음');
 /* ── 그림 재료 ── */
 const L = new T.TextureLoader(), wait = []; export const tex = (n, srgb, wrap = T.RepeatWrapping) => { let ok; wait.push(new Promise(r => { ok = r; })); const t = L.load(A + n, () => ok(), undefined, () => ok()); t.wrapS = t.wrapT = wrap; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
 export const TX = { grit: tex('grit.webp'), snow: tex('snow.webp'), noise: tex('noise.webp'), asp: tex('asphalt.webp'), water: tex('water.webp') }, ready = () => Promise.all(wait);
@@ -71,7 +73,7 @@ float side=smoothstep(.60,.80,g2.b*.45+g.b*.6)*step(aN.y,.4)*.30*smoothstep(3.,0
 #endif
 diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.42,.46,.56),gl),vec3(.80,.84,.92)*(.93+.1*g2.b),gSnow);
 vec2 gn=(g.rg*2.-1.)*.55+(g2.rg*2.-1.)*.5;gn*=1.-gl;vec3 n3=aN.y>.6?vec3(gn.x,0.,gn.y):aN.x>aN.z?vec3(0.,gn.y,gn.x):vec3(gn.x,gn.y,0.);
-vec2 sn=(texture2D(uSnowT,vWP.xz*.11).rg*2.-1.)*.9+(texture2D(uSnowT,vWP.xz*.9).rg*2.-1.)*.35;
+vec2 sn=vec2(0.),dX=dFdx(vWP.xz),dY=dFdy(vWP.xz);if(gSnow>.02)sn=(textureGrad(uSnowT,vWP.xz*.11,dX*.11,dY*.11).rg*2.-1.)*.9+(textureGrad(uSnowT,vWP.xz*.9,dX*.9,dY*.9).rg*2.-1.)*.35;
 gNW=normalize(gNW+mix(n3*.55,vec3(sn.x,0.,sn.y)*.8,gSnow));gWash=g2.b;}`)
   .replace('float gSnow=0.', 'float gWash=.5;float gSnow=0.')
   .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor*mix(.75,1.05,gWash),.07,gThin),.82,gSnow);')
