@@ -62,7 +62,7 @@ const M = {
 const TAB = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /iPad|Macintosh|Android|Tablet/i.test(navigator.userAgent)); let touch = TAB;   // 태블릿이면 늘 패드로 시작
  let qual = 2, qAuto = true; const QN = ['낮음', '보통', '높음'];
 /* 화질 단계: [그림자 선명도, 해상도 배율] */
-const LAD = [[2, 2], [2, 1.25], [1, 1], [0, .8], [0, .6]], LADQ = [3, 2, 0]; let ladI = 0;
+const LAD = GP ? [[2, 1.5], [2, 1.5], [1, 1.5], [0, 1.25], [0, 1]] : [[2, 2], [2, 1.25], [1, 1], [0, .8], [0, .6]], LADQ = [3, 2, 0]; let ladI = 0;
 function setQ(q, k = LADQ[q]) {
   qual = q; ladI = k; const sz = qAuto ? touch ? 1024 : 2048 : [512, 1024, 2048][q]; ren.setPixelRatio(Math.min(devicePixelRatio || 1, LAD[k][1]));
   if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -229,7 +229,7 @@ const FRONT = .82, REAR = PI - .34;
 /* 모양 단추의 작은 차 그림: 지금 고른 색과 무늬로 한 장씩 그림 */
 const TB = (() => { const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xfff3dc, 2.5); l.position.set(3, 6, 4); s.add(l, new THREE.HemisphereLight(0xf0f6ff, 0xb0adc4, 1.9)); if (GP) { s.environment = GX.env; s.environmentIntensity = 1; l.intensity = 1.6; } const c = new THREE.PerspectiveCamera(15.5, 1.7, .1, 40); c.position.set(9.6, 5.4, 9.6); c.lookAt(0, .78, 0); return { s, c, w: 204, h: 120, rt: null, buf: null, lut: Uint8ClampedArray.from({ length: 256 }, (_, i) => { const v = i / 255; return 255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055); }) }; })();
 function thumb(cv2, l) {
-  const { s, c, w, h } = TB; TB.rt ||= new THREE.WebGLRenderTarget(w, h, { samples: 4 }); TB.buf ||= new Uint8Array(w * h * 4); const r = rival(l, ''); s.add(r); const a = ren.getClearAlpha(); ren.setClearAlpha(0); ren.setRenderTarget(TB.rt); ren.clear(); ren.render(s, c); ren.readRenderTargetPixels(TB.rt, 0, 0, w, h, TB.buf); ren.setRenderTarget(null); ren.setClearAlpha(a); s.remove(r); r.body.free(); r.w[0].m.tyre.dispose();
+  const { s, c, w, h } = TB; TB.rt ||= new THREE.WebGLRenderTarget(w, h, { samples: 4 }); TB.buf ||= new Uint8Array(w * h * 4); const r = rival(l, ''); if (GP) r.body.beams.visible = false; s.add(r); const a = ren.getClearAlpha(); ren.setClearAlpha(0); ren.setRenderTarget(TB.rt); ren.clear(); ren.render(s, c); ren.readRenderTargetPixels(TB.rt, 0, 0, w, h, TB.buf); ren.setRenderTarget(null); ren.setClearAlpha(a); s.remove(r); r.body.free(); r.w[0].m.tyre.dispose();
   const x = cv2.getContext('2d'), im = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const f = ((h - 1 - y) * w + i) * 4, t = (y * w + i) * 4, al = TB.buf[f + 3]; for (let k = 0; k < 3; k++) im.data[t + k] = TB.lut[al ? Math.min(255, TB.buf[f + k] * 255 / al) | 0 : 0]; im.data[t + 3] = al; } x.putImageData(im, 0, 0);
 }
 function openPaint(done, back, label) {
