@@ -56,7 +56,7 @@ vec3 snowSSS(vec3 N,vec3 V,float sh){vec3 L=SUND;float w=clamp((dot(N,L)+.62)/1.
 return uSunC*(vec3(.95,.48,.46)*(w-max(dot(N,L),0.)*.5)*.135+vec3(1.,.55,.5)*back*.16)*(.35+.65*sh)+vec3(.045,.05,.12)*(1.-w);}
 float glint(vec2 p,vec3 V){vec2 q=p*62.;vec2 i=floor(q);vec3 r=fract(sin(vec3(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9))))*43758.5);float s=smoothstep(.5,.1,length(fract(q)-.5));vec3 h=normalize(r-.5+vec3(0.,.8,0.));return s*pow(max(dot(h,normalize(V+SUND)),0.),220.)*step(.72,r.x);}
 `;
-const TINT = `{vec3 aN=abs(gNW);vec2 uv=aN.y>.6?vWP.xz:aN.x>aN.z?vWP.zy:vWP.xy;vec4 g=texture2D(uGrit,uv*.23);vec4 g2=texture2D(uGrit,uv*1.7+.37);`;
+const TINT = `{vec3 aN=abs(gNW);vec2 uv=aN.y>.6?vWP.xz:aN.x>aN.z?vWP.zy:vWP.xy;vec2 uX=dFdx(uv),uY=dFdy(uv);bool nr=distance(vWP,cameraPosition)<70.;vec4 g=texture2D(uGrit,uv*.23),g2=vec4(.5);if(nr)g2=textureGrad(uGrit,uv*1.7+.37,uX*1.7,uY*1.7);`;
 /* 블록 세상의 모든 단색 재질을 PBR로. 윗면에는 눈이 쌓이고, 유리는 하늘을 비춤 */
 const worldFrag = s => s.replace('#include <common>', '#include <common>\n#ifndef SKYF\n#define SKYF\n' + SKY + '\n#endif\n' + NOISE + SNOWF)
   .replace('#include <color_fragment>', `#include <color_fragment>
@@ -73,7 +73,7 @@ float side=smoothstep(.60,.80,g2.b*.45+g.b*.6)*step(aN.y,.4)*.30*smoothstep(3.,0
 #endif
 diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.42,.46,.56),gl),vec3(.80,.84,.92)*(.93+.1*g2.b),gSnow);
 vec2 gn=(g.rg*2.-1.)*.55+(g2.rg*2.-1.)*.5;gn*=1.-gl;vec3 n3=aN.y>.6?vec3(gn.x,0.,gn.y):aN.x>aN.z?vec3(0.,gn.y,gn.x):vec3(gn.x,gn.y,0.);
-vec2 sn=vec2(0.),dX=dFdx(vWP.xz),dY=dFdy(vWP.xz);if(gSnow>.02)sn=(textureGrad(uSnowT,vWP.xz*.11,dX*.11,dY*.11).rg*2.-1.)*.9+(textureGrad(uSnowT,vWP.xz*.9,dX*.9,dY*.9).rg*2.-1.)*.35;
+vec2 sn=vec2(0.),dX=dFdx(vWP.xz),dY=dFdy(vWP.xz);if(nr&&gSnow>.02)sn=(textureGrad(uSnowT,vWP.xz*.11,dX*.11,dY*.11).rg*2.-1.)*.9+(textureGrad(uSnowT,vWP.xz*.9,dX*.9,dY*.9).rg*2.-1.)*.35;
 gNW=normalize(gNW+mix(n3*.55,vec3(sn.x,0.,sn.y)*.8,gSnow));gWash=g2.b;}`)
   .replace('float gSnow=0.', 'float gWash=.5;float gSnow=0.')
   .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor*mix(.75,1.05,gWash),.07,gThin),.82,gSnow);')
