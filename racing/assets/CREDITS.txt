@@ -1,0 +1,4 @@
+car.bin: "Car Concept" © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+원본: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+바꾼 점: 삼각형 수를 줄이고 세 단계로 나눔, 로고와 일부 부품을 뺌, 재질을 새로 입힘.
+그 밖의 그림(눈, 아스팔트, 나뭇가지, 물결, 노이즈)은 이 게임을 위해 직접 계산해서 만듦.

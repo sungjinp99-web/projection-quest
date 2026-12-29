@@ -1,5 +1,6 @@
 /* 블록 자동차: 상자만 쌓아서 만든 스포츠카(가솔린)와 트럭(디젤) */
-import { THREE, PI, mat, add, canvas, FONT, weld, at, B } from './core.js';
+import { THREE, PI, mat, add, canvas, FONT, weld, at, B, GP } from './core.js';
+const CR = GP ? await import('/racing/real/cars.js') : null;
 
 const dim = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 const DK = 0x23272f, GL = 0x2c4258, W = 0xf6f7f2, LT = 0xfff0a8, GY = 0xaab4c0;
@@ -74,6 +75,7 @@ function deco(top, p, c, k = 1) {
 /* 번호판: 글자가 길면 저절로 작아짐 */
 const plateTex = t => canvas(384, 104, (x, w, h) => { x.fillStyle = '#f7f8fa'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a2333'; x.lineWidth = 6; x.strokeRect(7, 7, w - 14, h - 14); let z = 70; do x.font = `900 ${z}px ${FONT}`; while (x.measureText(t).width > w - 44 && (z -= 2) > 20); x.fillStyle = '#1a2333'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + z * .05); });
 export function carShell(look, mats, plate = '기술 1') {
+  if (GP) { const { k, c, p } = lookOf(look), h = PAL[c][0]; return CR.shell(k, { color: h, p, white: c === 10, dark: c === 11, c2: c === 10 || c === 2 ? 0x1a2230 : 0xf2f3f0 }, plateTex(plate)); }
   const { k, c: ci, p } = lookOf(look), color = PAL[ci][0], q = BODY[k](color, dim(color, .74), dim(color, .88)), [tw, th, tx, ty, tz] = q.tl, [ry, rz, fy, fz, fs] = q.pl;
   const g = new THREE.Group(), pm = mat(0xffffff, 0, 1, { vertexColors: true }), tm = mat(0x9d1b16, 0, 1, { emissive: 0xff2a1a, emissiveIntensity: 0 }), tx0 = plateTex(plate), pl = new THREE.MeshLambertMaterial({ map: tx0, emissive: 0xffffff, emissiveMap: tx0, emissiveIntensity: .38 });
   mats && mats.push(pm, tm, pl); add(g, weld([...q.list, ...deco(q.top, p, color, q.k)]), pm);
@@ -85,6 +87,6 @@ export function carShell(look, mats, plate = '기술 1') {
 /* 바퀴: 각진 타이어와 십자 휠 (돌아가는 게 보이게) */
 const wg = weld([[new THREE.CylinderGeometry(.33, .33, .24, 12), 0x24262c, at(0, 0, 0, 1, 1, 1, 0, 0, PI / 2)], [new THREE.CylinderGeometry(.2, .2, .26, 8), 0xe3e8ee, at(0, 0, 0, 1, 1, 1, 0, 0, PI / 2)], B(.28, .34, .07, 0x59616d), B(.28, .07, .34, 0x59616d), B(.3, .11, .11, 0xffb020)]);
 export const wheelMats = () => ({ tyre: mat(0xffffff, 0, 1, { vertexColors: true, flatShading: true }) });
-export function wheelG(side, m = wheelMats()) { const g = new THREE.Group(), s = g.s = new THREE.Group(); g.add(s); g.m = m; add(s, wg, m.tyre).castShadow = true; return g; }
-export const WH = [[.765, 1.35], [-.765, 1.35], [.765, -1.35], [-.765, -1.35]];
-export function rival(look, plate) { const g = new THREE.Group(), m = wheelMats(); g.body = carShell(look, null, plate); g.add(g.body); g.w = WH.map(([x, z]) => { const w = wheelG(Math.sign(x), m); w.position.set(x, .33, z); g.add(w); return w; }); return g; }
+export function wheelG(side, m = wheelMats()) { if (GP) return CR.wheel(side); const g = new THREE.Group(), s = g.s = new THREE.Group(); g.add(s); g.m = m; add(s, wg, m.tyre).castShadow = true; return g; }
+export const WH = GP ? CR.WH : [[.765, 1.35], [-.765, 1.35], [.765, -1.35], [-.765, -1.35]];
+export function rival(look, plate) { const g = new THREE.Group(), m = wheelMats(); g.body = carShell(look, null, plate); g.add(g.body); g.w = WH.map(([x, z]) => { const w = wheelG(Math.sign(x), m); w.position.set(x, GP ? CR.WY : .33, z); g.add(w); return w; }); return g; }

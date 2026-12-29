@@ -1,6 +1,6 @@
 /* 섬 트랙: 풀밭, 사막, 눈 언덕 */
-import { THREE, PI, mix, ease, step, mat, add, rng, noise, fbm, weld, B } from './core.js';
-import { track, Quads, many, fences, stand, startLine, boards, sign, arrows, cloudy, crowdG, crowdM, twoM, oneM } from './base.js';
+import { THREE, PI, mix, ease, step, mat, add, rng, noise, fbm, weld, B, GP } from './core.js';
+import { track, Quads, many, fences, stand, startLine, boards, sign, arrows, cloudy, crowdG, crowdM, twoM, oneM, WR } from './base.js';
 
 export default function island() {
 const R = new THREE.Group(), HTOP = 15;
@@ -23,7 +23,7 @@ const C = 4, HM = new Map(), hk = (a, b) => a * 1000 + b, SEA = -3.3, hAt = (x, 
 { const Q1 = Quads(R); for (let a = -106; a < 84; a++) for (let b = -30; b < 78; b++) { const x = (a + .5) * C, z = (b + .5) * C, [i, d] = near(x, z), L = 60 + fbm(x * .02, z * .02, 3) * 34; if (d < 15 || d > L) continue; let h = P[i].y * (1 - step(23, 66, d)) + (fbm(x * .035 + 9, z * .035, 3) - .46) * 17 * step(28, 46, d) * (1 - step(L - 16, L, d)); h = Math.floor(h + .001) - .3; if (h < -2.5) continue; const sand = h < -1.5 || d > L - 6; if (d > L - 6) h = Math.min(h, -1.3); HM.set(hk(a, b), { h, d, b: biome(x, z), sand }); }
   for (const [k, o] of HM) { const b = ((k % 1000) + 1500) % 1000 - 500, a = Math.round((k - b) / 1000), x = a * C, z = b * C, { h } = o, w = (a + b) & 1; Q1.q([x, h, z], [x, h, z + C], [x + C, h, z + C], [x + C, h, z], o.sand ? SAND[w] : TOP[o.b][w]);
     for (const [da, db, p, q] of [[1, 0, [x + C, z + C], [x + C, z]], [-1, 0, [x, z], [x, z + C]], [0, 1, [x, z + C], [x + C, z + C]], [0, -1, [x + C, z], [x, z]]]) { const n = HM.get(hk(a + da, b + db)), l = n ? n.h : -6; if (l >= h) continue; const m = o.sand ? h : Math.max(l, h - .8); const f = (y1, y0, c) => Q1.q([p[0], y1, p[1]], [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], c); if (!o.sand) f(h, m, new THREE.Color(TOP[o.b][0]).multiplyScalar(.9)); if (m > l) f(m, l, o.sand ? 0xdcb878 : DIRT[o.b]); } }
-  Q1.mesh(oneM); const s = add(R, new THREE.PlaneGeometry(4000, 4000), mat(0x3fa9c9), 0, SEA, 0); s.rotation.x = -PI / 2; s.receiveShadow = true; }
+  if (GP) WR.terrain(R, T, HM, hk, C, biome); else Q1.mesh(oneM); const s = add(R, new THREE.PlaneGeometry(4000, 4000), GP ? WR.waterM() : mat(0x3fa9c9), 0, SEA, 0); s.rotation.x = -PI / 2; s.receiveShadow = true; }
 fences(R, T);
 /* 나무, 바위, 선인장, 눈사람 */
 const keep = [[START + 6, 27, 30], [START + 72, 27, 26], [START + 6, -33, 34], [near(-306, 140)[0], -27, 24]].map(([i, s, r]) => { const p = side(i, s); return [p[0], p[2], r]; });
@@ -38,6 +38,7 @@ const G0 = {
   bloom: weld([B(.12, .4, .12, 0x4fae4a, 0, .2), B(.36, .26, .36, 0xffffff, 0, .5), B(.12, .4, .12, 0x4fae4a, .7, .2, .4), B(.36, .26, .36, 0xffffff, .7, .5, .4)]),
   house: weld([B(6, 3.4, 5, 0xfdf3dc, 0, 1.7), B(7, .8, 6, 0xe0603f, 0, 3.8), B(5.2, .8, 4.4, 0xec7350, 0, 4.6), B(3.2, .8, 2.6, 0xe0603f, 0, 5.4), B(1.2, 2, .1, 0x8b5e3c, 0, 1, 2.52), B(1.1, 1.1, .1, 0x6db9e8, -1.9, 2, 2.52), B(1.1, 1.1, .1, 0x6db9e8, 1.9, 2, 2.52), B(.8, 1.6, .8, 0xb85a42, 1.8, 5.4, -1)]),
 };
+for (const k in G0) G0[k].userData.k = k;
 { const r = rng(33), L = {}, put = (k, o) => (L[k] ??= []).push(o), used = new Set(); let n = 0; for (let t = 0; t < 26000 && n < 950; t++) { const a = -106 + r() * 190 | 0, b = -30 + r() * 108 | 0, o = HM.get(hk(a, b)); if (!o || o.sand || o.d < 21.5 || used.has(hk(a, b))) continue; const x = (a + .5) * C + (r() - .5) * 1.4, z = (b + .5) * C + (r() - .5) * 1.4; if (keep.some(k => Math.hypot(x - k[0], z - k[1]) < k[2])) continue; const c = fbm(x * .03 + 5, z * .03, 2); if (r() > step(.3, .62, c) + .1) continue; const w = { x, y: o.h, z, h: (r() * 4 | 0) * PI / 2, s: .8 + r() * .5 }, q = r();
     if (o.b === 0) { if (q < .5) put('round', { ...w, c: [0xffffff, 0xeaffd8, 0xfff0c8][r() * 3 | 0] }); else if (q < .72) put('pine', w); else if (q < .8) put('rock', w); else if (q < .815 && o.d > 32) { put('house', { ...w, s: 1 }); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) used.add(hk(a + i, b + j)); } else put('bloom', { ...w, c: [0xffd23f, 0xff8fb0, 0xffffff][r() * 3 | 0] }); }
     else if (o.b === 1) { if (q < .62) put('cactus', w); else if (q < .92) put('rock', { ...w, c: 0xffcf9d }); else if (o.d > 36) { put('mesa', { ...w, y: o.h - .4 }); for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) used.add(hk(a + i, b + j)); } }
@@ -48,7 +49,7 @@ const G0 = {
 const crowd = []; stand(R, T, crowd, START + 6, 1, 48, 5); stand(R, T, crowd, START + 72, 1, 38, 4); stand(R, T, crowd, near(-306, 140)[0], -1, 34, 4); many(R, crowdG, crowd, crowdM).castShadow = false;
 /* 차고 건물 */
 { const [x, y, z, h] = side(START + 4, -31), L = [B(52, 3.4, 8, 0xf4f6f8, 0, 1.7), B(53, .6, 9, 0xe8433a, 0, 3.7)]; for (let i = 0; i < 8; i++) L.push(B(4.6, 2.4, .2, [0x4b8fe0, 0xffc933][i & 1], -22.4 + i * 6.4, 1.2, 4.05), B(4.6, .25, .24, 0x33415c, -22.4 + i * 6.4, 1.4, 4.06)); const o = add(R, weld(L), oneM, x, y - .3, z); o.rotation.y = h - PI / 2 + PI; o.castShadow = o.receiveShadow = true; }
-const { lights, gate } = startLine(R, T, document.documentElement.dataset.game === 'race' ? '블록 레이싱' : '자동차 만들기 레이스'); boards(R, T, keep);
+const { lights, gate } = startLine(R, T, GP ? '블록 레이싱' : '자동차 만들기 레이스'); boards(R, T, keep);
 sign(R, T, H0 - 22, '급한 오르막', 1); for (const [x, z] of [[158, 1], [-262, 201], [40, 128]]) { const i = near(x, z)[0]; let k = 0; for (let j = 10; j < 70; j++) k += P[(i + j) % N].ks; sign(R, T, i, '급커브', k > 0 ? -1 : 1); }
 arrows(R, T);
 /* ── 풍차와 구름 ── */

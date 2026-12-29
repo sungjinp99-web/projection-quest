@@ -1,6 +1,10 @@
-import * as THREE from 'three';
+import * as THREE0 from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-export { THREE, RoundedBoxGeometry };
+/* 경주 전용 게임(/racing/)이면 참: 만들기 과정 없이 바로 달리고, 기록과 방을 따로 씀 */
+export const GP = document.documentElement.dataset.game === 'race', GK = k => (GP ? 'gp-' : '') + k;
+/* 경주 전용 게임은 같은 이름의 재질을 실제 같은 재질로 바꿔 씀 (X). 수업용 게임은 원래 THREE 그대로 */
+export const X = GP ? await import('/racing/real/gfx.js') : null, THREE = GP ? X.SWAP : THREE0;
+export { RoundedBoxGeometry };
 export const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t);
 export const step = (a, b, x) => ease(clamp((x - a) / (b - a))), damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt));
@@ -27,5 +31,3 @@ export function weld(list) {
 }
 export const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
 export const B = (w, h, d, c, x = 0, y = 0, z = 0, ry = 0) => [new THREE.BoxGeometry(w, h, d), c, at(x, y, z, 1, 1, 1, ry)];   // 색 블록 하나
-/* 경주 전용 게임(/racing/)이면 참: 만들기 과정 없이 바로 달리고, 기록과 방을 따로 씀 */
-export const GP = document.documentElement.dataset.game === 'race', GK = k => (GP ? 'gp-' : '') + k;
