@@ -27,3 +27,5 @@ export function weld(list) {
 }
 export const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
 export const B = (w, h, d, c, x = 0, y = 0, z = 0, ry = 0) => [new THREE.BoxGeometry(w, h, d), c, at(x, y, z, 1, 1, 1, ry)];   // 색 블록 하나
+/* 경주 전용 게임(/racing/)이면 참: 만들기 과정 없이 바로 달리고, 기록과 방을 따로 씀 */
+export const GP = document.documentElement.dataset.game === 'race', GK = k => (GP ? 'gp-' : '') + k;

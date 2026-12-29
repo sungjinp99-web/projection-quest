@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko" data-game="race">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>블록 레이싱</title>
+<link rel="stylesheet" href="/race/style.css">
+<style>
+.trks{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(840px,100%)}
+.tk{display:grid;grid-template-columns:150px 1fr;column-gap:16px;align-content:center;padding:14px 18px;border:4px solid #40547c;border-radius:4px;background:rgba(20,30,49,.95);text-align:left;box-shadow:0 7px 0 rgba(0,0,0,.35);word-break:keep-all}
+.tk svg{grid-row:1/4;width:100%;align-self:center;fill:none;stroke-linejoin:round}.tk .o{stroke:#0b1220;stroke-width:9}.tk .r{stroke:#d3def0;stroke-width:3.5}
+.tk h2{margin:0;font-size:23px;letter-spacing:-.02em}.tk b{font-size:15.5px;font-weight:600;color:#d3def0}.tk u{margin-top:4px;font-size:16px;font-weight:800;color:#a9b7ce;text-decoration:none;font-variant-numeric:tabular-nums}
+.tk[aria-pressed=true]{border-color:#ffb020;background:#3a2f16}.tk[aria-pressed=true] .r{stroke:#ffb020}.tk[aria-pressed=true] u{color:#ffd27a}
+.gos{display:grid;grid-template-columns:1fr 2fr;gap:12px;width:min(520px,100%)}.gos .btn{min-height:64px;font-size:21px}.gos .btn{white-space:nowrap;padding:0 10px}#gogo{font-size:29px}
+@media(orientation:landscape){#menu h1{position:absolute;left:26px;top:18px}}@media(orientation:landscape) and (min-height:521px){#menu h1{font-size:58px}}
+@media(max-width:620px){.gos .btn{font-size:18px}#gogo{font-size:26px}}
+#menu #tkc{font-size:14px;color:#a9b7ce}#build{display:none!important}
+#pform #pk{grid-template-columns:repeat(4,1fr)}#pform #pk canvas{max-width:100%}#pk button{font-size:15.5px}#pw{display:grid;gap:3px;--c:#ffb020}#pw .bar{margin:0;font-size:15px}
+#res table{width:min(440px,100%)}#res td:nth-child(2){text-align:left;width:60%;font-weight:700}#res td i{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-2px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.55)}#res td{font-variant-numeric:tabular-nums}#res .mine>*{background:#3a2f16;color:#fff}.nw{color:var(--hot)}#live .two:has(#b4){grid-template-columns:1fr}
+@media(max-width:620px){.trks{gap:8px}.tk{grid-template-columns:1fr;padding:9px 10px}.tk svg{grid-row:auto;height:64px}.tk h2{font-size:17px}.tk b{display:none}.tk u{font-size:14px}#menu #tkc:not([hidden]){display:block}}
+@media(max-height:520px){.trks{width:min(560px,100%);gap:10px}.tk{grid-template-columns:78px 1fr;padding:6px 10px;border-width:3px}.tk h2{font-size:17px}.tk b{display:none}.tk u{margin:0;font-size:14px}.gos{width:min(420px,100%)}.gos .btn{min-height:44px;font-size:17px}#gogo{font-size:21px}#menu>p:not(#tkc){display:none}#pform #pk canvas{max-width:62px}#pform #pk button{font-size:12.5px;padding-bottom:3px!important}#pp button{min-height:38px}#pc{grid-template-columns:repeat(12,1fr);gap:5px}#paint .pbt{position:sticky;bottom:-8px;padding:5px 0 8px}#pw{display:flex;gap:10px}#pw .bar{flex:1;display:block;font-size:12px}#pw .bar i{display:block;height:7px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="블록 레이싱 3D 화면"></canvas>
+<div id="load"><b>블록 레이싱</b><span>트랙과 자동차를 준비하고 있어요</span></div>
+<button class="btn" id="snd">🔊 소리 켜짐</button>
+
+<section id="menu">
+  <h1>블록 레이싱</h1>
+  <p>트랙을 고르고 바로 달려요!</p>
+  <div class="trks">
+    <button class="tk" data-t="isl"><svg viewBox="0 0 180 100" aria-hidden="true"><path class="o" d="M81 19L88 18L95 18L102 19L110 19L117 19L124 18L132 18L139 19L146 19L154 19L161 21L167 25L172 30L174 37L173 44L170 51L164 55L157 57L150 57L145 52L139 48L132 46L124 48L119 52L114 58L110 64L107 70L101 75L94 78L87 80L80 81L73 82L66 82L58 81L51 81L44 81L36 81L29 80L22 77L15 75L10 70L7 64L6 56L8 49L13 44L19 40L26 40L33 42L40 42L47 39L52 34L55 27L60 22L67 20L74 19z"/><path class="r" d="M81 19L88 18L95 18L102 19L110 19L117 19L124 18L132 18L139 19L146 19L154 19L161 21L167 25L172 30L174 37L173 44L170 51L164 55L157 57L150 57L145 52L139 48L132 46L124 48L119 52L114 58L110 64L107 70L101 75L94 78L87 80L80 81L73 82L66 82L58 81L51 81L44 81L36 81L29 80L22 77L15 75L10 70L7 64L6 56L8 49L13 44L19 40L26 40L33 42L40 42L47 39L52 34L55 27L60 22L67 20L74 19z"/></svg><h2>섬 트랙</h2><b>바닷가 두 바퀴</b><u></u></button>
+    <button class="tk" data-t="hwj"><svg viewBox="0 0 180 100" aria-hidden="true"><path class="o" d="M172 29L170 26L166 24L162 25L160 29L158 32L153 33L149 33L145 33L140 31L138 28L138 23L136 19L132 18L128 19L126 23L125 27L122 30L118 30L114 30L109 29L105 28L101 27L96 27L92 26L87 25L83 25L79 25L76 29L75 33L73 36L69 38L65 38L60 37L56 37L52 35L49 32L49 28L49 23L46 20L42 19L38 19L33 18L29 17L25 18L23 22L21 26L19 30L15 31L11 33L8 36L6 40L6 44L8 48L11 51L15 52L19 50L19 46L20 41L21 37L23 34L27 33L31 35L33 38L33 43L33 47L33 51L37 54L41 55L46 56L50 56L54 58L58 58L62 59L67 60L71 59L75 57L76 53L77 49L79 45L83 43L87 44L91 46L93 49L95 53L95 57L96 62L96 66L95 70L94 75L95 79L98 82L103 83L107 82L110 79L111 75L111 71L112 66L113 62L117 60L121 60L125 61L129 62L133 65L137 66L141 64L145 62L149 61L153 60L156 57L157 53L157 48L158 44L159 40L163 38L167 39L172 38L174 35L173 31z"/><path class="r" d="M172 29L170 26L166 24L162 25L160 29L158 32L153 33L149 33L145 33L140 31L138 28L138 23L136 19L132 18L128 19L126 23L125 27L122 30L118 30L114 30L109 29L105 28L101 27L96 27L92 26L87 25L83 25L79 25L76 29L75 33L73 36L69 38L65 38L60 37L56 37L52 35L49 32L49 28L49 23L46 20L42 19L38 19L33 18L29 17L25 18L23 22L21 26L19 30L15 31L11 33L8 36L6 40L6 44L8 48L11 51L15 52L19 50L19 46L20 41L21 37L23 34L27 33L31 35L33 38L33 43L33 47L33 51L37 54L41 55L46 56L50 56L54 58L58 58L62 59L67 60L71 59L75 57L76 53L77 49L79 45L83 43L87 44L91 46L93 49L95 53L95 57L96 62L96 66L95 70L94 75L95 79L98 82L103 83L107 82L110 79L111 75L111 71L112 66L113 62L117 60L121 60L125 61L129 62L133 65L137 66L141 64L145 62L149 61L153 60L156 57L157 53L157 48L158 44L159 40L163 38L167 39L172 38L174 35L173 31z"/></svg><h2>지도중 ↔ 화정역</h2><b>골목과 고가도로 2.8km</b><u></u></button>
+  </div>
+  <div class="gos"><button class="btn" id="gocar">차 고르기</button><button class="btn pri" id="gogo">달리기!</button></div>
+  <div class="set"><span>상대 차 실력</span><button class="lv" data-l="e" aria-pressed="false">쉬움</button><button class="lv" data-l="n" aria-pressed="true">보통</button><button class="lv" data-l="h" aria-pressed="false">어려움</button><button id="ql">화질</button></div>
+  <div class="set"><span>조작 방법</span><button class="ct" data-c="kb">키보드</button><button class="ct" data-c="stick">가상 스틱</button><button class="ct" data-c="keys">방향 버튼</button><button class="full">전체 화면</button></div>
+  <p id="turn">태블릿을 가로로 돌리면 더 크게 보여요</p>
+  <div class="set"><span>친구와 함께</span><button id="lvh">방 만들기</button><button id="lvj">번호로 들어가기</button></div>
+  <p id="tkc" hidden>지도 자료 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 기여자</a></p>
+</section>
+
+<div id="tkw" hidden><b>트랙을 짓고 있어요</b></div>
+
+<section id="paint" hidden>
+  <div id="pform">
+    <h1>차 고르기</h1>
+    <h2>모양</h2><p id="pw"></p><div id="pk"></div>
+    <h2>색깔</h2><div id="pc"></div>
+    <h2>무늬</h2><div id="pp"></div>
+    <h2><label for="pn" id="pnl">번호판에 넣을 닉네임</label></h2><input id="pn" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="예: 번개민수">
+    <div class="pbt"><button class="btn" id="pfb">뒤로</button><button class="btn pri" id="pfg">이 차로 달리기</button></div>
+  </div>
+</section>
+
+<section id="build" hidden>
+  <div id="mks"></div>
+  <div id="bhead"><h1><button class="btn home" aria-label="처음 화면으로">← 처음으로</button>자동차 만들기<span id="tag"></span></h1><p>부품을 골라 알맞은 자리에 끌어다 놓아요. 부품을 누른 다음 자리를 눌러도 돼요.</p></div>
+  <div id="prev" hidden><i></i><b></b></div>
+  <div id="tray"></div><div id="lvm" hidden role="alert"></div>
+  <div id="slots"></div>
+</section>
+
+<section id="hud" hidden>
+  <div class="box" id="rank"></div><div class="box" id="lap"></div><canvas id="map" width="380" height="260"></canvas>
+  <div id="here"></div><div class="pt" id="pa" hidden>바깥쪽 바퀴: 먼 길</div><div class="pt" id="pb" hidden>안쪽 바퀴: 짧은 길</div><div id="trb"></div><div id="msg"></div>
+  <div id="heat" hidden>바퀴 축의 열<i></i></div>
+  <canvas id="dial" width="360" height="360"></canvas><div id="toast"></div>
+  <div class="box" id="help">방향키 ↑ 엑셀 &nbsp; ↓ 브레이크 &nbsp; ← → 방향 &nbsp; C 시점 &nbsp; P 멈춤</div>
+  <button class="btn" id="halt">멈춤</button><button class="btn" id="view">시점 바꾸기</button><button class="btn" id="back">트랙으로 돌아오기</button>
+  <div id="pad"><div id="zone"></div><div id="stick"><b></b><i></i><span id="hint"></span></div><button class="p lr" id="pl" data-k="left" aria-label="왼쪽"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 50 72 24V76z"/></svg></button><button class="p lr" id="pr" data-k="right" aria-label="오른쪽"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M72 50 28 24V76z"/></svg></button><button class="p" id="pbk" data-k="down" aria-label="브레이크"><svg viewBox="0 0 124 104" aria-hidden="true"><rect x="51" y="2" width="22" height="26" rx="3" fill="#aeb8c4" stroke="#fff" stroke-width="3"/><rect x="4" y="22" width="116" height="78" rx="12" fill="#d5dce5" stroke="#fff" stroke-width="4"/><rect x="12" y="29" width="100" height="64" rx="8" fill="#8f1f27"/><g fill="#f0c9cb"><rect x="17.5" y="34" width="9" height="30" rx="3"/><rect x="37.5" y="34" width="9" height="30" rx="3"/><rect x="57.5" y="34" width="9" height="30" rx="3"/><rect x="77.5" y="34" width="9" height="30" rx="3"/><rect x="97.5" y="34" width="9" height="30" rx="3"/></g><text x="62" y="88" text-anchor="middle" font-size="23">브레이크</text></svg></button><button class="p d1" id="pgo" data-k="up" aria-label="엑셀"><svg viewBox="0 0 100 160" aria-hidden="true"><path d="M24 4h52q10 0 11 10l9 130q0 12-12 12H16q-12 0-12-12l9-130q1-10 11-10z" fill="#d5dce5" stroke="#fff" stroke-width="4"/><path d="M27 12h46q6 0 7 7l8 124q0 6-6 6H18q-6 0-6-6l8-124q1-7 7-7z" fill="#3a434f"/><g fill="#c3ccd7"><rect x="24.0" y="20" width="52.0" height="8" rx="3"/><rect x="22.9" y="37" width="54.2" height="8" rx="3"/><rect x="21.8" y="54" width="56.4" height="8" rx="3"/><rect x="20.7" y="71" width="58.6" height="8" rx="3"/><rect x="19.6" y="88" width="60.8" height="8" rx="3"/><rect x="18.5" y="105" width="63.0" height="8" rx="3"/></g><text x="50" y="143" text-anchor="middle" font-size="31">엑셀</text></svg></button></div>
+  <div id="uturn" hidden role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#fff"/><circle cx="60" cy="60" r="50" fill="#e3202a"/><path d="M79 92V52a17.500 17.500 0 0 0-35 0v14" fill="none" stroke="#fff" stroke-width="13"/><path d="M22 62h44L44 90z" fill="#fff"/></svg><b>반대 방향이에요</b></div>
+</section>
+
+<section id="pause" hidden role="dialog" aria-label="잠깐 멈춤"><h2>잠깐 멈춤</h2><button class="btn pri" id="go2">계속 달리기</button><button class="btn" id="again">처음부터 다시 달리기</button><button class="btn" id="fix">차 바꾸기</button><button class="btn" id="ctl">조작: 가상 스틱</button><button class="btn full">전체 화면</button><button class="btn home">처음 화면으로</button></section>
+<section id="fb" hidden role="dialog" aria-label="무엇이 잘못됐을까"><h2></h2><div id="chain"></div><p class="why"></p><p class="an"></p><p class="put"></p><div class="bs"><button class="btn pri" id="fb1">부품 바꾸러 가기</button><button class="btn" id="fb2">이대로 계속 달리기 (어려워요)</button></div></section>
+<section id="res" hidden></section>
+<section id="live" hidden></section>
+<div id="err" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</div>
+<script>window.addEventListener('error',()=>{if(!window.__ok)document.getElementById('err').hidden=false},true)</script>
+<script src="/config.js"></script>
+<script type="module" src="/race/game.js"></script>
+</body>
+</html>

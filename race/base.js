@@ -1,5 +1,5 @@
 /* 트랙들이 같이 쓰는 것: 장면, 햇빛, 길 계산, 색 사각형, 물건 심기 */
-import { THREE, PI, V, step, mat, add, text, canvas, rng, weld, B } from './core.js';
+import { THREE, PI, V, step, mat, add, text, canvas, rng, weld, B, GP } from './core.js';
 
 export const RW = 7;
 export const S0 = new THREE.Scene(); S0.fog = new THREE.Fog(0x9bd9f2, 190, 520); S0.background = new THREE.Color(0x9bd9f2);
@@ -41,7 +41,7 @@ export function startLine(G, T, title) {
   return { lights, gate };
 }
 /* 수업 내용 광고판: 곧은 길 옆에 */
-export function boards(G, T, keep, ok = () => true) { const { N, P, side, edge } = T, TX = [['흡입 → 압축 → 폭발 → 배기', '#2f74d8', '#fff'], ['커넥팅 로드: 직선을 회전으로!', '#fafaf4', '#d8382f'], ['커브에는 차동장치', '#239a5c', '#fff'], ['마찰은 줄이고 볼베어링', '#ffc933', '#1b2436'], ['기술 시간이 제일 재밌어', '#8a55d6', '#fff'], ['크랭크축은 빙글빙글', '#e8433a', '#fff']].map(([t, b, f]) => new THREE.MeshLambertMaterial({ map: text(t, 1024, 176, b, f, 84) })); let k = 0; const post = [], face = TX.map(() => []);
+export function boards(G, T, keep, ok = () => true) { const { N, P, side, edge } = T, TX = (GP ? [['끝까지 밟아!', '#2f74d8', '#fff'], ['커브 앞에서는 브레이크!', '#fafaf4', '#d8382f'], ['추월은 안쪽으로', '#239a5c', '#fff'], ['블록 레이싱', '#ffc933', '#1b2436'], ['오늘의 1등은 누구?', '#8a55d6', '#fff'], ['쌩쌩 달려요', '#e8433a', '#fff']] : [['흡입 → 압축 → 폭발 → 배기', '#2f74d8', '#fff'], ['커넥팅 로드: 직선을 회전으로!', '#fafaf4', '#d8382f'], ['커브에는 차동장치', '#239a5c', '#fff'], ['마찰은 줄이고 볼베어링', '#ffc933', '#1b2436'], ['기술 시간이 제일 재밌어', '#8a55d6', '#fff'], ['크랭크축은 빙글빙글', '#e8433a', '#fff']]).map(([t, b, f]) => new THREE.MeshLambertMaterial({ map: text(t, 1024, 176, b, f, 84) })); let k = 0; const post = [], face = TX.map(() => []);
   for (let i = 14; i < N; i += 28) { if ([0, 8, -8].some(j => Math.abs(P[(i + j + N) % N].ks) > .006)) continue; const s = side(i, 20)[2] < side(i, -20)[2] ? 1 : -1, [x, y, z, h] = side(i, s * (edge + 3.4), -.3); if (keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2]) || !ok(x, z)) continue; const a = h + (s > 0 ? -PI / 2 : PI / 2), f = face[k++ % 6]; post.push({ x, y, z, h: a }); for (const g of [0, PI]) f.push({ x: x + Math.sin(a + g) * .22, y: y + 2.7, z: z + Math.cos(a + g) * .22, h: a + g }); }
   if (post.length) many(G, weld([B(.4, 2.2, .4, 0x7a5236, -4, .8), B(.4, 2.2, .4, 0x7a5236, 4, .8), B(11, 2.1, .4, 0x33415c, 0, 2.7)]), post); const pg = new THREE.PlaneGeometry(10.6, 1.8); face.forEach((f, i) => { if (f.length) many(G, pg, f, TX[i]).castShadow = false; }); }
 /* 길가 안내판과 커브 화살표 */
