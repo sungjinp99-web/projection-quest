@@ -59,15 +59,15 @@ const TINT = `{vec3 aN=abs(gNW);vec2 uv=aN.y>.6?vWP.xz:aN.x>aN.z?vWP.zy:vWP.xy;v
 const worldFrag = s => s.replace('#include <common>', '#include <common>\n#ifndef SKYF\n#define SKYF\n' + SKY + '\n#endif\n' + NOISE + SNOWF)
   .replace('#include <color_fragment>', `#include <color_fragment>
 gNW=normalize(vWN)*(gl_FrontFacing?1.:-1.);${TINT}
-float wash=nf(uv*.035)*.5+g.b*.5;diffuseColor.rgb*=mix(.68,1.12,wash);
+float wash=n1(uv*.035)*.5+g.b*.5;diffuseColor.rgb*=mix(.68,1.12,wash);
 float gl=0.;
 #ifdef USE_COLOR
 {vec3 c=vColor.rgb;gl=smoothstep(.02,.09,c.b-c.r)*smoothstep(.36,.14,c.r)*step(c.r,c.g+.02)*step(aN.y,.5);}
 #endif
 gThin=gl;
 #ifndef NOSNOW
-{float cov=nf(vWP.xz*.021)*.55+nf(vWP.xz*.13)*.45;gSnow=smoothstep(.38,.72,gNW.y+(cov-.5)*.55)*smoothstep(.20,.36,cov+gNW.y*.12);
-float side=smoothstep(.60,.80,g2.b*.45+nf(vec2(uv.x*.11,uv.y*.5))*.6)*step(aN.y,.4)*.30*smoothstep(3.,0.,vWP.y);gSnow=max(gSnow,side);}
+{float cov=n1(vWP.xz*.021)*.55+texture2D(uNoise,vWP.xz*.13).g*.45;gSnow=smoothstep(.38,.72,gNW.y+(cov-.5)*.55)*smoothstep(.20,.36,cov+gNW.y*.12);
+float side=smoothstep(.60,.80,g2.b*.45+g.b*.6)*step(aN.y,.4)*.30*smoothstep(3.,0.,vWP.y);gSnow=max(gSnow,side);}
 #endif
 diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.42,.46,.56),gl),vec3(.80,.84,.92)*(.93+.1*g2.b),gSnow);
 vec2 gn=(g.rg*2.-1.)*.55+(g2.rg*2.-1.)*.5;gn*=1.-gl;vec3 n3=aN.y>.6?vec3(gn.x,0.,gn.y):aN.x>aN.z?vec3(0.,gn.y,gn.x):vec3(gn.x,gn.y,0.);

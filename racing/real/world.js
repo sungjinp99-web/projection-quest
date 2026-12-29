@@ -8,23 +8,23 @@ const COMMON = '#include <common>\n#ifndef SKYF\n#define SKYF\n' + SKY + '\n#end
 /* ═════════ 도로 ═════════ */
 const roadFrag = s => s.replace('#include <common>', COMMON + `
 uniform sampler2D uSnowT,uGrit,uAsp,uWater,uRefl;uniform vec3 uSunC;uniform float uT,uReflOn,uWet;uniform mat4 uReflM;uniform vec4 uReflP,uHead,uHeadD,uLamp;
-varying vec3 vWP;varying vec3 vWN;varying vec4 vR;
+varying vec3 vWP;varying vec3 vWN;varying vec4 vR;varying vec4 vS;varying vec2 vS2;
 float rSnow,rWet,rPud,rFilm;vec3 rN;vec2 rG;
 float rutF(float a,float s,float o,float w){float x=mod(a+o,3.4)-1.7;return 1.-smoothstep(w*.55,w*1.35,abs(abs(x)-.80));}
 vec3 snowSSS(vec3 N,vec3 V,float sh){vec3 L=SUND;float w=clamp((dot(N,L)+.62)/1.62,0.,1.);w*=w;float back=pow(clamp(dot(V,-normalize(L+N*.35)),0.,1.),3.);return uSunC*(vec3(.95,.48,.46)*(w-max(dot(N,L),0.)*.5)*.135+vec3(1.,.55,.5)*back*.16)*(.35+.65*sh)+vec3(.045,.05,.12)*(1.-w);}
 float glint(vec2 p,vec3 V){vec2 q=p*62.;vec2 i=floor(q);vec3 r=fract(sin(vec3(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9))))*43758.5);float s=smoothstep(.5,.1,length(fract(q)-.5));vec3 h=normalize(r-.5+vec3(0.,.8,0.));return s*pow(max(dot(h,normalize(V+SUND)),0.),220.)*step(.72,r.x);}`)
   .replace('#include <color_fragment>', `
 {float lat=vR.x,s=vR.y,a=abs(lat);vec2 w=vWP.xz;vec4 g=texture2D(uAsp,w*.42),g2=texture2D(uAsp,w*2.6+.2),sn=texture2D(uSnowT,w*.13),sm=texture2D(uSnowT,w*1.1);
-float big=n1(vec2(s*.0013,.37)),wob=(n1(vec2(s*.0042,.11))-.5)*1.5,wv=(n1(vec2(s*.03,.71))-.5)*.12,ed=nf(w*.32);
-float rut=max(rutF(a,s,wob*sign(lat)+wv,.30+.12*ed),.85*rutF(a,s,-.55*wob+.5,.20+.1*ed)*step(.45,n1(vec2(s*.009,.9))));
-float cov=nf(vec2(lat*.055,s*.013)+.2)*.62+nf(vec2(lat*.33,s*.030))*.38,thr=mix(.55,.20,smoothstep(.40,.60,big));
-float edge=smoothstep(5.0,7.0,a),grn=sm.b*.5+n1(w*1.9)*.5,dust=smoothstep(thr-.04,thr+.24,cov+edge*.24-rut*(.13+.13*ed)*smoothstep(.30,.55,n1(vec2(s*.013,floor((lat+1.7)/3.4)*.37)))+(ed-.5)*.26+(grn-.5)*.16);
+float big=vS.x,wob=vS.y,wv=vS.z,ed=texture2D(uNoise,w*.32).g*.62+g.b*.38;
+float rut=max(rutF(a,s,wob*sign(lat)+wv,.30+.12*ed),.85*rutF(a,s,-.55*wob+.5,.20+.1*ed)*step(.45,vS.w));
+float cov=n1(vec2(lat*.055,s*.013)+.2)*.62+n1(vec2(lat*.33,s*.030))*.38,thr=mix(.55,.20,smoothstep(.40,.60,big));
+float edge=smoothstep(5.0,7.0,a),grn=sm.b*.6+g2.b*.4,dust=smoothstep(thr-.04,thr+.24,cov+edge*.24-rut*(.13+.13*ed)*smoothstep(.30,.55,n1(vec2(s*.013,floor((lat+1.7)/3.4)*.37)))+(ed-.5)*.26+(grn-.5)*.16);
 float out1=smoothstep(7.85,8.35,a+(ed-.5)*.7),kerb=step(7.05,a)*step(a,8.1)*vR.z;
 rSnow=max(dust*(1.-kerb*.72),out1);rSnow=mix(rSnow,rSnow*smoothstep(.30,.62,grn*.55+rSnow*.62),.8*(1.-out1));
-rWet=uWet*smoothstep(.30,.56,nf(w*.012+.5)*.7+rut*.24+.10)*(1.-out1);rPud=uWet*smoothstep(.50,.60,nf(w*.026+.13)+rut*.055-(g.b-.5)*.10)*(1.-smoothstep(.15,.5,rSnow));
-vec3 asp=mix(vec3(.115,.112,.12),vec3(.17,.165,.17),g.b)*(.72+.5*g2.b)*(.86+.28*nf(w*.05));
+rWet=uWet*smoothstep(.30,.56,vS2.x*.7+rut*.24+.10)*(1.-out1);rPud=uWet*smoothstep(.50,.60,nf(w*.026+.13)+rut*.055-(g.b-.5)*.10)*(1.-smoothstep(.15,.5,rSnow));
+vec3 asp=mix(vec3(.115,.112,.12),vec3(.17,.165,.17),g.b)*(.72+.5*g2.b)*(.86+.28*vS2.y);
 if(vR.w>1.5)asp=mix(vec3(.30,.15,.10),vec3(.36,.19,.13),step(.5,fract(floor(s*2.)*.5+floor(lat*1.)*.37)))*(.7+.5*g.b);else if(vR.w>.5){vec2 c=vec2(lat*1.25,s*1.25);c.x+=.5*mod(floor(c.y),2.);vec2 f=abs(fract(c)-.5);asp=vec3(.26,.27,.29)*(.65+.5*fract(sin(dot(floor(c),vec2(12.9,78.2)))*437.))*smoothstep(.5,.44,max(f.x,f.y));}
-float wear=smoothstep(.25,.55,g.b*.6+nf(w*.4)*.6),aa=fwidth(lat)+.01;
+float wear=smoothstep(.25,.55,g.b*.6+ed*.6),aa=fwidth(lat)+.01;
 float ln=(1.-smoothstep(.07,.07+aa,abs(a-6.70)));ln=max(ln,(1.-smoothstep(.055,.055+aa,abs(a-3.40)))*step(mod(s,12.),5.));float yl=(1.-smoothstep(.065,.065+aa,abs(a-.14)));
 asp=mix(asp,vec3(.72),ln*wear*.9);asp=mix(asp,vec3(.80,.47,.06),yl*wear*.95);
 if(kerb>.5)asp=mix(vec3(.62,.05,.04),vec3(.74),step(.5,fract(s*.25)))*(.7+.4*g.b);
@@ -58,7 +58,7 @@ function road(G, W, id) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aR', new T.Float32BufferAttribute(r, 4)); g.setIndex(ix); g.computeVertexNormals(); { const m = g.attributes.normal; let up = 0; for (let i = 0; i < m.count; i += 97) up += m.getY(i); if (up < 0) { for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.setIndex(ix); g.computeVertexNormals(); } }
   /* 처음과 끝 이음매의 법선 맞추기 */ { const m = g.attributes.normal; for (let j = 0; j < n; j++) m.setXYZ(N * n + j, m.getX(j), m.getY(j), m.getZ(j)); }
   const m = wire(new T.MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), roadFrag, 'road', { uLamp: { value: new T.Vector4(hw ? 30 : 36, 6, hw ? 10.6 : 11.6, 0) } });
-  m.onBeforeCompile = q => { q.vertexShader = 'attribute vec4 aR;varying vec4 vR;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR;'); }; m.customProgramCacheKey = () => 'r';
+  m.onBeforeCompile = q => { q.vertexShader = 'attribute vec4 aR;varying vec4 vR;varying vec4 vS;varying vec2 vS2;uniform sampler2D uNoise;float vn(vec2 p){return textureLod(uNoise,p,0.).r;}float vf(vec2 p){return textureLod(uNoise,p,0.).g*.62+textureLod(uNoise,p*3.7+.31,0.).b*.38;}\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR;{float s=aR.y;vS=vec4(vn(vec2(s*.0013,.37)),(vn(vec2(s*.0042,.11))-.5)*1.5,(vn(vec2(s*.03,.71))-.5)*.12,vn(vec2(s*.009,.9)));vec2 w=(modelMatrix*vec4(position,1.)).xz;vS2=vec2(vf(w*.012+.5),vf(w*.05));}'); }; m.customProgramCacheKey = () => 'r';
   /* 안 보이는 곳은 그리지 않도록 길을 토막 냄 */
   const seg = 160, out = new T.Group(); for (let s = 0; s < N; s += seg) { const h = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); const I = ix.slice(0), part = []; for (let i = 0; i < ix.length; i += 3) { const row = Math.floor(Math.min(ix[i], ix[i + 1], ix[i + 2]) / n); if (row >= s && row < s + seg) part.push(ix[i], ix[i + 1], ix[i + 2]); } if (!part.length) continue; h.setIndex(part); const c = P[Math.min(N - 1, s + seg / 2)]; h.boundingSphere = new T.Sphere(V(c.x, c.y, c.z), seg * .62 + 20); const o = new T.Mesh(h, m); o.receiveShadow = true; out.add(o); }
   out.userData.road = 1; G.add(out); return out;
