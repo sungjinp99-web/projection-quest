@@ -62,9 +62,9 @@ const M = {
 const TAB = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /iPad|Macintosh|Android|Tablet/i.test(navigator.userAgent)); let touch = TAB;   // 태블릿이면 늘 패드로 시작
  let qual = 2, qAuto = true; const QN = ['낮음', '보통', '높음'];
 /* 화질 단계: [그림자 선명도, 해상도 배율] */
-const LAD = GP ? [[2, 1.5], [2, 1.5], [1, 1.5], [1, 1.5], [0, 1.25]] : [[2, 2], [2, 1.25], [1, 1], [0, .8], [0, .6]], LADQ = [3, 2, 0]; let ladI = 0;
+const LAD = GP ? [[2, 1.5], [2, 1.5], [1, 1.5], [1, 1.5], [1, 1.5], [0, 1.25]] : [[2, 2], [2, 1.25], [1, 1], [0, .8], [0, .6]], LADQ = GP ? [5, 2, 0] : [3, 2, 0]; let ladI = 0;
 function setQ(q, k = LADQ[q]) {
-  qual = q; ladI = k; const sz = GP ? [2048, 2048, 1536, 1024, 1024][k] : qAuto ? touch ? 1024 : 2048 : [512, 1024, 2048][q]; ren.setPixelRatio(Math.min(devicePixelRatio || 1, LAD[k][1]));
+  qual = q; ladI = k; const sz = GP ? [2048, 2048, 1536, 1024, 1024, 1024][k] : qAuto ? touch ? 1024 : 2048 : [512, 1024, 2048][q]; ren.setPixelRatio(Math.min(devicePixelRatio || 1, LAD[k][1]));
   if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   W = 0; $('#ql').textContent = '화질: ' + (qAuto ? '자동 (' + QN[q] + ')' : QN[q]);
 }
